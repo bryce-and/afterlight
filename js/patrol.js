@@ -178,7 +178,7 @@ function updateCamps(Pt, dt) {
   for (const c of Pt.camps) {
     const d = Math.hypot(P.pos.x - c.def.x, P.pos.z - c.def.z);
     if (c.state === 'idle') {
-      if (d < PATROL_TUNE.wake) { spawnPack(c.zone, c.def.n, { f: c.def.f }); c.state = 'live'; }
+      if (d < PATROL_TUNE.wake || playersNear(c.def.x, c.def.z, PATROL_TUNE.wake)) { spawnPack(c.zone, c.def.n, { f: c.def.f }); c.state = 'live'; } // H45: any fireteam member wakes a camp, not only the host
     } else if (c.state === 'live') {
       const alive = countAlive(c.zone);
       if (alive === 0) { c.state = 'cool'; c.t = PATROL_TUNE.campCooldown; c.zone.enemies = []; }

@@ -122,7 +122,10 @@ export function openMods(host, onChange, onClose) {
     setTimeout(() => el.remove(), 360);
     onClose?.();
   };
-  const onKey = (e) => { if (e.code === 'Escape') { e.stopPropagation(); e.preventDefault(); close(); } };
+  const onKey = (e) => {
+    if (!el.isConnected) { document.removeEventListener('keydown', onKey, true); return; } // H45: the screen was torn down without close() (Back to the fight, a re-render): drop the listener, don't act
+    if (e.code === 'Escape') { e.stopPropagation(); e.preventDefault(); close(); }
+  };
   document.addEventListener('keydown', onKey, true);
   el.addEventListener('click', (e) => { if (e.target.closest('#ms-back')) { sfx.ui(); close(); } });
   return el;

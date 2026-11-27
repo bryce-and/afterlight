@@ -15,7 +15,7 @@ import { initEffects, sparks, ringFx, flashLight } from './effects.js';
 import { playMusic, stinger } from './music.js';
 import { sfx } from './audio.js';
 import { net, send, broadcast, sendTo } from './net.js';
-import { cleanupMission, combatLight, spawnUnit, spawnChest, banner, reviveForCompletion, grantItem, gainXp, damagePlayer } from './game.js';
+import { cleanupMission, combatLight, spawnUnit, spawnChest, banner, reviveForCompletion, grantItem, grantLater, gainXp, damagePlayer } from './game.js';
 import { allPlayers, damageRemote, onMissionStart } from './coop.js';
 import { lightMults, lightGap } from './light.js';
 import { playerPower, writeSave } from './save.js';
@@ -101,6 +101,7 @@ function buildDungeon(d, loc, layout, mod) {
     checkpoint: spawn.clone(), objective: '', waypoint: null, chest: null, failing: false, doneT: 0, zones: [],
   };
   G.time = 0;
+  _guard.log = []; // H45: the burst guard's log is module-level; G.time restarts, so old entries would cap the new run's damage
   G.player = new Player(G.save);
   G.player.spawn(spawn);
   D.segs = layout.segments.map((seg) => newSegState(seg, mod));
@@ -557,7 +558,7 @@ function openSecretChest(D, X) {
   sfx.chest();
   sparks(c.pos.clone().setY(c.pos.y + 1), 0xf4c542, 30, 8, 0.1, 0.8);
   const it = makeDungeonDrop(Math.random() < 0.5 ? 'weapon' : 'armor', playerPower(s), s.classId, Math.random, armorBand(s));
-  setTimeout(() => { if (G.mission === M) grantItem(it); }, 300);
+  grantLater(it, 300);
   writeSave(s);
 }
 function openEncounterChest(D, i) {
@@ -571,7 +572,7 @@ function openEncounterChest(D, i) {
   const owns = (s.shaders?.owned || []).includes(DUNGEON_SHADER);
   const drops = clearDrops(D.def, { finalClear: last, firstClear: rec.clears === 0, ownsShader: owns });
   const items = drops.filter((x) => x.kind !== 'shader').map((x) => makeDungeonDrop(x.kind, pp, s.classId, Math.random, armorBand(s)));
-  items.forEach((it, k) => setTimeout(() => { if (G.mission === M) grantItem(it); }, 300 + k * 450));
+  items.forEach((it, k) => grantLater(it, 300 + k * 450));
   if (drops.some((x) => x.kind === 'shader')) { s.shaders.owned.push(DUNGEON_SHADER); setTimeout(() => ui.feed(`Shader acquired: ${SHADERS[DUNGEON_SHADER].name}`, '#e9d7ff'), 300); }
   if (items.some((it) => it.rarity === 'exotic')) setTimeout(() => ui.feed('An exotic answers the Emperor\'s call', '#f4c542'), 600);
   gainXp(XP.mission);

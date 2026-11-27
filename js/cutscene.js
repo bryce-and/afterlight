@@ -94,7 +94,10 @@ function finish() {
   cur = null;
   stopVoice();
   for (const s of Object.values(c.sets)) {
-    s.scene.traverse((o) => { o.geometry?.dispose?.(); const m = o.material; if (m) (Array.isArray(m) ? m : [m]).forEach((x) => { x.map?.dispose?.(); x.dispose?.(); }); });
+    s.scene.traverse((o) => { o.geometry?.dispose?.(); const m = o.material; if (m) (Array.isArray(m) ? m : [m]).forEach((x) => {
+      if (x.userData?.ei !== undefined) { x.emissiveIntensity = x.userData.ei; delete x.userData.ei; } // H45: boss models share world.js mat() materials; a dimmed glow (Crota's death) must not outlive the cutscene
+      x.map?.dispose?.(); x.dispose?.();
+    }); });
   }
   document.body.classList.remove('cutscene-on');
   if (net.isHost && net.active) send({ t: 'cs', op: 'end' });

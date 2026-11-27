@@ -328,9 +328,10 @@ export function setMusicVolume(v) {
 }
 
 /** Start (or switch to) a destination's theme: 'orbit' | location id. */
+let pendingFade = null, pendingId = null; // H45: the delayed fade-in of a theme switch (cancelled by a newer switch or stopMusic)
 export function playMusic(id, o = {}) {
   const ctx = ensureGraph();
-  if (!ctx || themeId === id) return;
+  if (!ctx || themeId === id || pendingId === id) return;
   startAmbiance(id);
   const t = THEMES[id] || THEMES.earth;
   const fadeIn = () => {
@@ -341,13 +342,19 @@ export function playMusic(id, o = {}) {
     bus.gain.setTargetAtTime(volume * 0.6, ctx.currentTime, 0.8);
     if (!timer) timer = setInterval(tick, 50);
   };
-  if (themeId) { bus.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.4); themeId = null; setTimeout(fadeIn, 1200); }
-  else fadeIn();
+  if (themeId || pendingFade) { // fading out (or already fading toward another theme): this one starts after the fade
+    if (themeId) bus.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.4);
+    themeId = null;
+    clearTimeout(pendingFade);
+    pendingId = id;
+    pendingFade = setTimeout(() => { pendingFade = null; pendingId = null; fadeIn(); }, 1200);
+  } else fadeIn();
 }
 
 export function stopMusic() {
   const ctx = audioCtx();
   if (!ctx || !bus) return;
+  clearTimeout(pendingFade); pendingFade = null; pendingId = null; // H45: a switch still fading in must not restart the music after a stop
   bus.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.5);
   themeId = null;
   stopAmbiance();

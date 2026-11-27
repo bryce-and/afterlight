@@ -45,7 +45,7 @@ export function startTower() {
   G.mission = {
     tower: { npcs: [], dummies: [], pads: [], inRange: false, talkCd: 0, panel: false, run: { total: 0, best: 0, samples: [], idle: 0 } },
     loc: TOWER_LOC, def, li: -1, mi: -1, g: 0, phase: 'tower', current: 0, zones: [],
-    fireteam: net.count(), coop: net.active, remote: net.isClient, revives: 3, // H25: fireteams visit together lives: 0, bossModel: null, kills: 0, crits: 0, deaths: 0, loot: [],
+    fireteam: net.count(), coop: net.active, remote: net.isClient, revives: 3, lives: 0, bossModel: null, kills: 0, crits: 0, deaths: 0, loot: [], // H25: fireteams visit together (H45: this comment used to swallow the fields after it)
     xp: 0, startTime: performance.now(), hpMult: 1, dmgMult: 1, playerDmgMult: 1, incomingMult: 1,
     checkpoint: level.spawn.clone(), objective: '', waypoint: null, chest: null, failing: false, doneT: 0,
   };

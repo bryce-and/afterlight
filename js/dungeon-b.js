@@ -62,7 +62,7 @@ export function resetSegB(D, S, seg) {
   }
   if (seg.id === 'gardens') {
     for (const c of S.mech.chalices.slice()) removeChalice(S.mech, c.id);
-    Object.assign(S, { flowers: [], bloom: 0, beasts: [], aware: seg.beasts.map(() => 0), howl: null, downs: {}, beastT: 0, downLeft: null, fsm: null, boss: null });
+    Object.assign(S, { flowers: [], bloom: 0, beasts: [], aware: seg.beasts.map(() => 0), howl: null, howlEnd: 0, howlK: null, downs: {}, beastT: 0, downLeft: null, fsm: null, boss: null }); // H45: howlEnd/howlK too (the howl text and eye outlived a wipe)
     S.chan = { i: -1, t: 0 }; setChannel(S.mech, -1, 0);
     S.mech.flowers.forEach((_, i) => setFlower(S.mech, i, 'off'));
     G.player?.status.remove('bloom');
@@ -70,7 +70,8 @@ export function resetSegB(D, S, seg) {
 }
 /** Member: the host reset the encounter. */
 export function onResetB(S, seg) {
-  if (seg.id === 'gardens') { S.chan = { i: -1, t: 0 }; setChannel(S.mech, -1, 0); G.player?.status.remove('bloom'); }
+  if (seg.id === 'gardens' || seg.id === 'underbelly') for (const c of S.mech?.chalices?.slice() || []) removeChalice(S.mech, c.id); // H45: the host's reset sends no cupgone, so members kept ghost chalices
+  if (seg.id === 'gardens') { S.chan = { i: -1, t: 0 }; setChannel(S.mech, -1, 0); G.player?.status.remove('bloom'); S.howlEnd = 0; S.howlK = null; }
   if (seg.id === 'underbelly' && !S.levers.solved) leverFx(S.mech, -1, 'reset');
 }
 

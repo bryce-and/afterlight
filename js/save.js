@@ -24,6 +24,10 @@ export const SAVE_RULES = { resetBelow: 9 };
 export const CAMPAIGN_BACKUP_KEY = 'afterlight_backup_v8';
 // Resetting from the character screen keeps the last save here.
 export const MANUAL_BACKUP_KEY = 'afterlight_backup_manual';
+// H45: a save that failed to load (corrupt, from a newer version, a migration or load step threw) is kept here before the game starts over,
+// so picking a class never destroys it. The one before it moves to FAILED_PREV_KEY.
+export const FAILED_BACKUP_KEY = 'afterlight_backup_failed';
+export const FAILED_PREV_KEY = 'afterlight_backup_failed_prev';
 // U20b: each weapon and armor slot carries SLOT_CAP items besides the equipped one (Destiny 2 style); extras go to the Postmaster.
 export const SLOT_CAP = 9;
 export const VAULT_CAP = 100;
@@ -166,7 +170,21 @@ let store = (() => { try { return globalThis.localStorage; } catch { return null
 /** Swap the storage backend (tests use an in-memory one). */
 export function useStorage(st) { store = st; }
 
-let legacyArchived = false, campaignReset = false;
+let legacyArchived = false, campaignReset = false, loadFailed = false, writeFailed = false;
+/** H45: true once, right after a save failed to load and was backed up (the title screen tells the player). */
+export function takeLoadFailNotice() { const v = loadFailed; loadFailed = false; return v; }
+/** H45: called once when a save write fails (storage full or blocked); ui.js sets it to tell the player. */
+export const saveHooks = { onWriteFail: null };
+function keepFailed(raw, why) {
+  console.error(`Save could not be loaded (${why}); it is kept in ${FAILED_BACKUP_KEY}.`);
+  loadFailed = true;
+  try {
+    const old = store.getItem(FAILED_BACKUP_KEY);
+    if (old === raw) return;
+    if (old != null) store.setItem(FAILED_PREV_KEY, old);
+    store.setItem(FAILED_BACKUP_KEY, raw);
+  } catch (e) { console.error('Failed to back up the unreadable save:', e); }
+}
 /** True once, right after the campaign launch reset a pre-v9 save (the title screen tells the player). */
 export function takeCampaignNotice() { const v = campaignReset; campaignReset = false; return v; }
 /** True once, right after an old save was archived (the title screen tells the player). */
@@ -247,10 +265,10 @@ export function loadSave() {
       return null;
     }
     if (!s || !Number.isInteger(s.version) || !Array.isArray(s.inventory) || !s.equipped || !s.classId) {
-      console.error('Save file has an unexpected shape; ignoring it.', s);
+      keepFailed(raw, 'unexpected shape');
       return null;
     }
-    if (s.version > SAVE_VERSION) { console.error(`Save is from a newer version (${s.version}); ignoring it.`); return null; }
+    if (s.version > SAVE_VERSION) { keepFailed(raw, `newer version ${s.version}`); return null; }
     while (s.version < SAVE_VERSION) {
       const step = MIGRATIONS[s.version];
       if (!step) throw new Error(`No save migration from version ${s.version}`);
@@ -266,7 +284,8 @@ export function loadSave() {
     syncPrismatic(s); // U27: Prismatic may already be unlocked (the guaranteed exotic class item)
     return s;
   } catch (e) {
-    console.error('Save file is corrupt; ignoring it.', e);
+    console.error(e);
+    keepFailed(raw, `corrupt or failed to load: ${e.message}`);
   }
   return null;
 }
@@ -287,7 +306,11 @@ export function syncPrismatic(s) {
 
 export function writeSave(s) {
   classItemExotics.on = !!s.classId && prismaticUnlocked(s); // cheap; every drop checks this
-  try { store.setItem(KEY, JSON.stringify(s)); } catch (e) { console.error('Failed to write save:', e); }
+  try { store.setItem(KEY, JSON.stringify(s)); writeFailed = false; return true; } catch (e) {
+    console.error('Failed to write save:', e);
+    if (!writeFailed) { writeFailed = true; try { saveHooks.onWriteFail?.(); } catch (err) { console.error(err); } } // once until a write works again
+    return false;
+  }
 }
 
 export function resetSave() {
@@ -408,7 +431,7 @@ export function switchCharacter(s, classId) {
   if (!CLASSES[classId]) throw new Error(`switchCharacter: no class ${classId}`);
   if (classId === s.classId) return;
   s.chars = s.chars || {};
-  s.chars[s.classId] = { inventory: s.inventory, equipped: s.equipped, cleared: s.cleared, tier: s.tier || 'base', tierCleared: s.tierCleared || { legendary: {}, ultimate: {} }, pendingMenus: s.pendingMenus || [], overload: !!s.overload, skipped: !!s.skipped, exoticMissions: s.exoticMissions, dungeons: s.dungeons || newExoticMissions(), blitz: s.blitz || { clears: 0, best: 0 }, postmaster: s.postmaster || [], quests: ensureQuests(s) };
+  s.chars[s.classId] = { inventory: s.inventory, equipped: s.equipped, cleared: s.cleared, tier: s.tier || 'base', tierCleared: s.tierCleared || { legendary: {}, ultimate: {} }, pendingMenus: s.pendingMenus || [], overload: !!s.overload, skipped: !!s.skipped, exoticMissions: s.exoticMissions, dungeons: s.dungeons || newDungeons(), /* H45: was newExoticMissions(), the wrong shape */ blitz: s.blitz || { clears: 0, best: 0 }, postmaster: s.postmaster || [], quests: ensureQuests(s) };
   const next = s.chars[classId] || starterKit(classId);
   delete s.chars[classId];
   s.classId = classId;

@@ -10,7 +10,7 @@ import { getLoadout, setLoadout, wornAppearance, applyShader, switchCharacter, c
 import { GRENADES, CLASS_ABILITIES, ASPECTS, FRAGMENTS, ASPECT_SLOTS, FRAGMENT_CAP, JUMPS, grenadesFor, grenadesForSub, meleesFor, meleeDef, abilityElement, aspectElement, classAbilitiesFor, aspectsFor, fragmentsFor, aspectLevel, fragmentLevel, fragmentSlots, buildUnlocksAt, supersFor, superDef, superLevel, jumpsFor } from './subclass.js';
 import { abilityIcon, emptySlotIcon } from './ability-icons.js';
 import { spiritEntries } from './exotic-class-items.js';
-import { activeKit, playerPower, getEquipped, getItem, equipItem, dismantleItem, dismantleMany, infuseInfo, infuseItem, isEquipped, isUnlocked, createSave, writeSave, resetSave, VAULT_CAP, toVault, fromVault, playerLevel, isSubclassUnlocked, rewardState, claimLevelReward, takeLegacyNotice, takeCampaignNotice, toggleLock, setOverload } from './save.js';
+import { activeKit, playerPower, getEquipped, getItem, equipItem, dismantleItem, dismantleMany, infuseInfo, infuseItem, isEquipped, isUnlocked, createSave, writeSave, resetSave, VAULT_CAP, toVault, fromVault, playerLevel, isSubclassUnlocked, rewardState, claimLevelReward, takeLegacyNotice, takeCampaignNotice, takeLoadFailNotice, saveHooks, toggleLock, setOverload } from './save.js';
 import { CAMPAIGN_TIERS, tierOf, tierPower, tierEnemyLight, tierClears, selectedTier, unlockedTiers, overloadUnlocked, overloadOn, OVERLOAD_NAME, ULTIMATE_HINT, PRISMATIC_LOCKED_HINT } from './campaign.js';
 import { skipAvailableFor } from './rewards.js';
 import { runUnlocks, openPendingMenus, openSkipConfirm, openRewardMenu } from './rewards-ui.js';
@@ -140,7 +140,11 @@ export function showTitle() {
   const cur = titleRelease();
   $('#t-update').innerHTML = `<div class="tu-art">${cur.art || ''}</div><div class="tu-info"><span>Version ${esc(cur.version)}</span><b class="${cur.name.split(' ').some((w) => w.length > 8) ? 'long' : ''}" style="color:${cur.accent}">${esc(cur.name)}</b></div>`;
   closeTitlePanel();
-  if (takeCampaignNotice()) {
+  if (takeLoadFailNotice()) { // H45: the save could not be read; it is backed up (save.js FAILED_BACKUP_KEY), never overwritten
+    const n = $('#t-notice');
+    n.textContent = 'Your save could not be loaded, so it has been backed up and kept safe. Starting a new Guardian will not erase it. If this is unexpected, reload the page before you continue.';
+    n.classList.remove('hidden');
+  } else if (takeCampaignNotice()) {
     const n = $('#t-notice');
     n.textContent = "The Ghost's Story begins. Every Guardian starts the new campaign from the Cosmodrome. Your old save is backed up and your settings carry over.";
     n.classList.remove('hidden');
@@ -702,7 +706,7 @@ function fireteamHTML() {
   return `<div class="ft on">
     <div class="eyebrow">Fireteam  ·  ${net.members.length}/${net.cap}</div>
     <button class="ft-code" id="ft-copy" title="Copy the code">${net.code}<span>Copy</span></button>
-    <div class="ft-members">${net.members.map((mm) => `<div class="ft-m"><span class="ft-dot" style="background:${CLASSES[mm.cls]?.color || '#fff'}"></span><b>${esc(mm.name)}</b><span>${CLASSES[mm.cls]?.name || ''}  ◆${mm.power}</span>${mm.leader || net.sel?.li === -5 ? `<i${net.sel?.li === -5 ? ` style="color:${mm.team === 'red' ? '#ff6a5a' : '#6ec8ff'}"` : ''}>${[mm.leader ? 'Leader' : '', net.sel?.li === -5 ? (mm.team === 'red' ? 'Red' : 'Blue') : ''].filter(Boolean).join(' · ')}</i>` : ''}</div>`).join('')}</div>
+    <div class="ft-members">${net.members.map((mm) => `<div class="ft-m"><span class="ft-dot" style="background:${CLASSES[mm.cls]?.color || '#fff'}"></span><b>${esc(mm.name)}</b><span>${CLASSES[mm.cls]?.name || ''}  ◆${esc(String(mm.power))}</span>${mm.leader || net.sel?.li === -5 ? `<i${net.sel?.li === -5 ? ` style="color:${mm.team === 'red' ? '#ff6a5a' : '#6ec8ff'}"` : ''}>${[mm.leader ? 'Leader' : '', net.sel?.li === -5 ? (mm.team === 'red' ? 'Red' : 'Blue') : ''].filter(Boolean).join(' · ')}</i>` : ''}</div>`).join('')}</div>
     ${net.isClient ? `<div class="ft-status">${sel ? `Leader picked: ${esc(sel.name)}` : 'Waiting for the leader to pick a mission'}</div>` : '<div class="ft-status">You lead. Pick a mission; it launches when everyone is ready.</div>'}
     <button class="btn ghost" id="ft-leave">Leave Fireteam</button>
   </div>`;
@@ -1730,14 +1734,14 @@ export function exoTimer(sec, red = false, frozen = false) {
 function startDungeonFromUi(id) {
   lockPointer();
   const p = net.active ? launchDungeon(id) : startDungeon(id);
-  p.catch((e) => { console.error(e); orbitNotice(`Could not start ${dungeonDef(id).name}: ${e.message}`); });
+  p.catch((e) => { console.error(e); unlockPointer(); orbitNotice(`Could not start ${dungeonDef(id).name}: ${e.message}`); }); // H45: unlock, or Orbit's menus stay unclickable
 }
 
 /** Launches an exotic mission from the Activities tab (the fireteam leader's launch also starts the members). */
 function startExoticFromUi(id) {
   lockPointer();
   const p = net.active ? launchExotic(id) : startExotic(id);
-  p.catch((e) => { console.error(e); orbitNotice(`Could not start ${exoticDef(id).name}: ${e.message}`); });
+  p.catch((e) => { console.error(e); unlockPointer(); orbitNotice(`Could not start ${exoticDef(id).name}: ${e.message}`); }); // H45: as above
 }
 
 export function prompt(text) {
@@ -2006,9 +2010,9 @@ export function showPause() {
 /** I from anywhere: Orbit opens the Character tab; a mission or patrol opens it over the paused game (co-op keeps running behind it). */
 export function toggleCharacter() {
   if (!G.invOpen && G.mission?.act?.roguelike && G.state !== 'orbit') { centerMessage('Locked', 'No Character screen during a Roguelike run', 1.5); return; } // H35: it would hand back your own loadout
-  if (G.invOpen) { if (!modsScreen && !lootScreenOpen()) resumeGame(); return; }
+  if (G.invOpen) { if (!modsScreen?.isConnected && !lootScreenOpen()) resumeGame(); return; } // H45: isConnected: a re-render can drop the Mods screen without closing it
   if (G.state === 'orbit') {
-    if (orbitTab === 'character' || modsScreen || lootScreenOpen()) return;
+    if (orbitTab === 'character' || modsScreen?.isConnected || lootScreenOpen()) return;
     orbitTab = 'character'; flySlot = null; renderOrbit();
     return;
   }
@@ -2056,6 +2060,7 @@ function endCharOverlay() {
     if (it && w && (w.item.id !== it.id || w.item.power !== it.power)) P.swapWeapon(i, it);
   });
   P.refreshArmor(s); // armor, mods and set bonuses
+  P.applyStats(); // H45: the new armor's stats take effect now, not at the next armor-charge change
   renderWeaponRows();
 }
 
@@ -2257,6 +2262,12 @@ export function hideOverlays() {
   G.mpMenu = false;
   G.invOpen = false;
 }
+
+// H45: a failed save write (storage full or blocked) used to be silent
+saveHooks.onWriteFail = () => {
+  const msg = 'Progress could not be saved: browser storage is full or blocked.';
+  if (G.state === 'playing') feed(msg, '#ff8a6b'); else orbitNotice(msg);
+};
 
 export function orbitNotice(text) {
   const n = document.createElement('div');

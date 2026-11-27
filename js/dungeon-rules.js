@@ -192,7 +192,7 @@ export const guardFor = (d, fireteam) => (ft(fireteam) <= 1 ? d.guard.solo : d.g
  * and never past burstFrac of the pool within burstWin seconds.
  */
 export function hitGuard(st, now, amount, pool, g) {
-  st.log = (st.log || []).filter(([t]) => now - t < g.burstWin);
+  st.log = (st.log || []).filter(([t]) => t <= now && now - t < g.burstWin); // H45: t <= now: entries from an earlier run (the clock restarts at 0) never count
   const recent = st.log.reduce((s, [, a]) => s + a, 0);
   const out = Math.max(0, Math.min(amount, pool * g.hitFrac, pool * g.burstFrac - recent));
   if (out > 0) st.log.push([now, out]);

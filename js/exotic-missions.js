@@ -14,7 +14,7 @@ import { initEffects, sparks, ringFx, flashLight } from './effects.js';
 import { playMusic, stinger } from './music.js';
 import { sfx } from './audio.js';
 import { net, send, broadcast } from './net.js';
-import { cleanupMission, combatLight, spawnUnit, spawnChest, banner, reviveForCompletion, abandonMission, grantItem, gainXp, damagePlayer } from './game.js';
+import { cleanupMission, combatLight, spawnUnit, spawnChest, banner, reviveForCompletion, abandonMission, grantItem, grantLater, gainXp, damagePlayer } from './game.js';
 import { allPlayers, damageRemote, onMissionStart } from './coop.js';
 import { lightMults, lightGap } from './light.js';
 import { makeExotic, rollItem } from './loot.js';
@@ -490,7 +490,7 @@ export function openExoticChest(auto) {
     rewards.push(it);
   }
   for (let i = 0; i < plan.legendary; i++) rewards.push(rollItem(pp, rarityIndex('legendary'), null, M.loc.id ?? 'io', s.classId, s.exoticsFound, Infinity, armorBand(s)));
-  rewards.forEach((it, i) => setTimeout(() => { if (G.mission === M) grantItem(it, auto); }, 300 + i * 450));
+  rewards.forEach((it, i) => grantLater(it, 300 + i * 450, auto));
   const rec = recordExoticClear(s, d.id, timeUsed(X.timer));
   const glimmer = 600;
   s.glimmer += glimmer;

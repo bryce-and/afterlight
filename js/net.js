@@ -94,6 +94,8 @@ function loadPeer() {
   });
 }
 
+const turnedAway = new WeakSet(); // H45: connections refused because the fireteam was full
+
 function makeCode() {
   const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
   return Array.from({ length: 6 }, () => A[Math.floor(Math.random() * A.length)]).join('');
@@ -169,12 +171,14 @@ export async function createFireteam(profile) {
   net.status = '';
   peer.on('connection', (conn) => {
     conn.on('open', () => {
-      if (net.members.length >= net.cap) { conn.send({ t: 'full', cap: net.cap }); setTimeout(() => conn.close(), 300); return; }
+      if (net.members.length >= net.cap) { turnedAway.add(conn); conn.send({ t: 'full', cap: net.cap }); setTimeout(() => conn.close(), 300); return; }
       net.conns.set(conn.peer, conn);
     });
     conn.on('data', (msg) => {
       if (msg.t === 'hello') {
-        if (!net.members.some((m) => m.id === conn.peer)) net.members.push({ id: conn.peer, name: msg.name, cls: msg.cls, power: msg.power, level: msg.level, dun: msg.dun || [], bz: !!msg.bz, team: balanceTeam(net.members) }); // team: U25 Crucible; dun: U23 unlocked dungeons
+        if (turnedAway.has(conn)) return; // H45: a connection turned away as full never joins the roster (it used to become a ghost member)
+        const num = (v) => (Number.isFinite(+v) ? Math.round(+v) : 0); // H45: a peer's fields are data, never markup
+        if (!net.members.some((m) => m.id === conn.peer)) net.members.push({ id: conn.peer, name: String(msg.name ?? 'Guardian').slice(0, 24), cls: String(msg.cls ?? ''), power: num(msg.power), level: num(msg.level), dun: Array.isArray(msg.dun) ? msg.dun.map(String) : [], bz: !!msg.bz, team: balanceTeam(net.members) }); // team: U25 Crucible; dun: U23 unlocked dungeons
         net.ready = []; // the roster changed: everyone readies again
         lobbyChanged();
         dispatch({ t: 'joined', id: conn.peer }, conn.peer);
@@ -184,8 +188,8 @@ export async function createFireteam(profile) {
       if (msg.t === 'team') { hostSetTeam(conn.peer, msg.team); return; }
       dispatch(msg, conn.peer);
     });
-    conn.on('close', () => dropMember(conn.peer));
-    conn.on('error', () => dropMember(conn.peer));
+    conn.on('close', () => { if (!turnedAway.has(conn)) dropMember(conn.peer); });
+    conn.on('error', () => { if (!turnedAway.has(conn)) dropMember(conn.peer); });
   });
   peer.on('disconnected', () => { try { peer.reconnect(); } catch (e) { console.warn('Peer reconnect failed', e); } });
   lobbyChanged();
@@ -195,6 +199,7 @@ export async function createFireteam(profile) {
 function dropMember(id) {
   net.conns.delete(id);
   const m = net.members.find((x) => x.id === id);
+  if (!m) return; // H45: a conn that errors and then closes drops once, not twice (a second 'left' and ready reset)
   net.members = net.members.filter((x) => x.id !== id);
   net.ready = []; // the roster changed: everyone readies again
   dispatch({ t: 'left', id, name: m?.name }, id);
@@ -253,10 +258,11 @@ export async function joinFireteam(code, profile) {
 }
 
 export function leaveFireteam(reason = '') {
-  const wasActive = net.active;
-  try { net.peer?.destroy(); } catch (e) { console.warn(e); }
+  const wasActive = net.active, peer = net.peer;
+  // H45: solo first, then destroy: destroying closes the host link, and a close seen while still a member read as "the leader disconnected"
   Object.assign(net, { role: 'solo', peer: null, hostConn: null, myId: null, code: null, members: [], sel: null, ready: [], cap: MAX_FIRETEAM, status: reason });
   net.conns = new Map();
+  try { peer?.destroy(); } catch (e) { console.warn(e); }
   if (wasActive) dispatch({ t: 'disbanded', reason });
   net.onLobby?.();
 }

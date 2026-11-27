@@ -5,7 +5,7 @@ import { LEVEL_CAP, LIGHT_CAP, XP, xpToNext, xpForLevel, levelInfo, rewardAt, ra
 import { rollItem, exoticWeights, pickExotic, EXOTIC_REPEAT_WEIGHT } from '../js/loot.js';
 import * as S from '../js/save.js';
 import * as MOB from '../js/mobile.js';
-import { mulberry32 } from '../js/util.js';
+import { mulberry32, laterOnce, flushOnce } from '../js/util.js';
 import { RELEASES, ROADMAP, ROADMAP_STATUSES, titleRelease } from '../js/releases.js';
 import { StatusSet, STATUS } from '../js/status.js';
 import * as C from '../js/combat.js';
@@ -182,6 +182,64 @@ test('a save from a newer version is ignored, not modified', () => {
   const st = fresh({ afterlight_save_v2: raw });
   eq(S.loadSave(), null);
   eq(st.getItem('afterlight_save_v2'), raw);
+});
+// H45: a save that fails to load is backed up before the game starts over, so picking a class never destroys it
+test('H45: a corrupt save is backed up and the title notice shows once', () => {
+  const st = fresh({ afterlight_save_v2: '{not json' });
+  eq(S.loadSave(), null);
+  eq(st.getItem(S.FAILED_BACKUP_KEY), '{not json', 'backup');
+  ok(S.takeLoadFailNotice() && !S.takeLoadFailNotice(), 'notice shows once');
+});
+test('H45: a save from a newer version is backed up, and the live copy is untouched', () => {
+  const raw = JSON.stringify({ version: 99, classId: 'vanguard', inventory: [], equipped: {} });
+  const st = fresh({ afterlight_save_v2: raw });
+  eq(S.loadSave(), null);
+  eq(st.getItem(S.FAILED_BACKUP_KEY), raw);
+  eq(st.getItem('afterlight_save_v2'), raw);
+  S.takeLoadFailNotice();
+});
+test('H45: a save whose load step throws is backed up as it was before loading', () => {
+  const s = S.createSave('vanguard');
+  s.inventory.push(null); // refreshWeapons reads it.slot: a throw after the shape check
+  const raw = JSON.stringify(s);
+  const st = fresh({ afterlight_save_v2: raw });
+  eq(S.loadSave(), null);
+  eq(st.getItem(S.FAILED_BACKUP_KEY), raw);
+  S.takeLoadFailNotice();
+});
+test('H45: a second failed save keeps the first in the previous slot', () => {
+  const st = fresh({ afterlight_save_v2: 'bad one', [S.FAILED_BACKUP_KEY]: 'older bad' });
+  S.loadSave();
+  eq([st.getItem(S.FAILED_BACKUP_KEY), st.getItem(S.FAILED_PREV_KEY)], ['bad one', 'older bad']);
+  S.loadSave(); // the same save failing again does not push the older one out
+  eq(st.getItem(S.FAILED_PREV_KEY), 'older bad');
+  S.takeLoadFailNotice();
+});
+test('H45: a failed save write returns false and warns once until a write works again', () => {
+  const st = fresh();
+  const s = S.createSave('vanguard');
+  let warned = 0;
+  S.saveHooks.onWriteFail = () => warned++;
+  const real = st.setItem;
+  st.setItem = () => { throw new Error('QuotaExceededError'); };
+  eq([S.writeSave(s), S.writeSave(s), warned], [false, false, 1]);
+  st.setItem = real;
+  eq(S.writeSave(s), true);
+  st.setItem = () => { throw new Error('QuotaExceededError'); };
+  S.writeSave(s);
+  eq(warned, 2, 'warns again after a good write');
+  st.setItem = real; S.saveHooks.onWriteFail = null;
+});
+test('H45: laterOnce runs each reward exactly once, by the timer or by the flush', async () => {
+  const list = [], got = [];
+  laterOnce(list, () => got.push('a'), 0);
+  laterOnce(list, () => got.push('b'), 0);
+  laterOnce(list, () => got.push('gone'), 0, () => false); // the activity ended: only the flush gives it
+  flushOnce(list.slice(1, 2)); // b is flushed before its timer
+  await new Promise((r) => setTimeout(r, 20));
+  flushOnce(list);
+  flushOnce(list);
+  eq(got, ['b', 'a', 'gone']);
 });
 test('level rewards: locked, then claimable once', () => {
   fresh();
@@ -3612,6 +3670,12 @@ test('H27 terms: only an acceptance of the current version counts', () => {
 
 // ---------- U23 The Emperor's Shadow: dungeon rules, loot exclusivity, save v14 ----------
 import * as DGR from '../js/dungeon-rules.js';
+test('H45: the dungeon burst guard ignores log entries from an earlier run (the clock restarted)', () => {
+  const g = { hitFrac: 1, burstWin: 0.5, burstFrac: 0.5 };
+  const st = { log: [[100, 50]] }; // a big hit at t=100 of the last run
+  eq(DGR.hitGuard(st, 0.1, 40, 100, g), 40, 'full damage at t=0.1 of the new run');
+  eq(DGR.hitGuard(st, 0.2, 40, 100, g), 10, 'the new run\'s own burst still caps');
+});
 import * as DL from '../js/dungeon-loot.js';
 import { IMPERIAL_TUNE } from '../js/dungeon-loot.js';
 import { EXOTIC_RANDOM_WEAPONS } from '../js/data.js';

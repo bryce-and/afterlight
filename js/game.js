@@ -20,7 +20,7 @@ import { sfx } from './audio.js';
 import { playMusic, setSection, getSection, musicSectionFor, stinger } from './music.js';
 import { setVoiceMode, preloadVoices } from './voice.js'; // U33: NPC voices
 import * as ui from './ui.js';
-import { rand, randInt, pick, clamp, mulberry32 } from './util.js';
+import { rand, randInt, pick, clamp, mulberry32, laterOnce, flushOnce } from './util.js';
 import { net } from './net.js';
 import { playCutscene } from './cutscene.js';
 import { launchDrops, updateDropships, resetDropships } from './dropships.js';
@@ -166,6 +166,8 @@ export function abandonMission(silent = false) {
 }
 
 export function cleanupMission() {
+  flushGrants(); // H45: rewards still waiting on their reveal timer
+  ui.clearSubtitles(); // H45: a comms line (voice and subtitle queue) kept playing over Orbit after leaving
   ui.endTimer(null);
   if (G.mission?.exotic) cleanupExotic();
   if (G.mission?.dungeon) cleanupDungeon(); // U23
@@ -775,7 +777,7 @@ function openChest(auto = false, now = false) {
   // U20b: Legendary drops an exotic on every clear of the campaign's final mission (its boss), Ultimate on every mission's first clear
   if (tierExoticDue(M.tier || 'base', M.def.id === ALL_MISSIONS[ALL_MISSIONS.length - 1].id, first)) rewards.push(rollTierExotic(G.save, Math.min(cap, base + randInt(...CACHE_LIGHT)), M.loc.id));
   if (now) rewards.forEach((it) => grantItem(it, auto));
-  else rewards.forEach((it, i) => setTimeout(() => { if (G.mission === M) grantItem(it, auto); }, 300 + i * 450));
+  else rewards.forEach((it, i) => grantLater(it, 300 + i * 450, auto));
   // shaders: a chance on every mission cache, guaranteed on a destination's final mission the first time
   const shader = rollShader(G.save.shaders.owned, first && M.mi === M.loc.missions.length - 1);
   if (shader) {
@@ -801,6 +803,17 @@ function openChest(auto = false, now = false) {
 }
 
 /** `toPostmaster`: the mission cache opened itself, so the item skips the inventory and waits at the Postmaster. */
+/**
+ * H45: a reward granted a moment later (the cache's item-by-item reveal). The clear is saved at once, so a grant still pending when the
+ * activity ends is given in cleanupMission (flushGrants) instead of being lost; each one is given exactly once.
+ */
+export function grantLater(item, ms, toPostmaster = false) {
+  const M = G.mission;
+  if (!M) { grantItem(item, toPostmaster); return; }
+  laterOnce(M.pendingGrants ??= [], () => grantItem(item, toPostmaster), ms, () => G.mission === M);
+}
+const flushGrants = () => flushOnce(G.mission?.pendingGrants);
+
 export function grantItem(item, toPostmaster = false) {
   if (G.save.settings.autoDismantle?.[item.rarity]) { // weapons and armor alike
     const v = dismantleValue(item);
@@ -1381,6 +1394,9 @@ function loadArena(i, first = false) {
     resetDropships();
     for (const e of G.enemies) e.remove();
     if (G.camera) G.scene.remove(G.camera);
+    freeScene(G.scene); // H45: the old arena stayed on the GPU after every swap (the camera and its weapon models are off it first)
+    resetDark(); // H45: crystals and tangles of the old arena
+    if (G.player) { G.player.remoteShield = null; G.player.bubbles?.clear(); } // H45: their tickers and meshes went with the old arena
     clearEffects();
     onLevelSwap();
   }
@@ -1663,7 +1679,7 @@ function openActChest() {
     rIdx = capRarity(rIdx, lvl); // never above what this level can use
     rewards.push(rollItem(capRoll(pp, randInt(1, 4)), rIdx, null, null, G.save.classId, G.save.exoticsFound, playerLevel(G.save), armorBand(G.save))); // U20a: past 200 an activity holds your Light
   }
-  rewards.forEach((it, i) => setTimeout(() => { if (G.mission === M) grantItem(it); }, 300 + i * 450));
+  rewards.forEach((it, i) => grantLater(it, 300 + i * 450));
   const glimmer = 60 + c.wave * 12;
   G.save.glimmer += glimmer;
   M.rewardGlimmer += glimmer;

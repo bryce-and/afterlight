@@ -69,6 +69,7 @@ export function resetSegC(D, S, seg) {
 }
 /** Member: the host reset the encounter. */
 export function onResetC(S, seg) {
+  for (const c of S.mech?.chalices?.slice() || []) removeChalice(S.mech, c.id); // H45: as resetSegC does on the host (no cupgone is sent on a reset)
   if (seg.id === 'throne') { G.player?.status.remove('mindscape'); S.aware = 0; }
   if (seg.id === 'gauntlet') S.mech.rows.forEach((R, r) => R.plates.forEach((_, i) => setGStrike(S.mech, r, i, 0, 3)));
 }

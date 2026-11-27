@@ -216,7 +216,7 @@ function updateRevives(dt) {
     reviveNearby(dt);
     return;
   }
-  const complete = ['loot', 'done', 'final'].includes(M.phase) || !!M.patrol; // a patrol never ends in a wipe: lives are pooled without end and you wake at the landing
+  const complete = ['loot', 'done', 'final'].includes(M.phase) || !!M.patrol || !!M.tower; // a patrol never ends in a wipe: lives are pooled without end and you wake at the landing; H45: nor does the Tower (its lives field is now really 0)
   // U20a: Ultimate is lethal: any death in the fireteam ends the run
   if (net.isHost && G.state === 'playing' && !complete && ((M.lethal ?? tierOf(M.tier).lethal) ? allPlayers().some((p) => p.dead) : M.lives <= 0 && allPlayers().every((p) => p.dead))) {
     broadcast({ t: 'wipe' });

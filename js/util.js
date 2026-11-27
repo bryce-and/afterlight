@@ -33,3 +33,17 @@ export function weightedIndex(weights, r = Math.random) {
 export function esc(s) {
   return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }
+
+/**
+ * H45: run fn after ms, exactly once: when the timer fires (if still(), e.g. the same activity is running) or when flushOnce(list) runs first.
+ * Used for rewards revealed one by one: the clear is saved at once, so a reward still waiting when the activity ends is given then, not lost.
+ */
+export function laterOnce(list, fn, ms, still = () => true) {
+  const r = { fn, done: false };
+  list.push(r);
+  setTimeout(() => { if (!r.done && still()) { r.done = true; fn(); } }, ms);
+  return r;
+}
+export function flushOnce(list) {
+  for (const r of list || []) if (!r.done) { r.done = true; r.fn(); }
+}

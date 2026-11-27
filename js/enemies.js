@@ -718,7 +718,7 @@ export class Enemy {
     }
     if (Math.hypot(tx - this.pos.x, tz - this.pos.z) < JET.leapMin * 0.6) { j.cd = rand(3, 5); return false; }
     j.s = 'leap'; j.t = JET.leapTime; j.x0 = this.pos.x; j.z0 = this.pos.z; j.y0 = this.pos.y; j.x1 = tx; j.z1 = tz; j.y1 = ty;
-    this.ai.state = 'advance'; this.post = null; this.burstLeft = 0; this.path = null;
+    this.ai.state = 'advance'; this.post = null; this.burstLeft = 0; this.path = null; this.pathMiss = false;
     sfx.alert(); sparks(_v.copy(this.pos).setY(this.pos.y + 0.2), 0xffa030, 14, 6, 0.1, 0.5);
     return true;
   }
@@ -811,14 +811,16 @@ export class Enemy {
     const dx = tx - this.pos.x, dz = tz - this.pos.z, d = Math.hypot(dx, dz);
     if (d < 0.6) return { x: 0, z: 0 };
     const nav = G.nav;
-    if (!nav || lineClear(nav, this.pos.x, this.pos.z, tx, tz)) { this.path = null; this.stuck = false; return { x: dx / d, z: dz / d }; }
+    if (!nav || lineClear(nav, this.pos.x, this.pos.z, tx, tz)) { this.path = null; this.pathMiss = false; this.stuck = false; return { x: dx / d, z: dz / d }; }
     this.pathT -= dt;
     const goalMoved = Math.hypot(tx - this.pathGoal.x, tz - this.pathGoal.z);
-    if ((!this.path || goalMoved > 3 || this.pathT <= 0 || this.stuck) && (G.navBudget ?? 0) > 0) {
+    const idle = !this.path && this.pathMiss && this.pathT > 0; // H45: no path (none found, or walked to a partial path's end): wait out pathT instead of searching every frame and starving the shared budget
+    if (((!this.path && !idle) || goalMoved > 3 || this.pathT <= 0 || this.stuck) && (G.navBudget ?? 0) > 0) {
       G.navBudget--;
       this.pathT = 1 + Math.random() * 0.5; this.stuck = false;
       const r = findPath(nav, this.pos.x, this.pos.z, tx, tz);
-      this.path = r ? r.pts : null; this.pathIdx = 0; this.pathGoal = { x: tx, z: tz };
+      this.path = r?.pts.length ? r.pts : null; this.pathIdx = 0; this.pathGoal = { x: tx, z: tz };
+      this.pathMiss = !this.path;
     }
     if (this.path) {
       while (this.pathIdx < this.path.length) {
@@ -834,7 +836,7 @@ export class Enemy {
         const w = this.path[this.pathIdx], tx2 = w.leap ? w.ax : w.x, tz2 = w.leap ? w.az : w.z, wx = tx2 - this.pos.x, wz = tz2 - this.pos.z, wd = Math.hypot(wx, wz) || 1;
         return { x: wx / wd, z: wz / wd };
       }
-      this.path = null;
+      this.path = null; this.pathMiss = true;
     }
     return { x: dx / d, z: dz / d };
   }

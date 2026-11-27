@@ -131,6 +131,7 @@ function noise({ dur = 0.15, freq = 1500, freqEnd, q = 0.8, type = 'lowpass', ga
   const t = ctx.currentTime + delay;
   const src = ctx.createBufferSource();
   src.buffer = noiseBuf;
+  src.loop = true; // H45: the buffer is 1 s and starts up to 0.5 s in; longer layers (ship in/out, boss intro, pod warning) used to cut out
   const f = ctx.createBiquadFilter();
   f.type = type; f.Q.value = q;
   f.frequency.setValueAtTime(freq * cur.pv, t);
