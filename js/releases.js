@@ -5,6 +5,17 @@
 
 export const RELEASES = [
   {
+    version: '6.0.1', name: 'Hotfix', date: '2026-11-28', accent: '#f2e6a8', glyph: '✚',
+    summary: 'Fallen now transmat in indoors, indoor and outdoor arrivals are judged more accurately, Artifact column 5 mods are much stronger, and loadouts show their Super and weapons.',
+    notes: [
+      'Fallen indoor arrivals no longer drop from the ceiling: they now transmat in with an Arc energy column and crackling bolts, at floor level',
+      'Indoor and outdoor arrivals re-audited across every mission: crates, rubble and cover no longer count as a ceiling, a building beside a zone no longer forces an indoor arrival, and the Pleasure Gardens, Solarium, Flooded Labs and Hive-Tainted Warrens now count as indoors while Giant\'s Scar and Arcology Plaza count as outdoors',
+      'Artifact column 5 mods are much stronger across all three Artifacts (for example From the Depths heals 25%, Hail the Storm does 150 damage in 9 m, Solo Operative gives +50% damage and 25% less damage taken, Frenzied Stacks goes up to 8 stacks of 8%)',
+      'Fixed Elemental Embrace and Elemental Munitions ammo refills only triggering on kills from the same weapon slot',
+      'The Loadouts screen now shows each loadout\'s Super and its three weapons',
+    ],
+  },
+  {
     version: '6.0', name: 'Artifacts and Loadouts', date: '2026-11-28', accent: '#b07cff', glyph: '✦',
     summary: 'Three swappable Artifacts with 25 mods each, ten saved Loadouts per Guardian, and a memory-leak sweep.',
     art: '<svg viewBox="0 0 320 180" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs><linearGradient id="alBg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0b0e18"/><stop offset="1" stop-color="#1a1426"/></linearGradient><radialGradient id="alGl" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#fff" stop-opacity="0.35"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs><rect width="320" height="180" fill="url(#alBg)"/><g fill="#ffffff" opacity="0.18"><rect x="20" y="150" width="10" height="4"/><rect x="20" y="158" width="10" height="4"/><rect x="20" y="166" width="10" height="4"/><rect x="40" y="150" width="10" height="4"/><rect x="40" y="158" width="10" height="4"/><rect x="40" y="166" width="10" height="4"/><rect x="60" y="150" width="10" height="4"/><rect x="60" y="158" width="10" height="4"/><rect x="60" y="166" width="10" height="4"/><rect x="80" y="150" width="10" height="4"/><rect x="80" y="158" width="10" height="4"/><rect x="80" y="166" width="10" height="4"/><rect x="100" y="150" width="10" height="4"/><rect x="100" y="158" width="10" height="4"/><rect x="100" y="166" width="10" height="4"/></g><circle cx="62" cy="86" r="46" fill="url(#alGl)" style="color:#b07cff"/><g transform="translate(62 86)"><circle r="30" fill="none" stroke="#3b3649" stroke-width="7"/><polygon points="0,-18 16,0 0,18 -16,0" fill="#b07cff"/><circle r="6" fill="#0b0a10"/></g><g transform="translate(160 86)"><rect x="-3" y="-8" width="6" height="64" fill="#4a3a2a"/><path d="M-22 -24 A22 22 0 1 1 22 -24" fill="none" stroke="#35e366" stroke-width="6"/><polygon points="0,-44 8,-32 0,-20 -8,-32" fill="#9dffb6"/></g><g transform="translate(258 86)"><path d="M-26 6 A26 26 0 0 0 26 6 Z" fill="#c9a24a"/><path d="M0 -4 C14 -22 8 -34 0 -48 C-8 -34 -14 -22 0 -4 Z" fill="#ff8b2b"/><path d="M0 -4 C6 -14 4 -22 0 -30 C-4 -22 -6 -14 0 -4 Z" fill="#ffe08a"/><path d="M-12 -4 L-4 -56 M12 -4 L4 -56" stroke="#6b5a2a" stroke-width="2"/></g></svg>',
