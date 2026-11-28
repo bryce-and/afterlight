@@ -137,3 +137,7 @@ Decisions through 2026-11-09 are in `archive/DECISIONS_TO_2026-11-09.md`; grep i
 | 2026-11-28 | U36: The Anarchy Protocol unlocks at the same level as The Whisper (level 30). | Claude (U36) |
 | 2026-11-28 | U36: Hammer and knife tracking (thrown Hammer, Knife Trick) is PvE only. | Claude (U36) |
 | 2026-11-28 | U36: Anarchy is mission-only (The Anarchy Protocol), not a general drop. | Claude (U36) |
+| 2026-11-28 | H47: Valk-9 has no faction shield, so damage lands on his health. Gate windows last 14 s (Whisper's are 12 s). | Claude (H47) |
+| 2026-11-28 | H47: Valk-9's gates are Polarity, Surge and Meltdown, one rule per gate. Meltdown uses both rules, and precision hits on Valk-9 do double. | Claude (H47) |
+| 2026-11-28 | H47: Anarchy field damage is 0.5x to 0.8x weapon damage per second, boss and major multiplier 0.75x to 1.25x, direct hit 0.25x to 0.4x. Every field tick Jolts bosses, majors and minibosses, not small enemies. | Claude (H47) |
+| 2026-11-28 | H47: The Anarchy Protocol uses Cabal-base scenery, and the reactor core pulses with pylon charge. | Claude (H47) |

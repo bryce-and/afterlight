@@ -5,6 +5,18 @@
 
 export const RELEASES = [
   {
+    version: '6.1.1', name: 'Hotfix', date: '2026-11-28', accent: '#f2e6a8', glyph: '✚',
+    summary: 'Valk-9 now takes damage in his gates, each gate has its own rule, Anarchy hits harder and Jolts bosses, and the mission has a new Valk-9 model and Cabal-base scenery.',
+    notes: [
+      'Valk-9 took almost no damage in his gates, because a faction shield sat on top of his health. The shield is gone, so hits land on his health, and each gate window now lasts 14 seconds',
+      'Each gate has its own rule. Polarity: pylons are blue or orange; one of each together shorts his shield, and two of one colour overload. Surge: an arc circles the pylons, and a shot as it passes holds the charge for 14 seconds (4 seconds if off the beat). Meltdown: both rules at once, with Overload tiles lit under two pylons, and precision hits do double damage',
+      'A shorted shield flashes, and the objective line names the current gate rule',
+      'Anarchy hits harder: its field deals 0.5 to 0.8 times weapon damage per second (0.75 to 1.25 against bosses and majors), and direct hits deal 0.25 to 0.4. Every field tick Jolts bosses, majors and minibosses, but not small enemies',
+      'Valk-9 has a new model, about 8.6 m tall, with an arc reactor on a frame over his head as his weak spot',
+      'The Anarchy Protocol looks like a Cabal base: banners, catwalks, hazard lanes, blast doors, drop pods, distant towers and dropships, and a two-tier dais whose reactor core pulses with pylon charge',
+    ],
+  },
+  {
     version: '6.1', name: 'Anarchy', date: '2026-11-28', accent: '#7fd8ff', glyph: '⚡',
     summary: 'A new exotic mission, The Anarchy Protocol, with the Anarchy grenade launcher, and thrown Hammer and Knife now curve toward targets.',
     art: '<svg viewBox="0 0 320 180" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs><linearGradient id="anBg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#140a08"/><stop offset="1" stop-color="#3a1c12"/></linearGradient><radialGradient id="anGlow" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#7fd8ff" stop-opacity="0.55"/><stop offset="1" stop-color="#7fd8ff" stop-opacity="0"/></radialGradient></defs><rect width="320" height="180" fill="url(#anBg)"/><rect y="132" width="320" height="48" fill="#24120c"/><path d="M0 132H320" stroke="#ffa31a" stroke-width="2" opacity="0.7"/><ellipse cx="160" cy="92" rx="110" ry="52" fill="url(#anGlow)"/><g stroke="#bff4ff" stroke-width="2" fill="none" stroke-linejoin="round" stroke-linecap="round"><path d="M62 128L92 82L118 118L160 60L204 112L232 78L262 128"/><path d="M92 82L160 60L232 78" opacity="0.55"/></g><g fill="#e8f8ff"><path d="M62 134L56 112L68 112Z"/><path d="M92 90L84 62L100 62Z"/><path d="M118 126L110 100L126 100Z"/><path d="M160 68L150 36L170 36Z"/><path d="M204 120L196 94L212 94Z"/><path d="M232 86L224 58L240 58Z"/><path d="M262 134L256 112L268 112Z"/></g><g fill="#7fd8ff"><circle cx="160" cy="36" r="4"/><circle cx="92" cy="62" r="3"/><circle cx="232" cy="58" r="3"/></g><g fill="#ffa31a" opacity="0.85"><rect x="14" y="140" width="40" height="4"/><rect x="266" y="140" width="40" height="4"/></g></svg>',
