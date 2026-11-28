@@ -276,3 +276,9 @@ The module map is in the README. These notes cover systems added during the over
 - Save v16 (additive): per Guardian `artifacts: { active, picks }` and `loadouts`. No other save change.
 - `js/gpu-free.js` (`disposeObject`, `freeScene`) frees geometry and materials on teardown. Materials from `mat()` (marked `userData.cached`) are skipped, since they are shared. Measured with `perfbench` memory mode: crystals, zones and chalices stopped leaking (per repeat: crystals +5 to 0, zones +2 to 0, chalices +4 to 0).
 - Keybinds: `sanitizeBinds` in `js/keybinds.js` reports duplicate keys it cleared on load, and Controls flags actions with no key.
+
+## The Anarchy Protocol, Anarchy launcher and thrown assist (v6.1, U36, `js/anarchy-rules.js`, `js/anarchy.js`, `js/anarchy-mission-rules.js`, `js/anarchy-props.js`, `js/anarchy-driver.js`, `js/level-anarchy.js`, `js/thrown-assist.js`)
+- `js/exotic-missions.js` dispatches to a driver when the registry entry has `driver`. The Anarchy Protocol uses this path.
+- `js/anarchy-rules.js` and `js/anarchy-mission-rules.js` hold the rules data. `js/anarchy.js` is the Anarchy grenade launcher: spikes stick to the ground, walls and enemies, and two or more nearby spikes link into an arc damage field that follows a spiked enemy.
+- `js/anarchy-props.js` builds the mission props: Capacitor Pylons, Mag-Lifts and Overload Zones. `js/anarchy-driver.js` runs the mission and `js/level-anarchy.js` holds its level.
+- `js/thrown-assist.js` bends thrown Hammer and Knife Trick toward targets near the crosshair. PvE only.

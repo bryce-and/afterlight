@@ -133,3 +133,7 @@ Decisions through 2026-11-09 are in `archive/DECISIONS_TO_2026-11-09.md`; grep i
 | 2026-11-28 | H46: `ARRIVAL_ZONE` in `js/dropship-plan.js` overrides indoor or sky per `${location id}:${zone name}`. | Claude (H46) |
 | 2026-11-28 | H46: Artifact kill effects can carry a `give` field, which refills that ammo slot whatever weapon made the kill (Elemental Embrace and Elemental Munitions). | Claude (H46) |
 | 2026-11-28 | H46: Artifact column 5 mods are much stronger (for example From the Depths heals 25%, Hail the Storm does 150 damage in 9 m, Solo Operative gives +50% damage and 25% less damage taken). The `a_stack` status (Frenzied Stacks) lasts 8 s with a maximum of 8 stacks. | Claude (H46) |
+| 2026-11-28 | U36: Anarchy numbers are tuned by feel as a damage-over-time weapon. | Claude (U36) |
+| 2026-11-28 | U36: The Anarchy Protocol unlocks at the same level as The Whisper (level 30). | Claude (U36) |
+| 2026-11-28 | U36: Hammer and knife tracking (thrown Hammer, Knife Trick) is PvE only. | Claude (U36) |
+| 2026-11-28 | U36: Anarchy is mission-only (The Anarchy Protocol), not a general drop. | Claude (U36) |

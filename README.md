@@ -16,6 +16,7 @@ Push this folder to a repo, then in the repo go to **Settings > Pages**, set the
 
 ## What's in it
 
+- **v6.1 "Anarchy" (U36)**: a new exotic mission, The Anarchy Protocol (Mars, Cabal), unlocks at level 30 like The Whisper, with the Anarchy grenade launcher (spikes link into arc damage fields), and thrown Hammer and Knife now curve toward targets (PvE only).
 - **v6.0.1 "Hotfix" (H46)**: Fallen indoor arrivals transmat in at floor level, indoor and outdoor arrivals are judged more accurately across every mission, Artifact column 5 mods are much stronger, and the Loadouts screen shows each loadout's Super and weapons.
 - **v6.0 "Artifacts and Loadouts" (U35)**: three swappable Seasonal Artifacts with 25 mods each (Gate Lord's Eye, Acolyte's Staff, Queensfoil Censer), ten saved Loadouts per Guardian, and a memory-leak sweep. Artifacts give no bonus Light and do nothing in PvP.
 - **v5.9.2 "Hotfix" (H45)**: a full code audit fixes save safety (corrupt or newer saves are backed up, failed saves warn), fireteam joining, Horde and Endless arena memory, lost mission rewards and a set of smaller bugs. No balance or content changes.
