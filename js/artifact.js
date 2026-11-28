@@ -133,7 +133,7 @@ export const PRIMARIES = PRIMARY_TYPES;
 
 // ---------- picks ----------
 /** The save slice for one Guardian. */
-export const newArtifactState = () => ({ active: null, picks: {} });
+export const newArtifactState = () => ({ active: null, picks: Object.fromEntries(ARTIFACT_IDS.map((a) => [a, []])) });
 /** Picks for one artifact, in the order they were made (invalid ids are dropped). */
 export function picksOf(st, aid) {
   const A = ARTIFACTS[aid];

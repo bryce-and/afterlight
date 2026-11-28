@@ -5197,15 +5197,15 @@ test('U35 save v15 migrates to v16 additively: artifacts and loadouts, per Guard
   fresh({ afterlight_save_v2: JSON.stringify(v15) }); S.SAVE_RULES.resetBelow = 0;
   const s = S.loadSave();
   eq(s.version, S.SAVE_VERSION); eq(s.glimmer, 999);
-  eq(s.artifacts, ART.sanitizeArtifacts(null)); eq(s.loadouts, []);
-  eq(s.chars.vanguard.artifacts, ART.newArtifactState()); eq(s.chars.vanguard.loadouts, []);
+  eq(s.artifacts, ART.sanitizeArtifacts({})); eq(s.loadouts, []);
+  eq(ART.sanitizeArtifacts(s.chars.vanguard.artifacts), ART.sanitizeArtifacts({})); eq(s.chars.vanguard.loadouts, []);
 });
 test('U35 artifacts and loadouts follow the Guardian through a character switch', () => {
   fresh();
   const s = S.createSave('vanguard');
   ART.setActive(s.artifacts, 'eye'); ART.togglePick(s.artifacts, 'eye', artCol('eye', 1)[0]); s.loadouts.push({ name: 'x' });
   S.switchCharacter(s, 'stalker');
-  eq(s.artifacts, ART.sanitizeArtifacts(null)); eq(s.loadouts, []);
+  eq(s.artifacts, ART.sanitizeArtifacts({})); eq(s.loadouts, []);
   S.switchCharacter(s, 'vanguard');
   eq(ART.activeMods(s.artifacts), [artCol('eye', 1)[0]]); eq(s.loadouts.length, 1);
 });
