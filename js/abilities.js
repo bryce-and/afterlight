@@ -12,6 +12,7 @@ import { sfx } from './audio.js';
 import { buildVoidAxe } from './models.js';
 import * as ui from './ui.js';
 import { darkFx } from './darkness.js';
+import { disposeObject } from './gpu-free.js';
 
 // Every ability effect lives here once. The caster runs it with local = true
 // (visuals + damage); fireteam members replay the same effect from a network
@@ -125,7 +126,7 @@ export function abilityFx(kind, o, local) {
           }
           return n > 0;
         },
-        dispose() { G.scene?.remove(zone); },
+        dispose() { G.scene?.remove(zone); disposeObject(zone); },
       });
       if (local) for (const e of enemiesNear(p, 3.5)) { dealDamage(e, 60, hitO); scorch(e); }
       break;
@@ -159,7 +160,7 @@ export function abilityFx(kind, o, local) {
           }
           return life > 0;
         },
-        dispose() { G.scene?.remove(zone); explosionFx(p, 4, col); if (local) for (const e of enemiesNear(p, 4)) dealDamage(e, 80, { element: 'void', source: 'ability', weaken: o.weaken || 0 }); },
+        dispose() { G.scene?.remove(zone); disposeObject(zone); explosionFx(p, 4, col); if (local) for (const e of enemiesNear(p, 4)) dealDamage(e, 80, { element: 'void', source: 'ability', weaken: o.weaken || 0 }); },
       });
       sfx.ability();
       break;
@@ -308,7 +309,7 @@ export function abilityFx(kind, o, local) {
           was = inside;
           return life > 0;
         },
-        dispose() { G.scene?.remove(zone); },
+        dispose() { G.scene?.remove(zone); disposeObject(zone); },
       });
       sfx.heal();
       break;
@@ -512,7 +513,7 @@ export function abilityFx(kind, o, local) {
           if (life <= 0 && inside) P?.status.remove('well');
           return life > 0;
         },
-        dispose() { G.scene?.remove(zone, sword); },
+        dispose() { G.scene?.remove(zone, sword); disposeObject(zone); },
       });
       sfx.heal();
       break;
@@ -544,7 +545,7 @@ export function abilityFx(kind, o, local) {
           if (P && !P.dead && Math.hypot(P.pos.x - p.x, P.pos.z - p.z) < 2.7 && Math.abs(P.pos.y - p.y) < 3) { P.status.apply('sunspot', { t: 0.25 }); P.restore(0.3); }
           return life > 0;
         },
-        dispose() { G.scene?.remove(zone); },
+        dispose() { G.scene?.remove(zone); disposeObject(zone); },
       });
       break;
     }
@@ -690,7 +691,7 @@ export function abilityFx(kind, o, local) {
           }
           return life > 0;
         },
-        dispose() { G.scene?.remove(zone); },
+        dispose() { G.scene?.remove(zone); disposeObject(zone); },
       });
       break;
     }

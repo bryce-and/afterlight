@@ -12,7 +12,7 @@ const mod = (name) => import(new URL(map[`./js/${name}.js`], document.baseURI).h
 const ZONE_CAP = { base: 150, legendary: 300, ultimate: 300 }; // simulated seconds per zone before the bot gives up on it
 const STALL = 6; // seconds without hurting the target before the bot steps toward it
 
-export async function playcheck(li, mi, { tier = 'base', loadout = 'meta', exotic = null, cls = 'vanguard', sub = '', rot = 0 } = {}) {
+export async function playcheck(li, mi, { tier = 'base', loadout = 'meta', exotic = null, cls = 'vanguard', sub = '', rot = 0, artifact = '' } = {}) {
   const [{ G }, S, g, L, PG, Ph, D, C] = await Promise.all([mod('state'), mod('save'), mod('game'), mod('loot'), mod('progression'), mod('physics'), mod('data'), mod('campaign')]);
   const errs = [];
   const onErr = (e) => errs.push(e.message || String(e.reason));
@@ -31,6 +31,18 @@ export async function playcheck(li, mi, { tier = 'base', loadout = 'meta', exoti
       const P0 = D.PRISMATIC[cls], r = (a, n) => a.map((_, i) => a[(i + n) % a.length]);
       S.setLoadout(G.save, cls, 'prismatic', { super: r(P0.supers, rot)[0], melee: r(P0.melees, rot)[0], grenade: r(P0.grenades, rot)[0], aspects: r(P0.aspects, rot).slice(0, 2), fragments: ['balance', 'hope', 'dawn', 'purpose', 'courage'] });
     } else if (sub) G.save.subclass = { [cls]: sub };
+    let artNote = '';
+    if (artifact) { // U35: ARTIFACT=eye|staff|censer fills the artifact with 12 legal picks: columns 1 to 4 in order, then column 5 (2 at most)
+      const A = await mod('artifact'), st = G.save.artifacts;
+      const A1 = A.ARTIFACTS[artifact];
+      if (!A1) return `START ERROR unknown artifact ${artifact}`;
+      A.setActive(st, artifact);
+      const order = [...A1.order.filter((id) => A1.mods[id].col <= 3), ...A1.order.filter((id) => A1.mods[id].col === 5), ...A1.order.filter((id) => A1.mods[id].col === 4)];
+      for (const id of order) { if (A.picksOf(st, artifact).length >= A.MAX_PICKS) break; A.togglePick(st, artifact, id); }
+      const picks = A.picksOf(st, artifact);
+      if (!A.picksValid(artifact, picks)) return `START ERROR artifact picks illegal`;
+      artNote = ` | artifact ${A1.name} (${picks.length} picks: ${picks.join(' ')})`;
+    }
     let kit = 'starter kit';
     if (loadout === 'meta') {
       const items = [L.makeWeapon('primary', light, 3), L.makeWeapon('heavy', light, 3)];
@@ -49,7 +61,7 @@ export async function playcheck(li, mi, { tier = 'base', loadout = 'meta', exoti
     const realTake = P.takeDamage.bind(P);
     P.takeDamage = (amount, from) => { const h = P.health + P.shield; realTake(amount, from); taken += Math.max(0, h - Math.max(0, P.health) - P.shield); };
     P.die = () => { deaths++; P.health = P.maxHealth; P.dead = false; }; // count it, keep playing
-    const head = [`${def.name} (${tier}, Light ${light}, enemies ${M.enemyLight ?? '?'}): ${kit}`];
+    const head = [`${def.name} (${tier}, Light ${light}, enemies ${M.enemyLight ?? '?'}): ${kit}${artNote}`];
     const rep = [];
     let prev = G.level.spawn.clone(), total = 0;
     for (const z of M.zones) {

@@ -15,6 +15,27 @@ export function freeObjectGeometries(root, scene) {
   return freed.size;
 }
 
+/**
+ * U35: free everything under `root` that belongs to it alone: geometries, textures, and materials, once root has left the scene.
+ * Materials from world.js mat() are shared by the whole level (flagged userData.cached) and are never freed.
+ * Returns { geometries, materials, textures }.
+ */
+export function disposeObject(root) {
+  const geos = new Set(), mats = new Set(), texs = new Set();
+  root.traverse((o) => {
+    if (o.geometry) geos.add(o.geometry);
+    for (const m of Array.isArray(o.material) ? o.material : o.material ? [o.material] : []) {
+      if (m.userData?.cached) continue;
+      mats.add(m);
+      for (const k of TEX_SLOTS) if (m[k]?.isTexture) texs.add(m[k]);
+    }
+  });
+  for (const g of geos) g.dispose();
+  for (const m of mats) m.dispose();
+  for (const t of texs) t.dispose();
+  return { geometries: geos.size, materials: mats.size, textures: texs.size };
+}
+
 /** Dispose every geometry, texture and light shadow map in a scene that is being thrown away (the previous mission's level). Returns { geometries, textures, shadows }. */
 export function freeScene(scene) {
   const geos = new Set(), texs = new Set(), shadows = new Set();

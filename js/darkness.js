@@ -24,6 +24,7 @@ import { hasLOS, rayWorld } from './physics.js';
 import { groundAt, floorBelow } from './colliders.js';
 import { STASIS, STRAND, DARK_GRENADE, canFreeze, canSuspend, chill, freezeTime, suspendTime, shatters, shatterBlast, playerChill, breakFree, unravelTargets, darkWielder } from './darkness-rules.js';
 import * as ui from './ui.js';
+import { disposeObject } from './gpu-free.js';
 
 const ST = ELEMENTS.stasis.hex, SD = ELEMENTS.strand.hex, ST_CORE = 0xe8f2ff, SD_CORE = 0xc8ffd8;
 const V = (a) => (a instanceof THREE.Vector3 ? a.clone() : new THREE.Vector3(a[0], a[1], a[2]));
@@ -207,7 +208,7 @@ function darkField(pos, r, life, color) {
       if (tick <= 0) { tick = 1; if (P && !P.dead && Math.hypot(P.pos.x - pos.x, P.pos.z - pos.z) < r) P.darkChill(1); }
       return t > 0;
     },
-    dispose() { G.scene?.remove(ring); },
+    dispose() { G.scene?.remove(ring); disposeObject(ring); }, // U35
   });
 }
 
@@ -289,6 +290,7 @@ function addObj(kind, o, local) {
 function removeObj(c) {
   objs.delete(c.id);
   G.scene?.remove(c.mesh); G.scene?.remove(c.hit);
+  disposeObject(c.mesh); disposeObject(c.hit); // U35: crystals and tangles own their geometry and materials
   if (c.local) G.hitDirty = true;
 }
 /** The caster's crystal shatters (or tangle detonates): damage, effects, and tell the fireteam. */

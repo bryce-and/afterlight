@@ -17,6 +17,8 @@ import { CABAL_BOSSES } from './bosses-cabal.js';
 import { TAKEN_BOSSES } from './bosses-taken.js';
 import { veshraClassic } from './boss-veshra.js';
 import { VEX_BOSSES } from './bosses-vex.js';
+// U35: one shared geometry and material for Calus's death sparks (each spark used to allocate its own geometry and never free it)
+const SPARK_GEO = new THREE.BoxGeometry(0.04, 0.04, 0.04), SPARK_MAT = new THREE.MeshBasicMaterial({ color: 0xffc247 });
 
 
 /**
@@ -163,7 +165,6 @@ export const BOSS_MODELS = {
     for (let i = 0; i < 9; i++) bit(0.012, 0.012, 0.35, (i - 4) * 0.06, 0.35 + (i % 3) * 0.2, 0.08, wire, [i * 0.3, (i - 4) * 0.2, 0]);
     torso.add(sk);
     // sparks: plates tumble away under gravity over the death fade, the skeleton takes their place
-    const sparkM = new THREE.MeshBasicMaterial({ color: 0xffc247 });
     c.onDeath = () => {
       sk.visible = true;
       for (const m of plates.userData.parts) {
@@ -181,7 +182,7 @@ export const BOSS_MODELS = {
         m.rotation.set(u.spin.x * k, u.spin.y * k, u.spin.z * k);
       }
       if (Math.random() < 0.5) {
-        const sp = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.04, 0.04), sparkM);
+        const sp = new THREE.Mesh(SPARK_GEO, SPARK_MAT);
         sp.position.set((Math.random() - 0.5) * 0.5, 0.4 + Math.random() * 0.7, 0.3);
         sp.scale.setScalar(1 + Math.random());
         torso.add(sp);

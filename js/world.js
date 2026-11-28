@@ -33,6 +33,7 @@ export function mat(color, o = {}) {
   let m = matCache.get(key);
   if (!m) {
     m = new THREE.MeshStandardMaterial({ color, flatShading: true, roughness: 0.85, metalness: 0.05, ...o });
+    m.userData.cached = true; // U35: disposeObject (gpu-free.js) never frees these; the whole level shares them
     matCache.set(key, m);
   }
   return m;

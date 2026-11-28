@@ -6,6 +6,7 @@
 import * as THREE from 'three';
 import { G } from './state.js';
 import { SIGILS, SIGIL_SHAPES, SIGIL_NAMES } from './dungeon-rules.js';
+import { disposeObject } from './gpu-free.js';
 
 const GOLD = 0xd9a520, PURPLE = 0x6a2c9c, GEM = 0xa060ff, MARBLE = 0xe9e2d2, OK = '#ffd24d', BAD = '#ff3a2a';
 const v3 = (a) => new THREE.Vector3(a[0], a[1], a[2]);
@@ -161,7 +162,7 @@ export function disposeDungeonMech(B) {
   G.scene?.remove(B.root);
   B.root.traverse((o) => { o.geometry?.dispose(); if (o.material) { o.material.map?.dispose(); o.material.dispose(); } });
   if (B.gate && G.colliders) { const k = G.colliders.indexOf(B.gate.col); if (k >= 0) G.colliders.splice(k, 1); const j = G.staticMeshes?.indexOf(B.gate.door) ?? -1; if (j >= 0) G.staticMeshes.splice(j, 1); }
-  for (const c of B.chalices) G.scene?.remove(c.group);
+  for (const c of B.chalices) { G.scene?.remove(c.group); disposeObject(c.group); }
   targets = [];
 }
 
@@ -260,6 +261,7 @@ export function removeChalice(B, id) {
   const k = B.chalices.findIndex((c) => c.id === id);
   if (k < 0) return;
   G.scene.remove(B.chalices[k].group);
+  disposeObject(B.chalices[k].group); // U35: the chalice's own geometry and materials
   B.chalices.splice(k, 1);
 }
 

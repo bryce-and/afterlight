@@ -15,6 +15,7 @@ import { buildGunModel } from './models.js';
 import { weaponIcon, armorIcon, elementIcon } from './icons.js';
 import { sfx } from './audio.js';
 import { esc, clamp } from './util.js';
+import { disposeObject } from './gpu-free.js';
 
 let closeOpen = null; // closes whichever overlay is open
 
@@ -94,7 +95,7 @@ function mountModel(host, item) {
   return () => {
     cancelAnimationFrame(raf);
     removeEventListener('resize', resize);
-    model.traverse((o) => { if (o.isMesh) { o.geometry.dispose(); } });
+    disposeObject(model); // U35: also the materials and textures (only the geometry was freed before)
     rr.dispose();
     rr.domElement.remove();
   };
