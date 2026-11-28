@@ -1499,7 +1499,7 @@ test('U11: the 14 new exotics are real Destiny 2 exotics with a signature perk e
     'Worldline Zero': 'sword', Heartshadow: 'sword', 'The Lament': 'sword', 'Buried Bloodline': 'sidearm', Forerunner: 'forerunner', Witherhoard: 'glauncher', 'Dead Messenger': 'glauncher',
     'Edge of Concurrence': 'glaive', 'Edge of Action': 'glaive', 'Edge of Intent': 'glaive', Coldheart: 'trace', 'Prometheus Lens': 'trace', Wavesplitter: 'trace', Divinity: 'trace',
   };
-  eq(EXOTIC_WEAPONS.length, 24 + 14 + 1 + 1, "24 before U11, 14 added, U21 adds Blight Edge, U23 adds Sovereign's Gaze");
+  eq(EXOTIC_WEAPONS.length, 24 + 14 + 1 + 1 + 1, "24 before U11, 14 added, U21 adds Blight Edge, U23 adds Sovereign's Gaze, U36 adds Anarchy");
   for (const [name, arch] of Object.entries(real)) {
     const e = EXOTIC_WEAPONS.find((x) => x.name === name);
     ok(e, name); eq(e.arch, arch, `${name} family`);
@@ -2809,7 +2809,7 @@ test('U20b reward menus: Legendary 3+3 (keep 1+1), Ultimate 5+5 (keep 2+2), clas
 test('U20b reward menus favor exotics the Guardian has not found, and roll at their Light', () => {
   fresh();
   const s = S.createSave('stalker');
-  const names = EXOTIC_WEAPONS.filter((e) => !e.dungeon).map((e) => e.name); // U23: dungeon exotics never roll in a menu, so they cannot be the unfound five
+  const names = EXOTIC_WEAPONS.filter((e) => !e.dungeon && !e.mission).map((e) => e.name); // U23: dungeon exotics never roll in a menu, so they cannot be the unfound five (U36: nor can mission exotics)
   s.exoticsFound = names.slice(0, names.length - 5); // only 5 weapons unfound
   let hits = 0;
   for (let i = 0; i < 40; i++) hits += RW.rollMenu(s, 'ultimate').weapons.filter((w) => !s.exoticsFound.includes(w.name)).length;
@@ -3104,7 +3104,7 @@ test('U21 Blight Edge never comes from a random exotic pool (drops, tier exotics
   fresh();
   const { EXOTIC_RANDOM_WEAPONS } = DATA;
   ok(!EXOTIC_RANDOM_WEAPONS.some((e) => e.name === 'Blight Edge')); ok(EXOTIC_RANDOM_WEAPONS.some((e) => e.name === 'Whisper of the Worm'));
-  eq(EXOTIC_WEAPONS.filter((e) => e.mission).map((e) => e.name), ['Blight Edge']);
+  eq(EXOTIC_WEAPONS.filter((e) => e.mission).map((e) => e.name), ['Blight Edge', 'Anarchy']);
   const s = S.createSave('stalker');
   for (let i = 0; i < 400; i++) {
     const a = rollItem(100, 4, null, null, 'stalker', []); ok(a.name !== 'Blight Edge', 'rollItem');
@@ -3112,7 +3112,7 @@ test('U21 Blight Edge never comes from a random exotic pool (drops, tier exotics
     const b = RW.rollTierExotic(s, 100, 'io'); ok(b.name !== 'Blight Edge', 'rollTierExotic');
   }
   for (let i = 0; i < 40; i++) ok(!RW.rollMenu(s, 'ultimate').weapons.some((w) => w.name === 'Blight Edge'), 'reward menu');
-  ok(EXOTIC_WEAPONS.filter((e) => !e.dungeon).length === 24 + 14 + 1, 'the exotic list grew by one (U23 dungeon exotics aside)');
+  ok(EXOTIC_WEAPONS.filter((e) => !e.dungeon).length === 24 + 14 + 1 + 1, 'the exotic list grew by one (U23 dungeon exotics aside)');
 });
 test('U21 glyph puzzles: correct order solves, a wrong eye resets the set, repeats are ignored, any-order mode', () => {
   const rnd = mulberry32(5);
@@ -3787,7 +3787,7 @@ test('U23 Vhorrak never one-shots: every hit is capped below a full health plus 
   eq(DGR.cappedHit(30, 201, 0.45), 30, 'a weak hit is not raised');
 });
 test('U23 the Whisper is untouched: still its own registry, timer and rules', () => {
-  eq(EX.exoticList().map((x) => x.id), ['whisper']); eq(EX.exoticDef('whisper').timeLimit, 1200); eq(EX.exoticDef('whisper').enemyLightOver, 10);
+  eq(EX.exoticList().map((x) => x.id), ['whisper', 'anarchy']); eq(EX.exoticDef('whisper').timeLimit, 1200); eq(EX.exoticDef('whisper').enemyLightOver, 10);
   eq(EX.validateExotic(EX.exoticDef('whisper')), []);
 });
 
@@ -5353,6 +5353,91 @@ test('thrown assist: picks the enemy nearest the flight line, aims at the upper 
   ok(!assistPick(pos, vel, [side, behind], a, V(), V(), V(), V()), 'a target far off the line or behind is ignored');
   ok(!assistPick(pos, vel, [{ ...mk(0, 0, -20), alive: false }], a, V(), V(), V(), V()), 'dead enemies are ignored');
   ok(SC.THROWN_ASSIST.knife.critFrac < 0.8 && SC.THROWN_ASSIST.knife.hitSize > 0.1, 'the knife has a wider crit zone and hit size than before');
+});
+
+// ---- U36: Anarchy spikes ----
+import * as AN from '../js/anarchy-rules.js';
+test('Anarchy: two armed spikes in range link, one alone does not, unarmed or far ones never, and a spike keeps at most maxLinks', () => {
+  const sp = (x, z, armed = true) => ({ x, y: 0, z, armed });
+  eq(AN.buildLinks([sp(0, 0)]).length, 0, 'one spike');
+  eq(AN.buildLinks([sp(0, 0), sp(5, 0)]), [[0, 1]], 'two in range');
+  eq(AN.buildLinks([sp(0, 0), sp(5, 0, false)]).length, 0, 'unarmed spikes do not link');
+  eq(AN.buildLinks([sp(0, 0), sp(AN.ANARCHY.linkRange + 1, 0)]).length, 0, 'out of range');
+  const web = [sp(0, 0), sp(2, 0), sp(0, 2), sp(2, 2), sp(1, 1)], links = AN.buildLinks(web), deg = web.map(() => 0);
+  for (const [i, j] of links) { deg[i]++; deg[j]++; }
+  ok(links.length >= 4 && deg.every((d) => d <= AN.ANARCHY.maxLinks), 'a web links up but respects the per-spike cap');
+});
+test('Anarchy: the field covers the line between two spikes, follows a spike that rides an enemy, and stacks to a cap', () => {
+  const a = { x: 0, y: 0, z: 0, armed: true }, b = { x: 8, y: 0, z: 0, armed: true };
+  ok(AN.distPointSegment({ x: 4, y: 0, z: 1 }, a, b) < 1.01 && AN.distPointSegment({ x: -3, y: 0, z: 0 }, a, b) > 2.9, 'distance to the segment, clamped at its ends');
+  const links = AN.buildLinks([a, b]);
+  eq(AN.fieldStacks({ x: 4, y: 1, z: 0.5 }, 0.5, [a, b], links), 1, 'inside the field');
+  eq(AN.fieldStacks({ x: 4, y: 1, z: 5 }, 0.5, [a, b], links), 0, 'beside it');
+  b.z = 6; // the spike's host walked: the link and its field moved with it
+  eq(AN.fieldStacks({ x: 4, y: 1, z: 3 }, 0.5, [a, b], AN.buildLinks([a, b])), 1, 'the field follows a moving spike');
+  const tri = [{ x: 0, y: 0, z: 0, armed: true }, { x: 6, y: 0, z: 0, armed: true }, { x: 3, y: 0, z: 0.4, armed: true }];
+  ok(AN.fieldStacks({ x: 3, y: 0.5, z: 0.2 }, 0.5, tri, AN.buildLinks(tri)) <= AN.ANARCHY.stackCap, 'stacks are capped');
+  ok(AN.fieldTickDamage(500, 1) > 0 && AN.fieldTickDamage(500, 0) === 0 && AN.fieldTickDamage(500, 1, true) < AN.fieldTickDamage(500, 1), 'tick damage, none outside, less on a boss');
+});
+test('Anarchy: the oldest spike goes when the cap is passed; the weapon is a mission-only Heavy arc grenade launcher with Arc Traps', () => {
+  const list = []; let gone = [];
+  for (let i = 0; i < AN.ANARCHY.maxSpikes + 2; i++) gone = gone.concat(AN.addSpike(list, { id: i }));
+  eq([list.length, gone.map((g) => g.id)], [AN.ANARCHY.maxSpikes, [0, 1]]);
+  const w = EXOTIC_WEAPONS.find((e) => e.name === 'Anarchy');
+  eq([w.mission, w.arch, w.slot, w.element, w.perks], ['anarchy', 'glauncher', 'heavy', 'arc', ['arctraps']]);
+  ok(DATA.EXOTIC_PERKS.arctraps, 'the perk is described');
+  ok(!EXOTIC_RANDOM_WEAPONS.some((e) => e.name === 'Anarchy'), 'never from a random pool');
+});
+
+// ---- U36: The Anarchy Protocol ----
+import * as AM from '../js/anarchy-mission-rules.js';
+import * as ANL from '../js/level-anarchy.js';
+test('U36 mission: registered like the Whisper (level 30, 20:00, reward Anarchy), valid registry and layout, three boss gates', () => {
+  const d = EX.exoticDef('anarchy');
+  eq([d.unlockLevel, d.timeLimit, d.reward, d.driver, d.boss.segments], [30, 1200, 'Anarchy', 'anarchy', 3]);
+  eq(EX.validateExotic(d), [], 'registry');
+  eq(EX.validateLayout(ANL.ANARCHY_LAYOUT, d), [], 'layout contract');
+  eq(ANL.ANARCHY_LAYOUT.segments.map((x) => x.kind), ['encounter', 'traversal', 'encounter', 'traversal', 'boss']);
+  eq(EX.exoticDef('anarchy').unlockLevel, EX.exoticDef('whisper').unlockLevel, 'same unlock as the Whisper');
+});
+test('U36 route: every Mag-Lift hop rises more than any class jump and is a long throw; arrivals land on the next platform', () => {
+  const r = ANL.checkAnarchyRoute();
+  eq(r.problems, [], r.problems.join('; '));
+  eq(r.rows.length, 6);
+});
+test('U36 lifts: the launch lands exactly on the arrival after the flight time, peaks above both ends, and the cycle telegraphs before it is live', () => {
+  const from = { x: 0, y: 10, z: 0 }, to = { x: 28, y: 18, z: 3 }, v = AM.liftVelocity(from, to), T = AM.LIFT.flight, g = AM.LIFT.g;
+  const end = { x: from.x + v.x * T, y: from.y + v.y * T - 0.5 * g * T * T, z: from.z + v.z * T };
+  ok(Math.abs(end.x - to.x) < 1e-9 && Math.abs(end.y - to.y) < 1e-9 && Math.abs(end.z - to.z) < 1e-9, 'lands on the arrival');
+  ok(AM.liftPeak(v) > 8, 'the arc rises above the arrival');
+  const seen = []; for (let t = 0; t < AM.LIFT.period; t += 0.25) { const s = AM.liftState(t); if (seen[seen.length - 1] !== s) seen.push(s); }
+  eq(seen, ['cold', 'charging', 'live'], 'cold, then a telegraph, then live');
+  eq(AM.liftWait(AM.LIFT.period - AM.LIFT.live + 0.1), 0);
+});
+test('U36 zones: idle, then a telegraph that fills, then one detonation per cycle (never twice)', () => {
+  const states = []; for (let t = 0; t < AM.ZONE.period; t += 0.1) { const s = AM.zoneState(t).s; if (states[states.length - 1] !== s) states.push(s); }
+  eq(states, ['idle', 'charging', 'burst']);
+  let n = 0; for (let t = 0; t < AM.ZONE.period * 5; t += 0.05) if (AM.zoneDetonated(t, t + 0.05)) n++;
+  eq(n, 5, 'five cycles, five detonations');
+  ok(AM.inZone({ x: 1, y: 10, z: 1 }, { p: [0, 10, 0], w: 4, d: 4 }) && !AM.inZone({ x: 3, y: 10, z: 0 }, { p: [0, 10, 0], w: 4, d: 4 }), 'the tile footprint');
+});
+test('U36 pylons: a shot charges one for ten seconds, it flickers before it fails, and the segment solves only when enough are charged together', () => {
+  eq([AM.pylonState(null, 5), AM.pylonState(0, 1), AM.pylonState(0, AM.PYLON.charge - 1), AM.pylonState(0, AM.PYLON.charge + 0.1)], [0, 1, 2, 0]);
+  eq(AM.chargedCount([0, 1, null, 2], 2), 3);
+  const st = { t: 0 }; let solved = false;
+  for (let i = 0; i < 40; i++) solved = AM.pylonHold(st, 2, 3, 0.1); ok(!solved, 'two of three never solves');
+  for (let i = 0; i < 20; i++) solved = AM.pylonHold(st, 3, 3, 0.1); ok(solved, 'three held together solves');
+  AM.pylonHold(st, 2, 3, 0.1); eq(st.t, 0, 'a lapse resets the hold');
+});
+test('U36 boss: two pylons short the shield, the window ends at the gate floor or on time, three gates, and it recovers between them', () => {
+  const st = AM.newBossState();
+  eq(AM.bossStep(st, 1, 1, 1), null, 'one pylon does nothing'); eq(st.mode, 'shielded');
+  eq(AM.bossStep(st, 0.7, 2, 1), 'open'); eq(st.mode, 'window');
+  eq(AM.bossStep(st, 1, 0, 0.9), null, 'still inside the first gate');
+  eq(AM.bossStep(st, 1, 0, 0.66), 'close'); eq([st.gate, st.mode], [1, 'recover']);
+  eq(AM.bossStep(st, 3.1, 0, 0.66), 'shield'); eq(st.mode, 'shielded');
+  AM.bossStep(st, 0.7, 2, 0.66); eq(AM.bossStep(st, AM.BOSS.window + 0.1, 0, 0.6), 'close', 'a window also ends on time'); eq(st.gate, 2);
+  eq([AM.gateFloor(1), AM.gateFloor(3)].map((x) => Math.round(x * 100)), [67, 0]);
 });
 
 for (const t of tests) {

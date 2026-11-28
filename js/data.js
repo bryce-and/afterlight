@@ -207,6 +207,7 @@ export const EXOTIC_PERKS = {
   fragout: { name: 'Frag Out', desc: 'Reload after a kill to get a frag grenade. It replaces your grenade until you throw it.' },
   pace: { name: 'Pace Yourself', desc: 'Tap-firing (a gap of 0.35s) cuts recoil and spread by half.' },
   torment: { name: "Primeval's Torment", desc: 'One round per reload. A direct hit sticks to the enemy and corrodes it; if it dies with the round attached, or the round runs out, a blight pool drops there. A miss pools where it lands. Only the stuck target and enemies in the pool are corroded.' },
+  arctraps: { name: 'Arc Traps', desc: 'Rounds are spikes, not grenades. They stick to the ground, walls and enemies. Two or more nearby spikes connect with arc bolts and create a damage field that burns anything inside it, even as it moves with a spiked enemy.' },
   trinary: { name: 'Trinary Vision', desc: 'Grenades split into three energy waves in a fan when they hit the ground.' },
   fundamentals: { name: 'The Fundamentals', desc: 'Reload with a full magazine to cycle Void, Solar and Arc. 30% more damage when the element matches your subclass.' },
   concurrence: { name: 'Edge of Concurrence', desc: 'Bolts track the nearest enemy. At full energy, the next shot is a Lightning Seeker: it races along the ground to the nearest enemy and chains lightning.' },
@@ -300,6 +301,8 @@ export const EXOTIC_WEAPONS = [
   { name: 'Divinity', arch: 'trace', element: 'arc', perks: ['judgment', 'penance'], mods: { dmg: 0.9 }, look: { body: 0xf2ecdc, accent: 0xffd27a, parts: ['crystal'] }, flavor: 'The verdict is the light.' },
   // U21 Exotic Missions: earned only in the Whisper (mission), never from a random roll
   { name: 'Blight Edge', mission: 'whisper', arch: 'shotgun', element: 'void', slot: 'special', perks: ['blightharvest'], look: { body: 0x14141a, accent: 0xf2f2f2, parts: [], model: 'blightEdge' }, flavor: 'What the Taken touch, they keep.' },
+  // U36 The Anarchy Protocol: earned only in that exotic mission, never from a random roll
+  { name: 'Anarchy', mission: 'anarchy', arch: 'glauncher', element: 'arc', slot: 'heavy', perks: ['arctraps'], mods: { mag: 1.5, rpm: 1.36, reserve: 1.1, dmg: 0.5, projectile: { speed: 40, gravity: 9, radius: 0.1, size: 0.12 } }, look: { body: 0x2c3036, accent: 0x7fd8ff, parts: ['spikes', 'coils'] }, flavor: 'Chaos, arranged.' },
   // U23 The Emperor's Shadow: a 5% drop from the dungeon's encounters, never from a random roll
   { name: "Sovereign's Gaze", dungeon: 'shadow', arch: 'hand', element: 'solar', perks: ['royalmandate'], look: { body: 0xe9e2d2, accent: 0xd9a520, parts: ['filigree', 'gem', 'sun'] }, flavor: 'He sees you. He has always seen you.' },
 ];

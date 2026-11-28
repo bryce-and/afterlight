@@ -6,6 +6,7 @@
 //   gate      : a Vex door that opens when its encounter is solved
 // This file builds meshes and colliders and animates them; the rules (what a shot means) live in exotic-missions.js and exotic-rules.js.
 import * as THREE from 'three';
+import { buildPylon, buildLiftPad, buildZone } from './anarchy-props.js';
 import { G } from './state.js';
 import { mat } from './world.js';
 import { sparks, ringFx, basicMat } from './effects.js';
@@ -223,7 +224,7 @@ export function buildMechanics(layout, cfg) {
   G.scene.add(root);
   const mech = { root, segs: [], attuned: false, attuneLeft: 0, onShot: null, onPush: null, onTrapped: null, cfg, time: 0, clock: null, fadeCause: null, smother: false };
   layout.segments.forEach((seg, si) => {
-    const S = { id: seg.id, kind: seg.kind, index: si, spec: seg, conduits: [], eyes: [], blocks: [], blights: [], movers: [], secret: null, gate: null, board: null, puzzle: null, active: false, done: false, blightsOn: false };
+    const S = { id: seg.id, kind: seg.kind, index: si, spec: seg, conduits: [], eyes: [], blocks: [], blights: [], movers: [], pylons: [], lifts: [], zones: [], secret: null, gate: null, board: null, puzzle: null, active: false, done: false, blightsOn: false };
     for (const c of seg.conduits || []) { const cd = buildConduit(v3(c)); S.conduits.push(cd); root.add(cd.group); }
     (seg.eyes || []).forEach((e, i) => {
       const eye = buildEye(e, si, i);
@@ -242,6 +243,13 @@ export function buildMechanics(layout, cfg) {
       bt.hit.userData.mechShot = (pt) => mech.onShot?.('blight', si, i, pt);
       S.blights.push(bt); root.add(bt.group);
     });
+    (seg.pylons || []).forEach((p, i) => { // U36 Capacitor Pylons
+      const py = buildPylon(p, si, i);
+      py.hit.userData.mechShot = (pt) => mech.onShot?.('pylon', si, i, pt);
+      S.pylons.push(py); root.add(py.group);
+    });
+    for (const l of seg.lifts || []) { const pad = buildLiftPad(l.p, l.r ?? 2.2); pad.spec = l; S.lifts.push(pad); root.add(pad.group); } // U36 Mag-Lifts
+    for (const z of seg.zones || []) { const zz = buildZone(z); S.zones.push(zz); root.add(zz.group); } // U36 Overload Zones
     for (const m of seg.movers || []) S.movers.push(buildMover(m, root));
     if (seg.secret) S.secret = buildSecret(seg.secret, si, mech, root);
     if (seg.gate) {
@@ -415,6 +423,7 @@ export function rebuildTargets(mech) {
     if (mech.attuned) for (const e of S.eyes) out.push(e.hit);
     if (mech.attuned && S.secret) for (const e of S.secret.eyes) out.push(e.hit);
     for (const b of S.blights) if (b.on && b.alive) out.push(b.hit);
+    for (const py of S.pylons) out.push(py.hit); // U36: pylons are always shootable while their segment is active
   }
   targets = out;
   G.hitDirty = true;

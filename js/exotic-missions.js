@@ -26,6 +26,7 @@ import {
   buildMechanics, disposeMechanics, updateMech, setPuzzle, refreshBoard, setEyeLit, setConduitLit, setGate, setBlightsOn, setBlightHp,
   setActiveSegment, rebuildTargets, flashBoard, setSecretEye, setSecretRevealed, resetSecret,
 } from './mechanics.js';
+import { makeAnarchyDriver } from './anarchy-driver.js';
 import {
   exoticDef, validateLayout, inRegion, newTimer, stepTimer, freezeTimer, timeUsed, timerRed, deathOutcome, wipeOutcome, trackSafe, inVoid,
   makeGlyphPuzzle, glyphShoot, BossFsm, expandKit, rewardPlan, recordExoticClear, exoticEnemyLight,
@@ -34,7 +35,7 @@ import {
 export * from './exotic-rules.js';
 
 // The level modules load on demand, so a missing layout is a clear error at launch and never breaks the rest of the game.
-const LAYOUTS = { whisper: () => import('./level-whisper.js') };
+const LAYOUTS = { whisper: () => import('./level-whisper.js'), anarchy: () => import('./level-anarchy.js') };
 const SNAP_EVERY = 0.2;
 const _v = new THREE.Vector3();
 
@@ -49,8 +50,8 @@ export async function startExotic(id) {
   const load = LAYOUTS[d.layout.replace(/^level-/, '')];
   if (!load) throw new Error(`No layout loader for exotic mission "${id}" (${d.layout})`);
   const mod = await load();
-  const loc = mod.WHISPER_LOC, layout = mod.WHISPER_LAYOUT;
-  if (!loc || !layout) throw new Error(`${d.layout}.js must export WHISPER_LOC and WHISPER_LAYOUT`);
+  const loc = mod.WHISPER_LOC ?? mod.ANARCHY_LOC, layout = mod.WHISPER_LAYOUT ?? mod.ANARCHY_LAYOUT;
+  if (!loc || !layout) throw new Error(`${d.layout}.js must export a LOC and a LAYOUT (WHISPER_LOC and WHISPER_LAYOUT, or ANARCHY_LOC and ANARCHY_LAYOUT)`);
   const bad = validateLayout(layout, d);
   if (bad.length) throw new Error(`${d.layout}.js does not match the layout contract: ${bad.join('; ')}`);
   buildExotic(d, loc, layout);
@@ -97,8 +98,9 @@ function buildExotic(d, loc, layout) {
   X.mech.onPush = onPistonHit;
   X.mech.onTrapped = (P) => { P.pos.set(X.safe.x, X.safe.y, X.safe.z); P.vel.set(0, 0, 0); ui.feed('Pulled clear of the piston', '#ff7a6b'); }; // never left inside a solid
   setActiveSegment(X.mech, 0);
+  if (d.driver === 'anarchy') X.drv = makeAnarchyDriver(X, { solveSegment, spawnKit, expandKit }); // U36: pylons, Mag-Lifts and Overload Zones
   G.state = 'playing';
-  playMusic('io');
+  playMusic(d.driver ? 'mars' : 'io');
   stinger('start');
   ui.enterMission();
   ui.clearSubtitles();
@@ -110,6 +112,7 @@ function buildExotic(d, loc, layout) {
 export function cleanupExotic() {
   const X = G.mission?.exotic;
   if (!X) return;
+  X.drv?.dispose();
   disposeMechanics(X.mech);
   dropSecretChest(X);
   ui.exoTimer(null);
@@ -138,7 +141,7 @@ function resetSegment(i) {
   removeAllEnemies();
   const st = X.state[i], S = X.mech.segs[i];
   Object.assign(st, { s: 'pending', waveIdx: 0, ambush: [] });
-  X.boss = null; X.fsm = null;
+  X.boss = null; X.fsm = null; X.drv?.reset(i);
   S.puzzle = null;
   S.eyes.forEach((_, k) => setEyeLit(S, k, 0));
   S.blights.forEach((b, k) => { b.alive = true; setBlightHp(S, k, b.max); });
@@ -190,6 +193,13 @@ function activateSegment(i) {
   const M = G.mission, X = M.exotic, spec = X.layout.segments[i], cfg = cfgOf(X, i), st = X.state[i], S = X.mech.segs[i], zone = X.zones[i];
   st.s = 'active';
   setActiveSegment(X.mech, i);
+  if (X.drv) { // U36: the Anarchy segments (pylons, lifts, zones, Valk-9) instead of the Whisper's conduits and glyphs
+    banner(spec.name, spec.kind === 'encounter' ? 'Charge the Capacitor Pylons together: shoot them' : spec.kind === 'traversal' ? 'Stand on a live Mag-Lift pad and ride it up' : X.def.boss.name, 3, 'areaClear');
+    if (spec.kind === 'encounter' && cfg.waves?.[0]) { spawnKit(X, zone, expandKit(cfg.waves[0], M.fireteam), spec.spawns); st.waveIdx = 1; }
+    else if (spec.kind === 'traversal' && cfg.harass) spawnKit(X, zone, expandKit(cfg.harass, M.fireteam), spec.spawns);
+    X.drv.activate(i, zone);
+    return;
+  }
   const sub = spec.kind === 'encounter' ? 'Stand in the conduit light to attune, then find the eyes' : spec.kind === 'traversal' ? 'Phase blocks are solid only while you are Attuned' : X.def.boss.name;
   banner(spec.name, sub, 3, 'areaClear');
   if (spec.kind === 'encounter') {
@@ -227,6 +237,7 @@ function handleShot(kind, seg, i) {
   const M = G.mission, X = M.exotic;
   if (seg !== X.seg || X.state[seg].s !== 'active') return;
   const S = X.mech.segs[seg], spec = X.layout.segments[seg];
+  if (kind === 'pylon') { X.drv?.shot(seg, i); return; }
   if (kind === 'seye') { handleSecretEye(X, seg, i); return; }
   if (kind === 'blight') {
     const b = S.blights[i];
@@ -446,7 +457,7 @@ function bossDefeated(X, spec) {
   M.chest.group.position.y = at.y; M.chest.pos.y = at.y;
   if (net.isHost) broadcast({ t: 'xc', x: at.x, y: at.y, z: at.z });
   reviveForCompletion();
-  ui.centerMessage('Aurix Falls', 'Claim your reward', 3);
+  ui.centerMessage(`${X.def.boss.name.split(',')[0]} Falls`, 'Claim your reward', 3);
   sfx.missionComplete();
   stinger('complete');
   const P = G.player;
@@ -537,6 +548,7 @@ function objectiveFor(X) {
   const M = G.mission, spec = X.layout.segments[X.seg], st = X.state[X.seg], S = X.mech.segs[X.seg];
   const wp = (p) => { M.waypoint = p ? new THREE.Vector3(...p) : null; };
   if (st.s === 'pending') { wp(spec.checkpoint); return `Proceed to ${spec.name}`; }
+  if (X.drv) return X.drv.objective(spec, st);
   const att = X.mech.attuned;
   if (spec.kind === 'encounter') {
     const p = S.puzzle;
@@ -576,6 +588,7 @@ export function updateExotic(dt) {
     if (inVoid(P.pos.y, layout.voidY)) voidFall(X);
   }
 
+  X.drv?.update(dt, auth); // U36: props follow the clock, the local player rides lifts and takes zone blasts, the host solves
   if (!auth) { // members: everything else comes from the host's snapshots
     return;
   }
@@ -628,6 +641,7 @@ function snapshot(X) {
     sc: S.secret ? { l: S.secret.lit, r: S.secret.revealed ? 1 : 0 } : 0,
     pz: S.puzzle ? { m: S.puzzle.mode, o: S.puzzle.order, sy: S.puzzle.symbols, pr: S.puzzle.progress, li: S.puzzle.lit } : 0,
     fs: f ? { im: f.immune ? 1 : 0, wl: Math.round(f.windowLeft * 10) / 10, lit: f.lit, ph: f.phase } : 0,
+    dv: X.drv ? X.drv.snapshot() : 0,
     cp: G.mission.checkpoint.toArray().map((v) => Math.round(v * 100) / 100),
   };
 }
@@ -673,6 +687,7 @@ export function onSnapshot(m) {
   m.bl.forEach((hp, i) => { if (S.blights[i].hp !== hp) setBlightHp(S, i, hp); });
   if (S.blightsOn !== !!m.bo) { setBlightsOn(S, !!m.bo); rebuildTargets(X.mech); }
   X.fs = m.fs;
+  if (X.drv) X.drv.apply(m.dv);
   if (m.fs) {
     S.conduits.forEach((_, k) => { const lit = m.fs.lit < 0 || k === m.fs.lit; if (S.conduits[k].lit !== lit) setConduitLit(S, k, lit); });
     const b = G.enemies.find((e) => e.isBoss);

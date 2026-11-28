@@ -30,6 +30,8 @@ import { makeShieldDome, buildCharacter, SUPER_POSES, ghost as buildGhost } from
 import { DEATH_CAM, deathPhase, collapseK, newOrbit, orbitStep, orbitOffset, pushIn } from './deathcam.js';
 import * as ui from './ui.js';
 import { StatusSet } from './status.js';
+import { landSpike } from './anarchy.js';
+import { ANARCHY } from './anarchy-rules.js';
 import { regenMult, HAMMER_FUSE, THROWN_ASSIST, SUPERS, JUMP_TUNE, ASPECT_TUNE, FRAGMENT_TUNE } from './subclass.js';
 import { sightFor } from './sights.js';
 import { weaponHandling, recoilProfileFor, recoilKick, recoilQueue, recoilStep, newRecoilState } from './frames.js';
@@ -1112,6 +1114,11 @@ export class Player {
   weaponExplosion(w, p, enemy, dir = null) {
     const m = this.weaponDmgMult(w, false);
     const dmg = w.s.dmg * m;
+    if (w.has('arctraps')) { // U36 Anarchy: no blast. The spike sticks where it lands (an enemy, the ground or a wall); nearby spikes link into a damage field.
+      if (enemy && enemy.alive) dealDamage(enemy, dmg * ANARCHY.impact, { element: w.item.element, weapon: w, source: 'weapon' });
+      landSpike(this, w, p, enemy, dir);
+      return;
+    }
     if (enemy && enemy.alive) dealDamage(enemy, dmg * 0.3, { element: w.item.element, weapon: w, source: 'weapon' });
     if (w.A.wave && dir) {
       // Compressed Wave Frame: the blast rolls forward along the ground in a line of bursts

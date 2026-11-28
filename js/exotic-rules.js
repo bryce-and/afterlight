@@ -36,6 +36,30 @@ export const EXOTIC_MISSIONS = {
   },
 };
 
+// U36 The Anarchy Protocol: Mars, the Cabal. A new set of mechanics (Capacitor Pylons, Mag-Lifts, Overload Zones; rules in anarchy-mission-rules.js, runtime in
+// anarchy-driver.js). `driver` marks a mission that runs on those instead of the Whisper's conduits, eyes and glyphs.
+EXOTIC_MISSIONS.anarchy = {
+  id: 'anarchy',
+  name: 'The Anarchy Protocol',
+  kicker: 'Mars  ·  Meridian Bay, below',
+  desc: 'A Cabal engineer has wired a Golden Age substation into a weapon. Charge the Capacitor Pylons together, ride the Mag-Lifts up, stay off the Overload Zones, and cut the power to Valk-9. Twenty minutes. Respawns are restricted.',
+  unlockLevel: 30, // the same as the Whisper
+  timeLimit: 1200,
+  layout: 'level-anarchy',
+  driver: 'anarchy',
+  reward: 'Anarchy',
+  enemyLightOver: 10,
+  g: 18,
+  boss: { name: 'Valk-9, Legion Engineer', model: 'bracus', element: 'arc', segments: 3 }, // three damage gates, drawn on the boss bar
+  segments: {
+    yard: { pylons: { need: 3 }, waves: [[['lg_psion', 2], ['lg_phalanx', 2]], [['lg_incendior', 2], ['lg_phalanx', 1], ['lg_psion', 1]]], wrongWave: [] },
+    span1: { harass: [['lg_psion', 2], ['lg_incendior', 2], ['lg_phalanx', 2]], ambushKit: [['lg_incendior', 2], ['lg_psion', 1], ['lg_phalanx', 1]] },
+    relay: { pylons: { need: 3 }, waves: [[['lg_phalanx', 2], ['lg_psion', 2], ['lg_gladiator', 1]], [['lg_incendior', 3], ['lg_phalanx', 1]]], wrongWave: [] },
+    span2: { harass: [['lg_psion', 2], ['lg_incendior', 2], ['lg_gladiator', 1]], ambushKit: [['lg_phalanx', 2], ['lg_psion', 2]] },
+    foundry: { addsKit: [['lg_incendior', 2], ['lg_phalanx', 2], ['lg_psion', 1]], orbEvery: 3.4, pulseEvery: 11 },
+  },
+};
+
 export const exoticList = () => Object.values(EXOTIC_MISSIONS);
 export function exoticDef(id) {
   const d = EXOTIC_MISSIONS[id];
@@ -372,6 +396,7 @@ export function validateLayout(layout, d) {
   const bad = [];
   const need = (c, m) => { if (!c) bad.push(m); };
   const pt = (a) => Array.isArray(a) && a.length === 3 && a.every(Number.isFinite);
+  if (d.driver === 'anarchy') return validateAnarchyLayout(layout, d, need, pt, bad);
   need(pt(layout?.spawn), 'spawn');
   need(Number.isFinite(layout?.voidY), 'voidY');
   need(Array.isArray(layout?.segments) && layout.segments.length > 0, 'segments');
@@ -404,5 +429,36 @@ export function validateLayout(layout, d) {
   }
   const last = layout?.segments?.[layout.segments.length - 1];
   need(last?.kind === 'boss', 'the last segment must be the boss');
+  return bad;
+}
+
+/** U36: the Anarchy layout contract (pylons, lifts and zones instead of conduits and eyes). */
+function validateAnarchyLayout(layout, d, need, pt, bad) {
+  need(pt(layout?.spawn), 'spawn');
+  need(Number.isFinite(layout?.voidY), 'voidY');
+  need(Array.isArray(layout?.segments) && layout.segments.length > 0, 'segments');
+  for (const s of layout?.segments || []) {
+    const w = `segment ${s.id}`, cfg = d.segments[s.id];
+    need(['encounter', 'traversal', 'boss'].includes(s.kind), `${w}: kind`);
+    need(pt(s.checkpoint), `${w}: checkpoint`);
+    need(s.region && ['minX', 'maxX', 'minZ', 'maxZ'].every((k) => Number.isFinite(s.region[k])), `${w}: region`);
+    need(cfg, `${w}: not in the registry`);
+    need((s.zones || []).every((z) => pt(z.p) && z.w > 0 && z.d > 0 && z.period >= 4), `${w}: zones`);
+    if (s.kind === 'encounter') {
+      need((s.pylons || []).length >= (cfg?.pylons?.need ?? 1) + 1 && s.pylons.every(pt), `${w}: pylons (more than the number needed, so one can lapse)`);
+      need(s.gate && pt(s.gate.p) && s.gate.w > 0 && s.gate.h > 0 && ['x', 'z'].includes(s.gate.axis), `${w}: gate`);
+      need((s.spawns || []).length >= 1 && s.spawns.every(pt), `${w}: spawns`);
+    } else if (s.kind === 'traversal') {
+      need(s.exit && pt(s.exit.p) && s.exit.r > 0, `${w}: exit`);
+      need((s.lifts || []).length >= 1 && s.lifts.every((l) => pt(l.p) && pt(l.to) && l.period >= 6), `${w}: lifts`);
+      if (cfg?.harass) need((s.spawns || []).length >= 1, `${w}: spawns`);
+      if (cfg?.ambushKit) need((s.ambush || []).length >= 1 && s.ambush.every((a) => pt(a.p) && a.r > 0 && (a.spawns || []).length >= 1), `${w}: ambush`);
+    } else if (s.kind === 'boss') {
+      need(pt(s.boss) && pt(s.chest), `${w}: boss, chest`);
+      need((s.pylons || []).length === 4 && s.pylons.every(pt), `${w}: four pylons`);
+      need((s.spawns || []).length >= 1, `${w}: spawns`);
+    }
+  }
+  need(layout?.segments?.[layout.segments.length - 1]?.kind === 'boss', 'the last segment must be the boss');
   return bad;
 }
