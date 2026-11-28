@@ -52,3 +52,10 @@ Unit tests: spike attach, link rules (2+ nearby, enemy-ground link, expiry), fie
 2. Anarchy numbers: tune by feel (it is a damage-over-time weapon); keep them in one data table.
 3. Unlock level: same as The Whisper (30).
 Still open: whether Bryce is chaining several updates this session (title art only for the last).
+
+## Build notes (build session, 2026-11-28)
+- Built on `update/36-anarchy`. New files: `js/anarchy-rules.js`, `js/anarchy.js` (Anarchy spikes), `js/anarchy-mission-rules.js`, `js/anarchy-props.js`, `js/anarchy-driver.js`, `js/level-anarchy.js`, `js/thrown-assist.js`. `/anarchymission [yard|span1|relay|span2|foundry]` dev command.
+- Not built: the secret chest on the second traversal (the Whisper-only secret-eye system does not fit these segments). Say so in the release notes or add it in a hotfix.
+- `tools/playcheck.sh` plays campaign missions only; it cannot run exotic missions, so it was not run for this update. The mission was checked in the preview browser instead (segments, pylon solve, Mag-Lift launch and landing, boss gate and shield, spikes linking, death restart).
+- Anarchy numbers (link range 10 m, field 0.5x damage stat per second, 20 s life, 8 spikes) are first-pass, tuned by feel; Bryce to playtest.
+- Not checked: co-op (snapshots and member shots are wired but untested), a full 20-minute clear, Crucible (assist is PvE only by `G.mission?.pvp`).

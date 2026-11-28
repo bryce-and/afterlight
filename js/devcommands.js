@@ -139,6 +139,16 @@ export const COMMANDS = {
       return { ok: true, msg: `Starting The Whisper (the real mission) at ${seg}. In the console: whisperTo('chasm'), checkWhisperSymbols(), checkWhisperRoute().` };
     },
   },
+  anarchymission: { // U36
+    usage: '/anarchymission [yard|span1|relay|span2|foundry]',
+    options: () => ['yard', 'span1', 'relay', 'span2', 'foundry'],
+    run(args) {
+      const seg = args.trim().toLowerCase() || 'yard';
+      if (!['yard', 'span1', 'relay', 'span2', 'foundry'].includes(seg)) return { ok: false, msg: 'Segments: yard, span1, relay, span2, foundry' };
+      import('./exotic-missions.js').then(async (m) => { await m.startExotic('anarchy'); if (seg !== 'yard') m.devJumpToSegment(seg); }).catch((err) => console.error(err));
+      return { ok: true, msg: `Starting The Anarchy Protocol (the real mission) at ${seg}.` };
+    },
+  },
   whisperlevel: {
     usage: '/whisperlevel [descent|shaft|gallery|chasm|falls]',
     options: () => ['descent', 'shaft', 'gallery', 'chasm', 'falls'],

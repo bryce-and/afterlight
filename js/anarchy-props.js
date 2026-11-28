@@ -81,7 +81,7 @@ export function buildZone(z) {
 export function setZone(Z, st, t) {
   Z.state = st.s;
   const warn = st.s === 'charging' ? 0.15 + st.k * 0.6 + Math.sin(t * (10 + st.k * 24)) * 0.1 * st.k : 0;
-  Z.fill.material.opacity = st.s === 'burst' ? 0.95 : warn;
-  Z.blast.material.opacity = st.s === 'burst' ? 0.5 : 0;
+  Z.fill.material.opacity = st.s === 'burst' ? 0.6 : warn;
+  Z.blast.material.opacity = st.s === 'burst' ? 0.22 : 0;
   Z.frame.material.color.setHex(st.s === 'idle' ? HAZ : RED);
 }

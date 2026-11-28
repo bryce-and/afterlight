@@ -17,7 +17,7 @@ const Y1 = Y0 + 3 * LIFT_RISE;                  // The Switchyard floor (34)
 const Y2 = Y1 + 3 * LIFT_RISE;                  // The Foundry floor (58)
 
 // Palette: Cabal armour, hazard orange, Golden Age concrete, arc blue
-const CAB = 0x6b5d50, CAB2 = 0x4d443d, CAB3 = 0x3a332e, DECK = 0x2b2827, CONC = 0xb9ab92, HAZ = 0xffa31a, ARC = 0x7fd8ff, RED = 0xff4a1c, GLASS = 0x3d4f5c;
+const CAB = 0x8a7a68, CAB2 = 0x6a5d50, CAB3 = 0x52483f, DECK = 0x4a423b, CONC = 0xb9ab92, HAZ = 0xffa31a, ARC = 0x7fd8ff, RED = 0xff4a1c, GLASS = 0x3d4f5c;
 
 // ---------------------------------------------------------------------------------------------------------------------------------
 // Footholds (data first, so tests can check the route without building anything)
@@ -72,7 +72,7 @@ function terrainFeatures() {
 export const ANARCHY_LOC = {
   id: 'anarchy', name: 'The Anarchy Protocol', planetName: 'Mars', faction: 'legion', theme: 'mars',
   desc: 'A Golden Age substation under Meridian Bay, wired into a weapon by a Cabal engineer.',
-  fog: [16, 95], sunDir: [0.3, 1, 0.2], light: { hemi: 1.0, sun: 0.2 },
+  fog: [16, 95], sunDir: [0.3, 1, 0.2], light: { hemi: 1.6, sun: 0.3 },
   colors: { sky: 0x1a0f0c, fog: 0x1a0f0c, hemiTop: 0xc89070, hemiBot: 0x3a2218, sun: 0xffb07a, ground: 0x3a2a22, ground2: 0x2e211a, rock: 0x5a4538, rock2: 0x4a382c, wall: 0x4d443d, metal: 0x6b5d50, accent: 0xffa31a, crate: 0x4d443d, foliage: 0x5a4a30, enemy: 0x8b2c24 },
   planetColors: { sea: false, c: [0x5a3a2a, 0x8a5a3a, 0x2a2a2e, 0xc8a070] }, atmo: 0xff7a3a,
   skyBody: { color: 0x000000, size: 0.1, pos: [0, -900, 0] },
@@ -192,7 +192,7 @@ function tunnel(K, x0, x1, z0, z1, floorY, ceilY, color) {
   solid(K, x0, x1, floorY + 0.01, ceilY, z0 - t, z0, color);
   solid(K, x0, x1, floorY + 0.01, ceilY, z1, z1 + t, color);
   solid(K, x0, x1, ceilY, ceilY + t, z0 - t, z1 + t, color);
-  lamp(K, (x0 + x1) / 2, floorY + 3.5, (z0 + z1) / 2, HAZ, 8, 18);
+  lamp(K, (x0 + x1) / 2, floorY + 3.5, (z0 + z1) / 2, HAZ, 14, 24);
 }
 /** A floating Cabal gantry platform: a slab under the plateau, hazard-edged. */
 function gantry(K, p) {
@@ -201,7 +201,7 @@ function gantry(K, p) {
   vx(K, p.x0, p.x1, p.top - 0.1, p.top + 0.05, p.z0 - 0.05, p.z0 + 0.35, HAZ, { glow: 0.5 });
   vx(K, p.x0, p.x1, p.top - 0.1, p.top + 0.05, p.z1 - 0.35, p.z1 + 0.05, HAZ, { glow: 0.5 });
   vb(K, (p.x0 + p.x1) / 2, p.top - 4.2, (p.z0 + p.z1) / 2, 1.2, 5.6, 1.2, CAB3); // a support strut into the dark
-  lamp(K, (p.x0 + p.x1) / 2, p.top + 4, (p.z0 + p.z1) / 2, ARC, 10, 26);
+  lamp(K, (p.x0 + p.x1) / 2, p.top + 4, (p.z0 + p.z1) / 2, ARC, 18, 34);
 }
 
 const ANARCHY = {
@@ -229,12 +229,12 @@ const ANARCHY = {
     for (const [x, z] of [[212, 0], [230, -14], [230, 14], [244, 0]]) K.box(x, z, 2.4, 2.2, 2.4, CAB2, { y: Y1, abs: true });
     for (const [x, z] of [[392, 0], [408, 0], [424, 0], [440, -18], [440, 18]]) K.box(x, z, 2.6, 2.4, 2.6, CAB2, { y: Y2, abs: true });
     // lights: amber in the yards, arc blue on the spans, a hard white-red over the Foundry
-    for (const [id, c, i] of [['yard', HAZ, 14], ['relay', HAZ, 14], ['foundry', 0xff6a3a, 18]]) { const p = PL.get(id); for (let x = p.x0 + 10; x < p.x1 - 5; x += 16) for (const z of [p.z0 + 7, p.z1 - 7]) lamp(K, x, p.top + 12, z, c, i, 30); }
+    for (const [id, c, i] of [['yard', HAZ, 26], ['relay', HAZ, 26], ['foundry', 0xff8a5a, 30]]) { const p = PL.get(id); for (let x = p.x0 + 10; x < p.x1 - 5; x += 16) for (const z of [p.z0 + 7, p.z1 - 7]) lamp(K, x, p.top + 12, z, c, i, 42); }
     // Valk-9's console: a raised dais with a cable run to the pylons
     vx(K, 432, 446, Y2, Y2 + 1.2, -8, 8, CAB2); vx(K, 432, 446, Y2 + 1.2, Y2 + 1.3, -8, 8, DECK);
     for (const z of [-18, 18]) vx(K, 398, 438, Y2 + 0.02, Y2 + 0.08, z - 0.15, z + 0.15, ARC, { glow: 0.7 }); // cables
-    solid(K, 436, 446, Y2 + 1.2, Y2 + 5, -1.5, 1.5, CAB3); // the console block behind him
-    vx(K, 436, 446, Y2 + 3.4, Y2 + 3.8, -1.4, 1.4, RED, { glow: 0.9 });
+    solid(K, 444.5, 448, Y2 + 1.2, Y2 + 6, -5, 5, CAB3); // the console block behind him (the boss stands at x 438)
+    vx(K, 444.2, 444.5, Y2 + 3.4, Y2 + 3.8, -4.5, 4.5, RED, { glow: 0.9 });
   },
 };
 
