@@ -44,7 +44,7 @@ export async function memBench(action = 'zones', { repeats = 20, li = 0, mi = 0 
   g.startMission(li, mi);
   for (let i = 0; i < 100 && !G.player; i++) await new Promise((r) => setTimeout(r, 50)); // the mission may still be loading
   const P = G.player, R = G.renderer, at = P.pos.clone().add(new THREE.Vector3(0, 0, -6));
-  const step = (n) => { for (let i = 0; i < n; i++) { G.scene.updateMatrixWorld(); g.updateGame(1 / 60); } R.render(G.scene, G.camera); };
+  const step = (n) => { for (let i = 0; i < n; i++) { G.scene.updateMatrixWorld(); g.updateGame(1 / 60); if (i % 10 === 0) R.render(G.scene, G.camera); } R.render(G.scene, G.camera); }; // render along the way so what the action makes reaches the GPU
   const ACTIONS = {
     zones: async () => { AB.abilityFx('pulse', { p: at, el: 'solar', n: 2 }, false); step(150); }, // a grenade zone: made, then expires
     crystal: async () => { DK.raiseCrystal(at, 1); step(20); DK.resetDark(); step(5); },
