@@ -30,7 +30,7 @@ import { makeShieldDome, buildCharacter, SUPER_POSES, ghost as buildGhost } from
 import { DEATH_CAM, deathPhase, collapseK, newOrbit, orbitStep, orbitOffset, pushIn } from './deathcam.js';
 import * as ui from './ui.js';
 import { StatusSet } from './status.js';
-import { regenMult, HAMMER_FUSE, SUPERS, JUMP_TUNE, ASPECT_TUNE, FRAGMENT_TUNE } from './subclass.js';
+import { regenMult, HAMMER_FUSE, THROWN_ASSIST, SUPERS, JUMP_TUNE, ASPECT_TUNE, FRAGMENT_TUNE } from './subclass.js';
 import { sightFor } from './sights.js';
 import { weaponHandling, recoilProfileFor, recoilKick, recoilQueue, recoilStep, newRecoilState } from './frames.js';
 import { brickScale } from './tiers.js';
@@ -2603,7 +2603,8 @@ export class Player {
       const start = this.eye.clone().addScaledVector(fwd, 0.5).add(new THREE.Vector3(0, -0.08, 0));
       if (id === 'knife') {
         spawnPlayerProjectile({
-          kind: 'knife', pos: start, vel: fwd.clone().multiplyScalar(46), gravity: 5, size: 0.1, color: ELEMENTS.solar.hex, life: 1.4,
+          kind: 'knife', pos: start, vel: fwd.clone().multiplyScalar(46), gravity: 3, size: 0.1, color: ELEMENTS.solar.hex, life: 1.4,
+          hitSize: THROWN_ASSIST.knife.hitSize, assist: THROWN_ASSIST.knife, // U36: easier to hit, and it bends toward the upper body
           onHit: (p, e) => this.knifeHit(p, e, fwd.clone()),
         });
       } else {
@@ -2621,6 +2622,7 @@ export class Player {
       const start = this.eye.clone().addScaledVector(fwd, 0.6);
       spawnPlayerProjectile({
         kind: 'hammer', pos: start, vel: fwd.clone().multiplyScalar(34).add(new THREE.Vector3(0, 2.5, 0)), gravity: 16, size: 0.16, color: ELEMENTS.solar.hex, life: 2.2,
+        hitSize: THROWN_ASSIST.hammer.hitSize, assist: THROWN_ASSIST.hammer, // U36: gentle tracking toward targets near the crosshair
         onHit: (p, e) => {
           if (e && e.alive) dealDamage(e, 280, { element: 'solar', source: 'ability', pos: p.clone(), knock: fwd.clone().setY(0).normalize().multiplyScalar(6) });
           explode(p.clone(), 2.2, 60, 'solar', { source: 'ability', small: true });
@@ -2858,7 +2860,7 @@ export class Player {
     flare(p, col, 0.9, 0.18);
     glowBurst(p, 0xffd27a, 10, 5, 0.07, 0.4, 1, 0.3);
     if (e && e.alive) {
-      const crit = p.y > e.pos.y + e.height * 0.8;
+      const crit = p.y > e.pos.y + e.height * THROWN_ASSIST.knife.critFrac; // U36: a wider head zone
       dealDamage(e, 160, { element: 'solar', source: 'ability', crit, precMult: 2, pos: p.clone(), knock: dir.setY(0).normalize().multiplyScalar(4) });
       explode(p, 1.6, 30, 'solar', { source: 'ability', small: true });
       return;

@@ -1,3 +1,4 @@
+import { assistPick } from './thrown-assist.js';
 import * as THREE from 'three';
 import { G, unlockPointer } from './state.js';
 import { LOCATIONS, ELEMENTS, RARITIES, rarityIndex, ACTIVITIES } from './data.js';
@@ -1182,6 +1183,13 @@ export function spawnPlayerProjectile(o) {
   G.projectiles.push({ ...o, mesh, age: 0 });
 }
 
+function assistSteer(p, dt, tmp) {
+  const to = assistPick(p.pos, p.vel, G.enemies, p.assist, _pbest, tmp, _pdir, _pto);
+  if (!to) return;
+  const speed = p.vel.length();
+  p.vel.lerp(to.multiplyScalar(speed), Math.min(1, dt * p.assist.turn)).setLength(speed);
+}
+
 function updateProjectiles(dt) {
   const tmp = _pt;
   for (let i = G.projectiles.length - 1; i >= 0; i--) {
@@ -1207,6 +1215,7 @@ function updateProjectiles(dt) {
       }
       if (best) p.vel.lerp(best.multiplyScalar(speed), Math.min(1, dt * 3.5)).setLength(speed);
     }
+    if (p.assist && !G.mission?.pvp) assistSteer(p, dt, tmp); // U36: thrown melees curve gently toward targets near the crosshair (PvE only)
     const steps = Math.max(1, Math.ceil((p.vel.length() * dt) / 0.35));
     let hit = null, hitEnemy = null;
     for (let s = 0; s < steps && !hit; s++) {
@@ -1217,7 +1226,7 @@ function updateProjectiles(dt) {
       if (pointInColliders(p.pos, 0, true)) { hit = 'wall'; break; }
       for (const e of G.enemies) {
         if (!e.alive) continue;
-        const r = e.radius + (p.size || 0.1);
+        const r = e.radius + (p.hitSize ?? p.size ?? 0.1);
         if ((p.pos.x - e.pos.x) ** 2 + (p.pos.z - e.pos.z) ** 2 < r * r && p.pos.y >= e.pos.y && p.pos.y <= e.pos.y + e.height) { hit = 'enemy'; hitEnemy = e; break; }
       }
     }

@@ -5339,6 +5339,22 @@ test('U35 disposeObject frees geometry, materials and textures, but never a cach
   eq(n, { g: 1, m: 1, s: 0, t: 1 }); eq(r, { geometries: 1, materials: 1, textures: 1 });
 });
 
+// ---- U36: thrown-melee aim assist ----
+import { assistPick } from '../js/thrown-assist.js';
+test('thrown assist: picks the enemy nearest the flight line, aims at the upper body, ignores targets outside the cone or behind', () => {
+  const mk = (x, y, z, h = 2) => ({ alive: true, pos: new THREE.Vector3(x, y, z), height: h, center(o) { return o.set(this.pos.x, this.pos.y + h / 2, this.pos.z); } });
+  const a = SC.THROWN_ASSIST.knife, V = () => new THREE.Vector3();
+  const pos = new THREE.Vector3(0, 1.6, 0), vel = new THREE.Vector3(0, 0, -46);
+  const near = mk(1, 0, -15), far = mk(0.5, 0, -30), side = mk(25, 0, -10), behind = mk(0, 0, 10);
+  const out = assistPick(pos, vel, [side, behind, far, near], a, V(), V(), V(), V());
+  ok(out, 'a target in the cone is picked');
+  ok(out.x > 0 && out.z < 0, 'steers forward and toward the target');
+  ok(out.y > -0.2 && out.y < 0.5, 'bends toward the upper body, not the feet (' + out.y + ')');
+  ok(!assistPick(pos, vel, [side, behind], a, V(), V(), V(), V()), 'a target far off the line or behind is ignored');
+  ok(!assistPick(pos, vel, [{ ...mk(0, 0, -20), alive: false }], a, V(), V(), V(), V()), 'dead enemies are ignored');
+  ok(SC.THROWN_ASSIST.knife.critFrac < 0.8 && SC.THROWN_ASSIST.knife.hitSize > 0.1, 'the knife has a wider crit zone and hit size than before');
+});
+
 for (const t of tests) {
   const row = document.createElement('div');
   try { await t.fn(); pass++; row.className = 'pass'; row.textContent = `PASS  ${t.name}`; }

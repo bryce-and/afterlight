@@ -186,6 +186,12 @@ export const DARK_ASPECT_TUNE = {
 export const SUNSPOT = { r: 2.7, life: 6, tick: 0.5, dmg: 22 };
 // Healing Grenade orb: lasts `life` seconds; every Guardian can pick it up once (on their own screen).
 export const HEAL_ORB = { life: 10, r: 1.4, heal: 0.4, healBig: 0.7, restore: 6, restoreBig: 9 };
+// U36: thrown-melee aim assist (PvE only). cone = min cosine of the angle off the flight line (0.9 is about 25 degrees), turn = steering per second,
+// aim = how high on the target (0 feet .. 1 head) the projectile bends toward, hitSize = hit radius added to the body, critFrac = precision zone start.
+export const THROWN_ASSIST = {
+  knife: { cone: 0.93, turn: 4.5, range: 40, aim: 0.85, hitSize: 0.38, critFrac: 0.68 },
+  hammer: { cone: 0.9, turn: 3, range: 32, aim: 0.55, hitSize: 0.45 },
+};
 // Throwing Hammer left on the ground glows brighter, then explodes after `fuse` seconds.
 export const HAMMER_FUSE = { fuse: 7, r: 4, dmg: 220 };
 
