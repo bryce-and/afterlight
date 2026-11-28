@@ -3,7 +3,7 @@
 The module map is in the README. These notes cover systems added during the overhaul and the rules for extending them.
 
 ## Save (`js/save.js`)
-- Key `afterlight_save_v2`, `version: SAVE_VERSION` (currently 8: v3 added loadouts, v4 weapon archetypes, v5 armor stats and mods, v6 sets, shaders and characters, v7 `exoticsFound`, v8 XP on the v2.0 curve).
+- Key `afterlight_save_v2`, `version: SAVE_VERSION` (currently 16: v3 added loadouts, v4 weapon archetypes, v5 armor stats and mods, v6 sets, shaders and characters, v7 `exoticsFound`, v8 XP on the v2.0 curve, v16 Seasonal Artifacts and Loadouts, additive, see the Artifacts section).
 - Changing the save shape means: add `MIGRATIONS[n]` (upgrades version n to n + 1 in place), bump `SAVE_VERSION`, and add a fixture test in `tools/tests.js`. `loadSave` runs the steps in order and refuses saves from a newer version without touching them.
 - Pre-overhaul saves (`afterlight_save_v1`) are copied once to `afterlight_backup_v1`, then removed. A new Guardian takes only its settings.
 - Storage is swappable (`useStorage`) so tests never touch the real save.
@@ -266,3 +266,13 @@ The module map is in the README. These notes cover systems added during the over
 - `js/ambiance.js` holds the ambient bed for each destination, including the Tower and Orbit.
 - Settings: the pause menu Sound tab has separate Master Volume, Music, Ambiance, NPC Voice and Effects sliders.
 - Save: additive `G.save.cutscenes` only, no save version bump.
+
+## Seasonal Artifacts, Concussed and Loadouts (v6.0, U35, `js/artifact.js`, `js/artifact-fx.js`, `js/artifact-models.js`, `js/artifact-ui.js`, `js/loadouts.js`, `js/gpu-free.js`)
+- `js/artifact.js` is the data and rules: `ARTIFACTS` (three artifacts, each with 25 mods), `GATES` (columns open at 0, 1, 4, 7 and 10 picks), `MAX_PICKS` (12), `COL5_MAX` (2), `togglePick`, `pickError`, `openColumns`, `newArtifactState`.
+- `js/artifact-fx.js` (`ArtFx`) holds the runtime hooks into the player and `dealDamage` in `game.js`. Concussed uses `CONCUSS` in `js/combat.js` (grunt and rusher 1.5 s, captain 1.2 s, heavy 0.9 s, boss 0.35 s, 4 s cooldown per enemy).
+- `js/artifact-models.js` (`buildArtifactModel`) builds the turning models. `js/artifact-ui.js` renders the Artifact and Loadouts views on the Character screen (`renderArtifactView`, `renderLoadoutsView`).
+- Artifacts are inactive in PvP.
+- `js/loadouts.js`: 10 per Guardian (`MAX_LOADOUTS`), each holding gear, mods, subclass setup and artifact picks (`captureLoadout`, `saveLoadout`, `recallLoadout`). Recall is refused in PvP and in missions skips the artifact part.
+- Save v16 (additive): per Guardian `artifacts: { active, picks }` and `loadouts`. No other save change.
+- `js/gpu-free.js` (`disposeObject`, `freeScene`) frees geometry and materials on teardown. Materials from `mat()` (marked `userData.cached`) are skipped, since they are shared. Measured with `perfbench` memory mode: crystals, zones and chalices stopped leaking (per repeat: crystals +5 to 0, zones +2 to 0, chalices +4 to 0).
+- Keybinds: `sanitizeBinds` in `js/keybinds.js` reports duplicate keys it cleared on load, and Controls flags actions with no key.

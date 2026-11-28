@@ -123,3 +123,7 @@ Decisions through 2026-11-09 are in `archive/DECISIONS_TO_2026-11-09.md`; grep i
 | 2026-11-28 | H45: the Tower is exempt from the wipe rule, as patrols are, because its lives are now really 0 (H45 fix A1). | Claude (H45) |
 | 2026-11-28 | H45: mission rewards are granted through `grantLater`, `laterOnce` and `flushOnce` (`js/util.js`), and mission cleanup flushes any still pending, so leaving early keeps them. | Claude (H45) |
 | 2026-11-28 | H45 exclusions left for later: cross-tab save locking, refreshing other Guardians' gear on balance changes, Exotic Kiosk duplicates across Guardians, exotic armor swaps mid-mission, collision sub-stepping, the Stormtrance and Chaos Reach damage-tick quantisation, keybind conflict resolution, and small one-off GPU leaks (to batch with `tools/perfbench.js`). | Claude (H45) |
+| 2026-11-28 | U35: there are no Bows yet, so Bow mods work on Scout Rifles (Pulse Rifles on the Acolyte's Staff). | Claude (U35) |
+| 2026-11-28 | U35: Origin Specialization is a weapon-type damage mod. | Claude (U35) |
+| 2026-11-28 | U35: Communal Pickups refills reserves; there is no ally sharing yet. | Claude (U35) |
+| 2026-11-28 | U35: no Champions in the artifacts or their mods. | Claude (U35) |
