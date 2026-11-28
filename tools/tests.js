@@ -65,6 +65,7 @@ import { PATROL_DATA, PATROL_TUNE, EVENT_SPECS, BEACON_TEXT, SPARROW, FACTION_KI
 import * as AMB from '../js/ambiance.js';
 import * as ART from '../js/artifact.js';
 import { ArtFx } from '../js/artifact-fx.js';
+import * as LO from '../js/loadouts.js';
 import * as VC from '../js/voice.js';
 import { VOICE_LINES } from '../js/voice-data.js';
 import { musicPhaseStep } from '../js/music.js';
@@ -5254,6 +5255,66 @@ test('U35 artifacts: Solo Operative needs no fireteam; Concussed lasts by class 
   eq([C.concussFor('grunt', false, 0), C.concussFor('rusher', false, 0), C.concussFor('captain', false, 0), C.concussFor('heavy', false, 0)], [1.5, 1.5, 1.2, 0.9]);
   eq(C.concussFor('heavy', true, 0), C.STAGGER.max, 'bosses only get the normal maximum flinch');
   eq(C.concussFor('grunt', false, 2), 0, 'cooldown running'); eq(C.CONCUSS.cd, 4);
+});
+
+// ---------- U35 Loadouts ----------
+const loSave = () => { fresh(); const s = S.createSave('vanguard'); s.progression.xp = xpForLevel(40); return s; };
+const otherOf = (s, slot) => s.inventory.find((i) => i.slot === slot && i.id !== s.equipped[slot] && S.usableBy(i, s.classId) && i.rarity !== 'exotic');
+test('U35 loadouts: save, name, and recall swaps the exact gear back', () => {
+  const s = loSave();
+  const keep = s.equipped.primary, alt = otherOf(s, 'primary');
+  ok(alt, 'the starter kit has a second primary');
+  eq(LO.saveLoadout(s, null, '  Raid <b>run  '), null);
+  eq(s.loadouts[0].name, 'Raid br>run'.replace('br>', 'b>').replace('b>', 'b')); // angle brackets stripped
+  S.equipItem(s, alt.id); eq(s.equipped.primary, alt.id);
+  const r = LO.recallLoadout(s, 0);
+  eq(r.notes, []); eq(s.equipped.primary, keep);
+  ok(LO.saveLoadout(s, null, '   '), 'a name is required');
+  eq(LO.cleanName('x'.repeat(40)).length, 20);
+});
+test('U35 loadouts: ten slots, rename, overwrite and delete', () => {
+  const s = loSave();
+  for (let i = 0; i < 10; i++) eq(LO.saveLoadout(s, null, `L${i}`), null);
+  ok(LO.saveLoadout(s, null, 'one too many'), 'the 11th is refused'); eq(s.loadouts.length, 10);
+  eq(LO.renameLoadout(s, 3, 'Renamed'), null); eq(s.loadouts[3].name, 'Renamed');
+  eq(LO.saveLoadout(s, 3, ''), null); eq(s.loadouts[3].name, 'Renamed', 'overwrite keeps the name');
+  eq(LO.deleteLoadout(s, 0), null); eq(s.loadouts.length, 9);
+});
+test('U35 loadouts: a missing item is skipped and listed, a vaulted one comes back, nothing else changes', () => {
+  const s = loSave();
+  const keep = s.equipped.primary, alt = otherOf(s, 'primary');
+  LO.saveLoadout(s, null, 'A');
+  S.equipItem(s, alt.id);
+  S.toVault(s, keep); // the saved primary is in the vault
+  eq(LO.recallLoadout(s, 0).notes, []); eq(s.equipped.primary, keep, 'taken out of the vault');
+  S.equipItem(s, alt.id);
+  s.inventory = s.inventory.filter((i) => i.id !== keep); // dismantled
+  const r = LO.recallLoadout(s, 0);
+  eq(r.notes.length, 1, 'one note'); ok(/Primary/.test(r.notes[0]) && /gone/.test(r.notes[0]));
+  eq(s.equipped.primary, alt.id, 'the primary stays as it was');
+});
+test('U35 loadouts: mods are restored, and one that no longer fits is left off and listed', () => {
+  const s = loSave();
+  const chest = S.getEquipped(s, 'chest');
+  eq(AR.setMod(chest, 1, 'plating', 40), null);
+  LO.saveLoadout(s, null, 'M');
+  chest.mods = AR.blankMods();
+  eq(LO.recallLoadout(s, 0).notes, []); eq(chest.mods[1], 'plating');
+  s.loadouts[0].mods[chest.id][2] = 'dynamo'; // a helmet mod in chest armor
+  chest.mods = AR.blankMods();
+  const r = LO.recallLoadout(s, 0);
+  eq(r.notes.length, 1); eq(chest.mods[1], 'plating'); eq(chest.mods[2], null);
+});
+test('U35 loadouts: the artifact and its exact picks come back; in a mission the artifact is skipped; PvP refuses', () => {
+  const s = loSave();
+  ART.setActive(s.artifacts, 'eye'); ART.togglePick(s.artifacts, 'eye', artCol('eye', 1)[0]); ART.togglePick(s.artifacts, 'eye', artCol('eye', 2)[0]);
+  LO.saveLoadout(s, null, 'Eye');
+  ART.resetPicks(s.artifacts, 'eye'); ART.setActive(s.artifacts, 'censer'); ART.togglePick(s.artifacts, 'censer', artCol('censer', 1)[2]);
+  eq(LO.recallLoadout(s, 0, { inMission: true }).notes.length, 1, 'mission note'); eq(s.artifacts.active, 'censer', 'untouched in a mission');
+  ok(LO.recallLoadout(s, 0, { pvp: true }).error, 'PvP refuses'); eq(s.artifacts.active, 'censer');
+  eq(LO.recallLoadout(s, 0).notes, []);
+  eq(s.artifacts.active, 'eye'); eq(ART.picksOf(s.artifacts, 'eye'), [artCol('eye', 1)[0], artCol('eye', 2)[0]]);
+  eq(ART.picksOf(s.artifacts, 'censer'), [artCol('censer', 1)[2]], 'the other artifact keeps its picks');
 });
 
 for (const t of tests) {
