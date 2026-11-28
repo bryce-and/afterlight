@@ -6,6 +6,7 @@ import { SPEAKERS, CHAPTERS, linesFor, lineDuration } from './story.js';
 import { LOCATIONS, CLASSES, RARITIES, ELEMENTS, ARCHETYPES, PERKS, EXOTIC_PERKS, SLOTS, WEAPON_SLOTS, ARMOR_SLOTS, SLOT_NAMES, AMMO, rarityIndex, classKit, ACTIVITIES, EXOTIC_ARMOR_PERKS, slotName } from './data.js';
 import { MODS, MODS_LEVEL, modsUnlockedAt, STAT_KEYS, STATS, activeMods, energyCap, energyUsed, usesCharge } from './armor.js';
 import { openMods } from './mods-ui.js';
+import { viewStrip, wireStrip, renderArtifactView, renderLoadoutsView } from './artifact-ui.js';
 import { getLoadout, setLoadout, wornAppearance, applyShader, switchCharacter, charPower, playedClasses, usableBy, subclassFor } from './save.js';
 import { GRENADES, CLASS_ABILITIES, ASPECTS, FRAGMENTS, ASPECT_SLOTS, FRAGMENT_CAP, JUMPS, grenadesFor, grenadesForSub, meleesFor, meleeDef, abilityElement, aspectElement, classAbilitiesFor, aspectsFor, fragmentsFor, aspectLevel, fragmentLevel, fragmentSlots, buildUnlocksAt, supersFor, superDef, superLevel, jumpsFor } from './subclass.js';
 import { abilityIcon, emptySlotIcon } from './ability-icons.js';
@@ -832,7 +833,15 @@ function renderLevel(main) {
   }));
 }
 
+let charView = 'gear'; // U35: Gear (the slots), Artifact, or Loadouts
+function setCharView(v) { charView = v; renderCharScreen($('#orbit-main')); }
 function renderCharScreen(main) {
+  if (charView !== 'gear') {
+    G.menu.setMode('character', G.save.classId, activeKit(G.save).element, wornAppearance(G.save));
+    (charView === 'artifact' ? renderArtifactView : renderLoadoutsView)(main, () => renderCharScreen(main));
+    wireStrip(main, setCharView);
+    return;
+  }
   const s = G.save;
   const cls = activeKit(s);
   const el = ELEMENTS[cls.element];
@@ -848,6 +857,7 @@ function renderCharScreen(main) {
   };
   main.innerHTML = `
     <div class="cs">
+      ${viewStrip('gear')}
       <div class="cs-head">
         <div class="cs-class" style="color:${cls.color}">${cls.name}</div>
         <div class="cs-sub">${cls.subclass}  ·  ${el.name}</div>
@@ -976,6 +986,7 @@ function renderCharScreen(main) {
   stage.addEventListener('pointerup', () => { dragX = null; });
   if (flySlot) { const anchor = $(`.cs-slot[data-slot="${flySlot}"] .tile`, main); if (anchor) openFly(flySlot, anchor); }
   if (vaultOpen) renderVault();
+  wireStrip(main, setCharView);
 }
 
 // Vault: click an item to move it between the character and the vault
