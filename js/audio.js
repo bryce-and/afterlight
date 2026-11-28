@@ -429,6 +429,7 @@ export const sfx = {
   /** Indoor arrival telegraph (1.5 s): a pod's engine screams down, a vent rattles and clangs, a crack rumbles and spits. Call once per kind per wave. */
   arrivalWarn(at, kind) {
     if (kind === 'pod') play('abilities', [{ t: { freq: 220, freqEnd: 700, dur: 1.5, type: 'sawtooth', gain: 0.08, attack: 1.2 } }, { n: { dur: 1.5, freq: 600, freqEnd: 2600, type: 'bandpass', q: 1.2, gain: 0.25, attack: 1.2 } }], { at, gain: 2, send: 0.5 });
+    else if (kind === 'transmat') play('abilities', [{ t: { freq: 260, freqEnd: 1500, dur: 1.5, type: 'sawtooth', gain: 0.06, attack: 1.3 } }, { n: { dur: 1.5, freq: 1800, freqEnd: 6000, type: 'bandpass', q: 2, gain: 0.22, attack: 1.2 } }, ...[0.2, 0.55, 0.85, 1.05, 1.2, 1.32, 1.42].map((d) => ({ n: { dur: 0.05, freq: 4200, type: 'highpass', gain: 0.3, attack: 0.001, delay: d } }))], { at, gain: 2, send: 0.5 });
     else if (kind === 'vent') play('abilities', [0, 0.18, 0.34, 0.5, 0.66, 0.8, 0.92, 1.04, 1.14, 1.24].map((d, i) => ({ n: { dur: 0.07, freq: 1700 + (i % 3) * 500, type: 'bandpass', q: 3, gain: 0.2 + i * 0.015, delay: d, attack: 0.001 } })).concat([{ t: { freq: 150, freqEnd: 110, dur: 1.4, type: 'square', gain: 0.05, attack: 0.5 } }]), { at, gain: 2, send: 0.5, vary: 0.05 });
     else play('abilities', [{ t: { freq: 55, freqEnd: 90, dur: 1.5, type: 'sawtooth', gain: 0.12, attack: 1.0, vib: 8 } }, { n: { dur: 1.5, freq: 250, freqEnd: 900, type: 'lowpass', gain: 0.28, attack: 1.0 } }, ...[0.3, 0.7, 1.0, 1.25].map((d) => ({ n: { dur: 0.09, freq: 3000, type: 'highpass', gain: 0.14, delay: d, attack: 0.001 } }))], { at, gain: 2, send: 0.5 });
   },
@@ -436,6 +437,7 @@ export const sfx = {
   arrivalOut(at, kind) {
     if (throttled('ao', 60)) return;
     if (kind === 'pod') play('enemies', [{ t: { freq: 110, freqEnd: 35, dur: 0.35, type: 'sine', gain: 0.65 } }, { n: { dur: 0.3, freq: 3500, freqEnd: 400, type: 'bandpass', q: 0.8, gain: 0.5 } }], { at, gain: 1.8, send: 0.4 });
+    else if (kind === 'transmat') play('enemies', [{ n: { dur: 0.28, freq: 6000, freqEnd: 1200, type: 'bandpass', q: 1.2, gain: 0.55, attack: 0.001, crunch: 1 } }, { t: { freq: 1400, freqEnd: 200, dur: 0.3, type: 'sawtooth', gain: 0.2 } }, { t: { freq: 90, freqEnd: 40, dur: 0.25, type: 'sine', gain: 0.5, delay: 0.05 } }], { at, gain: 1.8, send: 0.4 });
     else if (kind === 'vent') play('enemies', [{ n: { dur: 0.25, freq: 2400, freqEnd: 700, type: 'bandpass', q: 4, gain: 0.5, attack: 0.001 } }, { t: { freq: 780, freqEnd: 520, dur: 0.3, type: 'triangle', gain: 0.18 } }, { t: { freq: 90, freqEnd: 40, dur: 0.25, type: 'sine', gain: 0.5, delay: 0.1 } }], { at, gain: 1.8, send: 0.4 });
     else play('enemies', [{ n: { dur: 0.3, freq: 800, freqEnd: 150, type: 'lowpass', gain: 0.55, attack: 0.002, crunch: 1 } }, { t: { freq: 150, freqEnd: 50, dur: 0.4, type: 'sawtooth', gain: 0.2, vib: 14 } }], { at, gain: 1.8, send: 0.4 });
   },

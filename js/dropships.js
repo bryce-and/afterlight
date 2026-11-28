@@ -1,7 +1,7 @@
 // U32 "Dropships": enemies arrive by faction ship (Cabal, Fallen, Hive, Scorn) or step out of a gate (Vex, Taken) instead of appearing from nothing.
 // Units are created hidden and outside G.enemies (spawnUnit `defer`), so they cannot be hit, targeted or act. They join the fight when they land.
 // Pure planning (grouping, timeline, flight, sky check) lives in dropship-plan.js.
-// U34 "Indoor Arrivals": where there is no open sky, Cabal drop in by pod, Fallen through a ceiling vent and Hive out of a floor crack (launchIndoor / stepIndoor).
+// U34 "Indoor Arrivals": where there is no open sky, Cabal drop in by pod, Fallen by Arc transmat (H46, was a ceiling vent) and Hive out of a floor crack (launchIndoor / stepIndoor).
 import * as THREE from 'three';
 import { buildShip, buildGate, disposeGate, buildIndoorProp, HALF } from './dropship-models.js';
 import { G } from './state.js';
@@ -9,7 +9,7 @@ import { sfx } from './audio.js';
 import { groundAt, pointInColliders } from './physics.js';
 import { ringFx, sparks } from './effects.js';
 import { registerEnemy, announceDrop } from './coop.js';
-import { DROP, INDOOR_T, arrivalOf, groupDrops, skyClear, pickRoute, segDist, shipTimeline, shipPos, fallTime, dropshipsEnabled, DROPSHIP_KEY, indoorKindOf, indoorTimeline, headroom, bodyClear, pickArrivalPoint } from './dropship-plan.js';
+import { DROP, INDOOR_T, ARRIVAL_ZONE, arrivalOf, groupDrops, skyClear, pickRoute, segDist, shipTimeline, shipPos, fallTime, dropshipsEnabled, DROPSHIP_KEY, indoorKindOf, indoorTimeline, headroom, bodyClear, pickArrivalPoint } from './dropship-plan.js';
 
 const drops = [];
 const _v = new THREE.Vector3();
@@ -50,12 +50,15 @@ const blocked = (x, y, z) => !!pointInColliders(_v.set(x, y, z), 0.4);
 const _ray = new THREE.Raycaster(); const _up = new THREE.Vector3(0, 1, 0), _o = new THREE.Vector3();
 const ROOF_RANGE = 100; // m: a ship's whole flight (hover 12 m, in at about 40 m, out at about 70 m and more) must be under open sky
 let roofSkip = null; // meshes that are never a roof: ships, props, enemy models (set per launch)
-const ROOF_RING = [[0, 0], ...Array.from({ length: 8 }, (_, i) => [Math.sin(i * Math.PI / 4) * 14, Math.cos(i * Math.PI / 4) * 14])]; // the hull is up to 20 m wide: a skylight over the centre is not open sky, and the approach slopes in over the roof edge
-/** Height of the lowest solid visible surface over (x, y, z) or its 14 m ring, or Infinity when the sky is open for ROOF_RANGE. */
-function roofHeight(x, y, z) {
-  let m = Infinity;
-  for (const [ox, oz] of ROOF_RING) m = Math.min(m, roofRay(x + ox, y, z + oz));
-  return m;
+const ROOF_MIN = 2.6, HULL_RING = 10, RING_BLOCK_MAX = 2; // m: nothing lower is a ceiling; the hull's footprint radius; ring points with a roof over them that still count as open sky
+const ROOF_RING = Array.from({ length: 8 }, (_, i) => [Math.sin(i * Math.PI / 4) * HULL_RING, Math.cos(i * Math.PI / 4) * HULL_RING]);
+/** H46: open sky for a ship = nothing over the centre and at most 2 of 8 points round the hull covered (a plaza beside a building is outdoors; a room, a tunnel or a dome is not). */
+function roofOpen(x, y, z) {
+  const roof = roofRay(x, y, z);
+  if (roof < ROOF_RANGE) return { open: false, roof, ring: 8 };
+  let ring = 0;
+  for (const [ox, oz] of ROOF_RING) if (roofRay(x + ox, y, z + oz) < ROOF_RANGE) ring++;
+  return { open: ring <= RING_BLOCK_MAX, roof, ring };
 }
 /** Distance up to the first solid visible surface above (x, y, z), or Infinity. */
 function roofRay(x, y, z) {
@@ -66,9 +69,17 @@ function roofRay(x, y, z) {
     if (!o.isMesh || !o.visible || (m && !Array.isArray(m) && (m.depthWrite === false || m.opacity < 0.15))) continue; // effects and glows do not count; glass does (a ship must not fly through a dome)
     let skip = false;
     for (let a = o; a && !skip; a = a.parent) skip = roofSkip?.has(a);
-    if (!skip) return h.distance - 0.5;
+    if (skip) continue;
+    if (h.distance + 0.5 < ROOF_MIN) continue; // H46: cover, crates, rubble and the ground's own bumps are not a ceiling (and must not hide the real roof above them)
+    return h.distance - 0.5;
   }
   return Infinity;
+}
+
+/** Dev and audit: would a ship get open sky over (x, z)? Same test launchDrops uses. { open, sky: collider check, roof: m to the roof over the centre or Infinity, ring: covered points of 8 round the hull }. */
+export function arrivalSite(x, z) {
+  const y = groundAt(x, z), sky = skyClear(blocked, x, y, z), r = roofOpen(x, y, z);
+  return { open: sky && r.open, sky, roof: r.roof, ring: r.ring };
 }
 
 /**
@@ -113,7 +124,8 @@ export function launchDrops(enemies, place) {
       anchor.copy(found);
     }
     es[0].pos.copy(anchor); es[0].pos.y = groundAt(anchor.x, anchor.z); anchor.y = es[0].pos.y;
-    if (!skyClear(blocked, anchor.x, anchor.y, anchor.z) || roofHeight(anchor.x, anchor.y, anchor.z) < ROOF_RANGE) { indoor.push(...es); continue; } // no open sky here: U34 indoor arrival (falls back to the old spawn per unit)
+    const zoneSet = ARRIVAL_ZONE[`${G.mission?.loc?.id}:${es[0].zone?.name}`]; // H46: a few zones the roof test cannot judge
+    if (!skyClear(blocked, anchor.x, anchor.y, anchor.z) || zoneSet === 'indoor' || (zoneSet !== 'sky' && !roofOpen(anchor.x, anchor.y, anchor.z).open)) { indoor.push(...es); continue; } // no open sky here: U34 indoor arrival (falls back to the old spawn per unit)
     for (let i = 1; i < es.length; i++) { // ride together: the rest of the load lands around the first
       const p = place?.(anchor);
       if (p) { es[i].pos.copy(p); es[i].pos.y = groundAt(p.x, p.z); }
@@ -139,7 +151,7 @@ export function launchDrops(enemies, place) {
 }
 
 // ---------------------------------------------------------------- U34 indoor arrivals
-const INDOOR_COL = { pod: 0xff6a3a, vent: 0x4ad0ff, crack: 0x7dff5a };
+const INDOOR_COL = { pod: 0xff6a3a, vent: 0x4ad0ff, transmat: 0x5fd3ff, crack: 0x7dff5a };
 const solidAt = (x, y, z) => !!pointInColliders(_v.set(x, y, z), 0.2);
 
 /**
@@ -159,7 +171,7 @@ function launchIndoor(es) {
     const x = pt ? pt.x : e.pos.x, z = pt ? pt.z : e.pos.z, floor = groundAt(x, z);
     if (!pt && !bodyClear(solidAt, x, floor, z)) { left.push(e); continue; } // spawn spot inside geometry: never place a unit in a wall
     const h = Math.min(headroom(solidAt, x, floor, z, 18), roofRay(x, floor, z)); // the ceiling, solid or just visible
-    if (kind !== 'crack' && h < INDOOR_T.minHeadroom) { left.push(e); continue; }
+    if ((kind === 'pod' || kind === 'vent') && h < INDOOR_T.minHeadroom) { left.push(e); continue; }
     used.push({ x, z });
     e.pos.set(x, floor, z);
     const prop = buildIndoorProp(kind);
@@ -202,6 +214,15 @@ function stepIndoor(d, dt) {
           const uy = Math.max(u.floor, u.floor + u.hu - 0.5 * DROP.gravity * s * s);
           if (!e.model.group.visible) { e.model.group.visible = true; e.model.group.scale.setScalar(e.scale); }
           e.model.group.position.set(e.pos.x, uy, e.pos.z);
+        }
+      } else if (u.kind === 'transmat') { // H46: Arc energy builds on the pad, bolts crackle, then the unit streaks in out of the column (floor level, nothing in the air)
+        p.userData.col.scale.set(0.9 * (0.2 + 0.8 * k), 3.2, 0.9 * (0.2 + 0.8 * k));
+        for (const b of p.userData.bolts) { b.rotation.set((Math.random() - 0.5) * 0.9, Math.random() * 6.28, (Math.random() - 0.5) * 0.9); b.position.y = 0.3 + Math.random() * 1.5; b.scale.y = (0.5 + Math.random() * 1.6) * (0.3 + 0.7 * k); }
+        const mT = 0.35, m = Math.max(0, Math.min(1, (t - (u.land - mT)) / mT));
+        if (m > 0) { // materialise: stretched tall and thin, flickering, then settling to full size
+          e.model.group.visible = Math.sin(t * 80) > -0.3 || m > 0.85;
+          e.model.group.scale.set(e.scale * (0.3 + 0.7 * m), e.scale * (1 + 1.4 * (1 - m)), e.scale * (0.3 + 0.7 * m));
+          e.model.group.position.set(e.pos.x, u.floor, e.pos.z);
         }
       } else { // crack: the fissure opens, then the unit rises out of it
         p.scale.setScalar(u.sc * (0.2 + 0.8 * k));

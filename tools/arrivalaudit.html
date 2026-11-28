@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8" /><title>Afterlight arrival audit</title></head>
+<body>
+<!-- Dev-only (H46): ?loc=earth. Loads the real game in an iframe and prints, for every mission zone, how many of 9 sample points count as open sky. -->
+<pre id="result">running</pre>
+<iframe id="f" src="../index.html" style="position:fixed;inset:0;width:100%;height:100%;border:0"></iframe>
+<script>globalThis.AFTERLIGHT_NO_CUTSCENES = true;</script>
+<script>
+const q = new URLSearchParams(location.search), f = document.getElementById('f');
+f.addEventListener('load', async () => {
+  const out = document.getElementById('result');
+  try {
+    await new Promise((r) => setTimeout(r, 1500));
+    out.textContent = await f.contentWindow.eval(`(async () => { const P = await import('/tools/arrivalaudit.js'); return await P.audit(${JSON.stringify(q.get('loc') || 'earth')}); })()`);
+  } catch (e) { out.textContent = 'ERROR ' + e.message; }
+});
+</script>
+</body>
+</html>

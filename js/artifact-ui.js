@@ -1,13 +1,14 @@
 // U35: the Character screen's Artifact and Loadouts views, plus the Gear / Artifact / Loadouts strip. DOM only; the rules live in artifact.js and loadouts.js.
 import { G } from './state.js';
 import * as THREE from 'three';
-import { ELEMENTS } from './data.js';
+import { ELEMENTS, WEAPON_SLOTS } from './data.js';
 import { buildArtifactModel } from './artifact-models.js';
 import { disposeObject } from './gpu-free.js';
 import { elementIcon } from './icons.js';
 import { esc } from './util.js';
 import { sfx } from './audio.js';
-import { writeSave } from './save.js';
+import { writeSave, getItem } from './save.js';
+import { superDef } from './subclass.js';
 import { ARTIFACTS, ARTIFACT_IDS, GATES, MAX_PICKS, COL5_MAX, picksOf, pickError, unpickError, togglePick, setActive, resetPicks, openColumns } from './artifact.js';
 import { MAX_LOADOUTS, NAME_MAX, saveLoadout, renameLoadout, deleteLoadout, recallLoadout, loadoutElement } from './loadouts.js';
 
@@ -125,9 +126,11 @@ export function renderLoadoutsView(main, rerender) {
   const rows = list.map((lo, i) => {
     const el = ELEMENTS[loadoutElement(s, lo)] || ELEMENTS.kinetic;
     const art = lo.artifact ? ARTIFACTS[lo.artifact.id] : null;
+    let sup = ''; try { sup = superDef(s.classId, lo.sub, lo.config?.super)?.name || ''; } catch { /* unknown super: show none */ }
+    const guns = WEAPON_SLOTS.map((sl) => { const it = lo.gear?.[sl] ? getItem(s, lo.gear[sl]) : null; return it ? esc(it.name) : '<i>empty</i>'; }).join(' · ');
     return `<div class="lo-row" style="--lc:${el.color}" data-i="${i}">
       <span class="lo-ico">${elementIcon(el.id)}</span>
-      <span class="lo-info"><b>${esc(lo.name)}</b>${art ? `<small style="color:${ELEMENTS[art.element].color}">${elementIcon(art.element)}${lo.artifact.picks.length}</small>` : ''}</span>
+      <span class="lo-info"><span class="lo-top"><b>${esc(lo.name)}</b>${art ? `<small style="color:${ELEMENTS[art.element].color}">${elementIcon(art.element)}${lo.artifact.picks.length}</small>` : ''}</span><span class="lo-gear"><span style="color:${el.color}">${esc(sup || 'No Super')}</span> · ${guns}</span></span>
       <span class="lo-btns">
         <button class="btn primary" data-act="recall" ${lock ? 'disabled' : ''}>Equip</button>
         <button class="btn" data-act="save" ${lock ? 'disabled' : ''} title="Overwrite with what you wear now">Save</button>

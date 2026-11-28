@@ -7,7 +7,7 @@
 //   dmg    {t,v,c,w,s}  weapon damage +v. t: weapon types (omit = all). c: condition (shield, boss, weak, jolt, burn, crit, nearby, solo, combo, mono, lowmag).
 //                         w: the weapon's element, s: the equipped Super's element
 //   hit    {t,w,s,d,every,crit}  a weapon hit applies debuff d (every nth hit, or only precision hits)
-//   kill   {t,w,s,slot,src,a,...} on a kill: a = heal, orb, thread, burst, buff, ammo, stack, combo (gap = seconds between procs)
+//   kill   {t,w,s,slot,give,src,a,...} on a kill: a = heal, orb, thread, burst, buff, ammo, stack, combo (gap = seconds between procs)
 //   gren   {el,d}   grenade hits apply debuff d       melee {el,d}  melee hits apply debuff d
 //   orbpick {...}   what picking up an Orb of Power also does   blast {t,v}  explosion radius +v
 //   foe    {fac,v}  +v damage to a faction's enemies
@@ -54,11 +54,11 @@ const RAW = {
       ['e_spike', { name: 'Disruptor Spike', desc: 'Every 6th Arc weapon hit jolts the target.', fx: [{ k: 'hit', w: 'arc', d: 'jolt', every: 6 }] }],
       ['e_conc_melee', { name: 'Concussive Melee', desc: 'Arc melee hits concuss the target.', fx: [{ k: 'melee', el: 'arc', d: 'concuss' }] }],
       // column 5
-      ['e_finisher', { name: 'Heavy Finisher', desc: 'Melee kills refill half a brick of Heavy ammo.', fx: [{ k: 'kill', src: 'melee', a: 'ammo', slot: 2, frac: 0.5 }] }],
-      ['e_oppress', { name: 'Oppressive Darkness', desc: 'Weapons deal 25% more damage to weakened enemies, and Void kills weaken those nearby.', fx: [{ k: 'dmg', v: 0.25, c: 'weak' }, { k: 'kill', w: 'void', a: 'burst', el: 'void', dmg: 0, r: 6, d: 'weaken', gap: 2 }] }],
-      ['e_battery', { name: 'Arc Battery', desc: 'Arc weapons deal 20% more damage to jolted enemies, and every 8th hit jolts.', fx: [{ k: 'dmg', w: 'arc', v: 0.2, c: 'jolt' }, { k: 'hit', w: 'arc', d: 'jolt', every: 8 }] }],
-      ['e_coil', { name: 'Thunder Coil', desc: 'Arc weapon kills: +15% weapon damage and +12% move speed for 6s.', fx: [{ k: 'kill', w: 'arc', a: 'buff', v: 0.15, move: 0.12, tm: 6 }] }],
-      ['e_depths', { name: 'From the Depths', desc: 'Void weapon kills restore 10% health and create an Orb of Power (once per 12s).', fx: [{ k: 'kill', w: 'void', a: 'heal', v: 0.1 }, { k: 'kill', w: 'void', a: 'orb', gap: 12 }] }],
+      ['e_finisher', { name: 'Heavy Finisher', desc: 'Melee kills refill a full brick of Heavy ammo and a full brick of Special ammo, and give 30% grenade energy.', fx: [{ k: 'kill', src: 'melee', a: 'ammo', slot: 2, frac: 1 }, { k: 'kill', src: 'melee', a: 'ammo', slot: 1, frac: 1 }, { k: 'kill', src: 'melee', a: 'grenade', v: 0.3 }] }],
+      ['e_oppress', { name: 'Oppressive Darkness', desc: 'Weapons deal 50% more damage to weakened enemies. Void kills detonate for 90 Void damage in 8m and weaken everything hit (once per 1.5s).', fx: [{ k: 'dmg', v: 0.5, c: 'weak' }, { k: 'kill', w: 'void', a: 'burst', el: 'void', dmg: 90, r: 8, d: 'weaken', gap: 1.5 }] }],
+      ['e_battery', { name: 'Arc Battery', desc: 'Arc weapons deal 40% more damage to jolted enemies, and every 4th hit jolts. Arc kills discharge 70 Arc damage in 7m and jolt (once per 2s).', fx: [{ k: 'dmg', w: 'arc', v: 0.4, c: 'jolt' }, { k: 'hit', w: 'arc', d: 'jolt', every: 4 }, { k: 'kill', w: 'arc', a: 'burst', el: 'arc', dmg: 70, r: 7, d: 'jolt', gap: 2 }] }],
+      ['e_coil', { name: 'Thunder Coil', desc: 'Arc weapon kills: +35% weapon damage, +25% move speed and 30% faster reload for 8s.', fx: [{ k: 'kill', w: 'arc', a: 'buff', v: 0.35, move: 0.25, rl: 0.3, tm: 8 }] }],
+      ['e_depths', { name: 'From the Depths', desc: 'Void weapon kills restore 25% health, give 15% grenade energy and create an Orb of Power (once per 5s).', fx: [{ k: 'kill', w: 'void', a: 'heal', v: 0.25 }, { k: 'kill', w: 'void', a: 'grenade', v: 0.15 }, { k: 'kill', w: 'void', a: 'orb', gap: 5 }] }],
     ],
   },
   staff: {
@@ -81,11 +81,11 @@ const RAW = {
       ['s_refresh', { name: 'Refreshing Pickups', desc: 'Picking up an Orb of Power restores 20% health and recharges your shield.', fx: [{ k: 'orbpick', heal: 0.2, shield: true }] }],
       ['s_semi', { name: 'Semi-Auto Striker', desc: 'Semi-automatic Primaries deal 10% more damage, 20% against bosses.', fx: [{ k: 'dmg', t: ['hand', 'scout', 'sidearm', 'pulse'], v: 0.1 }, { k: 'dmg', t: ['hand', 'scout', 'sidearm', 'pulse'], v: 0.1, c: 'boss' }] }],
       ['s_mg_res', reserves('Machine Gun Reserves', MG, 0.3)],
-      ['s_mono', { name: 'Monochromatic Maestro', desc: 'While all three weapons share the element of your Super: +20% damage.', fx: [{ k: 'dmg', v: 0.2, c: 'mono' }] }],
-      ['s_ranger', { name: 'Rapid-Fire Ranger', desc: 'Scout, Pulse and Sniper Rifles: +12% damage and 20% faster reload.', fx: [{ k: 'dmg', t: ['scout', 'pulse', 'sniper'], v: 0.12 }, { k: 'loader', t: ['scout', 'pulse', 'sniper'], v: 0.2 }] }],
-      ['s_embrace', { name: 'Elemental Embrace', desc: 'Elemental weapon kills restore 8% health and give 5% grenade energy.', fx: [{ k: 'kill', a: 'heal', v: 0.08, elem: true }, { k: 'kill', a: 'grenade', v: 0.05, elem: true }] }],
-      ['s_munitions', { name: 'Elemental Munitions', desc: '+25% Special and Heavy reserves, and kills with elemental weapons drop ammo more often.', fx: [{ k: 'reserve', slots: [1, 2], v: 0.25 }, { k: 'kill', a: 'ammo', slot: 1, frac: 0.25, elem: true, gap: 6 }] }],
-      ['s_frenzy', { name: 'Frenzied Stacks', desc: 'Kills stack +5% weapon damage (up to 5) for 6s.', fx: [{ k: 'kill', a: 'stack', v: 0.05, max: 5, tm: 6 }] }],
+      ['s_mono', { name: 'Monochromatic Maestro', desc: 'While all three weapons share the element of your Super: +45% damage.', fx: [{ k: 'dmg', v: 0.45, c: 'mono' }] }],
+      ['s_ranger', { name: 'Rapid-Fire Ranger', desc: 'Scout, Pulse and Sniper Rifles: +25% damage, 35% faster reload and 20% tighter aimed spread.', fx: [{ k: 'dmg', t: ['scout', 'pulse', 'sniper'], v: 0.25 }, { k: 'loader', t: ['scout', 'pulse', 'sniper'], v: 0.35 }, { k: 'target', t: ['scout', 'pulse', 'sniper'], v: 0.2 }] }],
+      ['s_embrace', { name: 'Elemental Embrace', desc: 'Elemental weapon kills restore 20% health, give 15% grenade energy and refill part of a Special brick (once per 3s).', fx: [{ k: 'kill', a: 'heal', v: 0.2, elem: true }, { k: 'kill', a: 'grenade', v: 0.15, elem: true }, { k: 'kill', a: 'ammo', give: 1, frac: 0.5, elem: true, gap: 3 }] }],
+      ['s_munitions', { name: 'Elemental Munitions', desc: '+50% Special and Heavy reserves. Elemental kills refill half a Special brick (once per 3s) and a Heavy brick (once per 6s).', fx: [{ k: 'reserve', slots: [1, 2], v: 0.5 }, { k: 'kill', a: 'ammo', give: 1, frac: 0.5, elem: true, gap: 3 }, { k: 'kill', a: 'ammo', give: 2, frac: 1, elem: true, gap: 6 }] }],
+      ['s_frenzy', { name: 'Frenzied Stacks', desc: 'Kills stack +8% weapon damage (up to 8 stacks, 64%) for 8s.', fx: [{ k: 'kill', a: 'stack', v: 0.08, max: 8, tm: 8 }] }],
     ],
   },
   censer: {
@@ -108,11 +108,11 @@ const RAW = {
       ['c_revital', { name: 'Revitalizing Blast', desc: 'Rocket and Grenade Launchers deal 15% more damage to bosses.', fx: [{ k: 'dmg', t: [...ROCK, ...GL], v: 0.15, c: 'boss' }] }],
       ['c_dragon', { name: "Dragon's Bite", desc: 'Rocket and Grenade Launcher kills burst for 60 Solar damage.', fx: [{ k: 'kill', t: [...ROCK, ...GL], a: 'burst', el: 'solar', dmg: 60, r: 5, d: 'burn', gap: 2 }] }],
       ['c_rkt_res', { ...reserves('Rocket Reserves', [...ROCK, ...GL], 0.3) }],
-      ['c_horde', { name: 'Horde Shuttle', desc: 'With 3 or more enemies within 8m: +20% weapon damage.', fx: [{ k: 'dmg', v: 0.2, c: 'nearby' }] }],
-      ['c_storm', { name: 'Hail the Storm', desc: 'Rocket and Grenade Launcher kills call an Arc storm: 70 damage in 7m.', fx: [{ k: 'kill', t: [...ROCK, ...GL], a: 'burst', el: 'arc', dmg: 70, r: 7, d: 'jolt', gap: 3 }] }],
-      ['c_rays', { name: 'Rays of Precision', desc: 'Precision hits from Hand Cannons, Scouts and Snipers deal 20% more damage.', fx: [{ k: 'dmg', t: ['hand', 'scout', 'sniper'], v: 0.2, c: 'crit' }] }],
-      ['c_solo', { name: 'Solo Operative', desc: 'With no fireteam members, +25% weapon damage and 10% less damage taken.', fx: [{ k: 'dmg', v: 0.25, c: 'solo' }, { k: 'resist', v: 0.1, c: 'solo' }] }],
-      ['c_argent', { name: 'Argent Ordinance', desc: 'Heavy weapons deal 10% more damage, and Heavy kills refill half a brick of Heavy ammo.', fx: [{ k: 'dmg', slots: [2], v: 0.1 }, { k: 'kill', slot: 2, a: 'ammo', frac: 0.5, gap: 4 }] }],
+      ['c_horde', { name: 'Horde Shuttle', desc: 'With 3 or more enemies within 8m: +40% weapon damage.', fx: [{ k: 'dmg', v: 0.4, c: 'nearby' }] }],
+      ['c_storm', { name: 'Hail the Storm', desc: 'Rocket and Grenade Launcher kills call an Arc storm: 150 damage in 9m, and jolt (once per 2s).', fx: [{ k: 'kill', t: [...ROCK, ...GL], a: 'burst', el: 'arc', dmg: 150, r: 9, d: 'jolt', gap: 2 }] }],
+      ['c_rays', { name: 'Rays of Precision', desc: 'Precision hits from Hand Cannons, Scouts, Pulse Rifles and Snipers deal 45% more damage.', fx: [{ k: 'dmg', t: ['hand', 'scout', 'pulse', 'sniper'], v: 0.45, c: 'crit' }] }],
+      ['c_solo', { name: 'Solo Operative', desc: 'With no fireteam members, +50% weapon damage and 25% less damage taken.', fx: [{ k: 'dmg', v: 0.5, c: 'solo' }, { k: 'resist', v: 0.25, c: 'solo' }] }],
+      ['c_argent', { name: 'Argent Ordinance', desc: 'Heavy weapons deal 30% more damage. Heavy kills refill a full brick of Heavy ammo (once per 2s) and create an Orb of Power (once per 8s).', fx: [{ k: 'dmg', slots: [2], v: 0.3 }, { k: 'kill', slot: 2, a: 'ammo', frac: 1, gap: 2 }, { k: 'kill', slot: 2, a: 'orb', gap: 8 }] }],
     ],
   },
 };

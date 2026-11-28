@@ -113,7 +113,12 @@ export function shipPos(t, tl, from, hover, to) {
 
 // ---------------------------------------------------------------- U34 "Indoor Arrivals"
 /** Where there is no open sky, Fallen and Hive units arrive by vent or floor crack. The Cabal, Vex, Taken and Scorn keep their old way (spawn, or gate). */
-export const INDOOR = Object.freeze({ scrappers: 'vent', hollow: 'crack' }); // H44: the Cabal (legion) keep the old spawn indoors; the pod art stays in dropship-models.js for later
+export const INDOOR = Object.freeze({ scrappers: 'transmat', hollow: 'crack' }); // H46: the Fallen transmat in with Arc energy at floor level (the ceiling vent put them in the sky); the vent art stays in dropship-models.js // H44: the Cabal (legion) keep the old spawn indoors; the pod art stays in dropship-models.js for later
+/** H46: zones the roof test gets wrong. 'indoor' = rooms under a roof the raycast cannot see (a lattice dome, a lab); 'sky' = open ground with an arch or overhang near it. Key: `${location id}:${zone name}`. */
+export const ARRIVAL_ZONE = Object.freeze({
+  'leviathan:The Pleasure Gardens': 'indoor', 'titan:The Solarium': 'indoor', 'titan:Flooded Labs': 'indoor', 'tangled:Hive-Tainted Warrens': 'indoor',
+  'io:Giant\'s Scar': 'sky', 'titan:Arcology Plaza': 'sky',
+});
 export const indoorKindOf = (faction) => INDOOR[faction] || null;
 export const INDOOR_T = Object.freeze({
   telegraph: 1.5,  // s from the first cue to the first unit stepping out

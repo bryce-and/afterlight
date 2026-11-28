@@ -5025,7 +5025,7 @@ test('U32 setting: on by default, off only for an explicit 0, a broken store mea
 
 // ---- U34 Indoor Arrivals (pure plan: js/dropship-plan.js) ----
 test('U34 indoor kinds: Fallen vent, Hive crack; the Cabal (old spawn), the gate factions and unknowns get none', () => {
-  eq(DS.indoorKindOf('scrappers'), 'vent'); eq(DS.indoorKindOf('hollow'), 'crack');
+  eq(DS.indoorKindOf('scrappers'), 'transmat'); eq(DS.indoorKindOf('hollow'), 'crack');
   for (const f of ['legion', 'vex', 'taken', 'scorn', 'nope']) eq(DS.indoorKindOf(f), null, f);
 });
 test('U34 indoorTimeline: first unit after the telegraph, last never later than the cap, in order', () => {
@@ -5060,7 +5060,7 @@ test('U34 sfx: every dropship and indoor-arrival sound exists and never throws (
   const at = { x: 0, y: 0, z: 0 };
   for (const kind of ['cabal', 'fallen', 'hive', 'nope']) { sfx.shipIn(at, kind); sfx.shipHover(at, kind, 1.5); sfx.shipOut(at, kind); }
   for (const f of ['vex', 'taken', 'scorn', 'nope']) { sfx.gateCharge(at, f); sfx.gateOpen(at, f); }
-  for (const k of ['pod', 'vent', 'crack']) { sfx.arrivalWarn(at, k); sfx.arrivalOut(at, k); }
+  for (const k of ['pod', 'vent', 'transmat', 'crack']) { sfx.arrivalWarn(at, k); sfx.arrivalOut(at, k); }
   sfx.dropLand(at);
   ok(true);
 });
@@ -5239,11 +5239,11 @@ test('U35 artifact effects: kill procs respect weapon element, slot and their co
   withArt('eye', ['e_depths'], (a) => {
     const e = fakeFoe();
     a.onKill(P, e, { source: 'weapon', weapon: fakeW('hand', 0, 'void') });
-    eq(P.healed, 0.1); eq(P.orbs, 1);
+    eq(P.healed, 0.25); eq(P.orbs, 1);
     a.onKill(P, e, { source: 'weapon', weapon: fakeW('hand', 0, 'solar') });
-    eq(P.healed, 0.1, 'a Solar kill does nothing');
+    eq(P.healed, 0.25, 'a Solar kill does nothing');
     a.onKill(P, e, { source: 'weapon', weapon: fakeW('hand', 0, 'void') });
-    eq(P.orbs, 1, 'orb is once per 12s'); eq(P.healed, 0.2);
+    eq(P.orbs, 1, 'orb is once per 5s'); eq(P.healed, 0.5);
   });
   withArt('staff', ['s_sip_arc'], (a) => {
     a.onKill(P, fakeFoe(), { source: 'weapon', weapon: fakeW('auto', 0, 'arc') }); eq(P.threads, 1);
@@ -5252,7 +5252,7 @@ test('U35 artifact effects: kill procs respect weapon element, slot and their co
   });
 });
 test('U35 artifacts: Solo Operative needs no fireteam; Concussed lasts by class and has a 4s cooldown', () => {
-  withArt('censer', ['c_solo'], (a) => { ok(a.solo(), 'solo test run'); eq(a.resist(), 0.9); eq(a.dmgMult(P0, fakeFoe(), { source: 'weapon', weapon: fakeW('hand', 0) }), 1.25); });
+  withArt('censer', ['c_solo'], (a) => { ok(a.solo(), 'solo test run'); eq(a.resist(), 0.75); eq(a.dmgMult(P0, fakeFoe(), { source: 'weapon', weapon: fakeW('hand', 0) }), 1.5); });
   eq([C.concussFor('grunt', false, 0), C.concussFor('rusher', false, 0), C.concussFor('captain', false, 0), C.concussFor('heavy', false, 0)], [1.5, 1.5, 1.2, 0.9]);
   eq(C.concussFor('heavy', true, 0), C.STAGGER.max, 'bosses only get the normal maximum flinch');
   eq(C.concussFor('grunt', false, 2), 0, 'cooldown running'); eq(C.CONCUSS.cd, 4);

@@ -117,7 +117,7 @@ export class ArtFx {
       case 'buff': this.buff = { dmg: f.v || 0, move: f.move || 0, rl: f.rl || 0, until: G.time + f.tm }; P.status.apply('a_boost', { t: f.tm, set: true }); if (f.rl) P.status.apply('a_reload', { t: f.tm, set: true }); break;
       case 'stack': this.stackV = f.v; P.status.apply('a_stack', { t: f.tm, add: 1, set: true }); break;
       case 'ammo': {
-        const w = P.weapons[f.slot];
+        const w = P.weapons[f.give ?? f.slot]; // give: refill this slot whatever weapon made the kill (slot: only that slot's kills count)
         if (w && w.reserve !== Infinity) w.reserve = Math.min(w.maxReserve, w.reserve + Math.max(1, Math.ceil((w.A.brick || 2) * f.frac)));
         break;
       }

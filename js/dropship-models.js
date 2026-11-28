@@ -150,6 +150,14 @@ export function buildIndoorProp(kind) {
     part(g, BOX, metal, [1.7, 0.1, 1.7], [0, 0, 0]);
     for (let i = -2; i <= 2; i++) part(g, BOX, lit(0x22262c, 0.7, 0.5), [0.08, 0.14, 1.6], [i * 0.32, 0.02, 0]);
     glows.push(part(g, BOX, glow(0x4ad0ff, 0.8), [1.8, 0.05, 0.08], [0, -0.04, 0.88]), part(g, BOX, glow(0x4ad0ff, 0.8), [1.8, 0.05, 0.08], [0, -0.04, -0.88]));
+  } else if (kind === 'transmat') { // H46: a Fallen Arc transmat. A crackling blue pad on the floor, an energy column and arc bolts; the unit streaks in from the column.
+    glows.push(part(g, CYL, glow(0x5fd3ff, 0.8), [1.25, 0.02, 1.25], [0, 0.03, 0]));
+    part(g, CYL, lit(0x0a1420, 0.9, 0.2), [1.05, 0.03, 1.05], [0, 0.045, 0]);
+    const col = part(g, CYL_OPEN, glow(0x8fe6ff, 0.35), [0.9, 3.2, 0.9], [0, 1.6, 0]);
+    const bolts = [];
+    for (let i = 0; i < 7; i++) { const b = part(g, BOX, glow(i % 2 ? 0xdff8ff : 0x5fd3ff, 0.95), [0.05, 1.5, 0.05], [0, 1, 0]); bolts.push(b); glows.push(b); }
+    g.userData = { kind, glow: glows, col, bolts };
+    return g;
   } else { // crack
     part(g, CYL, lit(0x14210f, 0.9, 0.1), [1.3, 0.02, 1.3], [0, 0.015, 0]);
     for (let i = 0; i < 6; i++) {
