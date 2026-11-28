@@ -16,6 +16,7 @@ Push this folder to a repo, then in the repo go to **Settings > Pages**, set the
 
 ## What's in it
 
+- **v6.0.1 "Hotfix" (H46)**: Fallen indoor arrivals transmat in at floor level, indoor and outdoor arrivals are judged more accurately across every mission, Artifact column 5 mods are much stronger, and the Loadouts screen shows each loadout's Super and weapons.
 - **v6.0 "Artifacts and Loadouts" (U35)**: three swappable Seasonal Artifacts with 25 mods each (Gate Lord's Eye, Acolyte's Staff, Queensfoil Censer), ten saved Loadouts per Guardian, and a memory-leak sweep. Artifacts give no bonus Light and do nothing in PvP.
 - **v5.9.2 "Hotfix" (H45)**: a full code audit fixes save safety (corrupt or newer saves are backed up, failed saves warn), fireteam joining, Horde and Endless arena memory, lost mission rewards and a set of smaller bugs. No balance or content changes.
 - **v5.9.1 "Hotfix" (H44)**: dropships and indoor arrivals no longer clip through ceilings, and rooms with a solid or glass roof overhead use indoor arrivals instead of a ship. Cabal arrive on the floor indoors; only the Fallen (ceiling vent) and the Hive (floor crack) have special indoor arrivals.

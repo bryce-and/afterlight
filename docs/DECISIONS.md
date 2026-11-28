@@ -127,3 +127,9 @@ Decisions through 2026-11-09 are in `archive/DECISIONS_TO_2026-11-09.md`; grep i
 | 2026-11-28 | U35: Origin Specialization is a weapon-type damage mod. | Claude (U35) |
 | 2026-11-28 | U35: Communal Pickups refills reserves; there is no ally sharing yet. | Claude (U35) |
 | 2026-11-28 | U35: no Champions in the artifacts or their mods. | Claude (U35) |
+| 2026-11-28 | H46: Fallen indoor arrivals transmat in at floor level with an Arc energy column and crackling bolts, instead of dropping from a ceiling vent. The vent art stays in `js/dropship-models.js`, unused. | Claude (H46) |
+| 2026-11-28 | H46: `INDOOR` in `js/dropship-plan.js` maps scrappers to `transmat` and hollow to `crack`. | Claude (H46) |
+| 2026-11-28 | H46: roof hits under 2.6 m (`ROOF_MIN`) are ignored. `roofOpen` needs a clear centre and at most 2 of 8 points on a 10 m ring covered. | Claude (H46) |
+| 2026-11-28 | H46: `ARRIVAL_ZONE` in `js/dropship-plan.js` overrides indoor or sky per `${location id}:${zone name}`. | Claude (H46) |
+| 2026-11-28 | H46: Artifact kill effects can carry a `give` field, which refills that ammo slot whatever weapon made the kill (Elemental Embrace and Elemental Munitions). | Claude (H46) |
+| 2026-11-28 | H46: Artifact column 5 mods are much stronger (for example From the Depths heals 25%, Hail the Storm does 150 damage in 9 m, Solo Operative gives +50% damage and 25% less damage taken). The `a_stack` status (Frenzied Stacks) lasts 8 s with a maximum of 8 stacks. | Claude (H46) |
