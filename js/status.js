@@ -51,6 +51,11 @@ export const STATUS = {
   severing: { name: 'Severing Rounds', group: 'general', glyph: '⫽', color: '#35e366', t: 6 }, // H23: weapon hits sever
   cryoclasm: { name: 'Cryoclasm', group: 'general', glyph: '»', color: '#4d88ff', t: 3 },
   grapplemelee: { name: 'Grapple Melee', group: 'general', glyph: '⥉', color: '#35e366', t: 3 },
+  // U35 Artifacts: timed buffs from artifact mods (js/artifact-fx.js)
+  a_combo: { name: 'Ballistic Combo', group: 'general', glyph: '»', color: '#c9a6ff', t: 5 },
+  a_boost: { name: 'Artifact Surge', group: 'general', glyph: '✦', color: '#ffd27a', t: 6 },
+  a_reload: { name: 'Kindled Reload', group: 'general', glyph: '↻', color: '#ff8b2b', t: 6 },
+  a_stack: { name: 'Frenzied Stacks', group: 'general', glyph: '✹', color: '#35e366', t: 6, maxStacks: 5 },
   // aspects and fragments (Paths of Light)
   sunspot: { name: 'Sunspot', group: 'general', glyph: '☀', color: '#ffb547' },
   roaring: { name: 'Roaring Flames', group: 'general', glyph: '▲', color: '#ff8b2b', t: 10, maxStacks: 3 },

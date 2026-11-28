@@ -13,6 +13,7 @@ import { initGhost, updateGhost, driveSparrow, riderPos, dismount } from './spar
 import { getEquipped, activeKit, playerLevel, wornAppearance } from './save.js';
 import { activeSets, encodeAppearance, SET_TUNE } from './style.js';
 import { net } from './net.js';
+import { ArtFx } from './artifact-fx.js';
 import { MODS_LEVEL, MODS_TUNE, ORB, CHARGE, STAT_KEYS, STAT_CAP, CLASS_STAT, COOLDOWN_FLOOR, armorStats, modCounts, cooldownMult, superRateMult, speedMult, jumpBonus, shieldMax, regenDelay, regenRate, FONT_STAT, usesCharge } from './armor.js';
 import { fxTracer, requestLife, DOWN_TIME, sendHit, sendFx, allPlayers } from './coop.js';
 import { deathOutcome, blightChance, BLIGHT } from './exotic-rules.js';
@@ -54,6 +55,7 @@ function applySpread(dir, spread) {
 
 /** Current element of a weapon (Hard Light cycles its own). */
 const wEl = (w) => w.el || w.item.element;
+ArtFx.env = { explode, enemiesNear, sparks }; // U35: what the artifact runtime calls into the game
 const after = (sec, fn) => { let t = sec; addTicker({ update(dt) { t -= dt; if (t <= 0) { fn(); return false; } return true; } }); };
 const VOLATILE_CYCLE = ['arc', 'solar', 'void'];
 const CHARGE_BURST_GAP = 0.14; // seconds between the bolts of an Aggressive Frame linear fusion burst
@@ -187,7 +189,7 @@ export class Player {
     G.camera.add(this.fist);
     this.weapons = WEAPON_SLOTS.map((slot, i) => Object.assign(makeWeapon(getEquipped(save, slot)), { idx: i }));
     for (const w of this.weapons) { w.model = buildGunModel(w.item); w.model.visible = false; this.viewmodel.add(w.model); }
-    if (this.ap.reserves) for (const w of this.weapons) if (w.reserve !== Infinity) { const k = 1 + 0.2 * this.ap.reserves; w.reserve = Math.round(w.reserve * k); w.maxReserve = Math.round(w.maxReserve * k); }
+    if (this.ap.reserves || this.art.of('reserve').length) for (const w of this.weapons) if (w.reserve !== Infinity) { const k = 1 + 0.2 * (this.ap.reserves || 0) + this.art.reserve(w); w.reserve = Math.round(w.reserve * k); w.maxReserve = Math.round(w.maxReserve * k); }
     this.superModel = buildSuperModel(ab.super.id);
     this.superModel.visible = false;
     this.viewmodel.add(this.superModel);
@@ -204,6 +206,7 @@ export class Player {
     const L = playerLevel(save);
     const worn = ARMOR_SLOTS.map((sl) => getEquipped(save, sl)).filter(Boolean);
     this.statBase = armorStats(this.cls.id, worn, L);
+    this.art = new ArtFx(save.artifacts, !!G.mission?.pvp); // U35: the active artifact's picks (nothing in PvP)
     this.ap = modCounts(worn, L); // active mods by id, summed over the four pieces (the former perks keep their ids)
     this.sets = new Set(activeSets(worn)); // destination set bonuses (3 of 4 pieces)
     this.lookCode = encodeAppearance(wornAppearance(save)); // what fireteam members see
@@ -430,7 +433,7 @@ export class Player {
     if (this.sprintHoldT >= SPRINT_CANCEL) { this.weapon.reloading = false; this.weapon.reloadT = 0; this.sprintHoldT = 0; }
     this.sprinting = wantSprint && !this.weapon.reloading;
     this.sprintT = damp(this.sprintT, this.sprinting ? 1 : 0, 10, dt);
-    let speed = this.speed * (this.status.has('wind') ? 1.15 : 1) * (this.sprinting ? (this.exo.has('transversive') ? 1.72 : 1.5) : 1) * lerp(1, 0.55, this.adsT);
+    let speed = this.speed * (1 + this.art.moveBonus()) * (this.status.has('wind') ? 1.15 : 1) * (this.sprinting ? (this.exo.has('transversive') ? 1.72 : 1.5) : 1) * lerp(1, 0.55, this.adsT);
     if (!this.superActive && this.weapon.A.move) speed *= this.weapon.A.move; // Lightweight Frame
     speed *= moveMult(); // U24: Adrenaline Rush
     if (this.status.has('amplified')) speed *= ASPECT_TUNE.amplitude.speed; // Amplified
@@ -568,7 +571,7 @@ export class Player {
 
     if (inp.pressed.KeyR) this.startReload(w);
     if (w.reloading) {
-      w.reloadT -= dt * (this.status.has('rift') ? 1.6 : 1) * (this.status.has('amplified') ? ASPECT_TUNE.amplitude.reload : 1) * (1 + MODS_TUNE.loader * (this.ap[LOADER_MOD[w.idx]] || 0)) * this.darkReload(); // U22: Chilled, Thread of Ascent
+      w.reloadT -= dt * (this.status.has('rift') ? 1.6 : 1) * (this.status.has('amplified') ? ASPECT_TUNE.amplitude.reload : 1) * (1 + MODS_TUNE.loader * (this.ap[LOADER_MOD[w.idx]] || 0) + this.art.loader(w)) * this.darkReload(); // U22: Chilled, Thread of Ascent
       if (w.reloadT <= 0) this.finishReload(w);
     }
     if (inp.mouse.rightPressed && w.A.sword) { // Sword: a right-click is the heavy attack (after a short beat); a second click inside that beat, held, is the guard
@@ -586,7 +589,7 @@ export class Player {
       else { if (w.revved) w.revHold = 1.2; w.revT = 0; w.revved = false; }
     }
     this.updateGlaiveShield(dt);
-    this.adsT = damp(this.adsT, wantAds ? 1 : 0, (w.has('snapshot') ? 28 : 14) * (w.adsSpeed || 1) * (1 + MODS_TUNE.targetAim * (this.ap[TARGET_MOD[w.idx]] || 0)), dt);
+    this.adsT = damp(this.adsT, wantAds ? 1 : 0, (w.has('snapshot') ? 28 : 14) * (w.adsSpeed || 1) * (1 + MODS_TUNE.targetAim * (this.ap[TARGET_MOD[w.idx]] || 0) + this.art.target(w)), dt);
     if (w.has('reconstruction') && !w.reloading && w.ammo < w.mag && w.reserve > 0 && G.time - this.lastFire > 4) {
       w.reconT += dt;
       if (w.reconT >= 0.25) { w.reconT = 0; w.ammo++; if (w.reserve !== Infinity) w.reserve--; }
@@ -718,7 +721,7 @@ export class Player {
   }
 
   getSpread(w) {
-    return spreadFor({ hip: w.s.spread, ads: w.A.ads, adsT: this.adsT, moving: Math.hypot(this.vel.x, this.vel.z) > 1, air: !this.onGround, steady: w.has('steady'), bloom: w.bloom }) * (1 - MODS_TUNE.target * (this.ap[TARGET_MOD[w.idx]] || 0) * this.adsT) * this.darkSpread(); // U22: Chilled
+    return spreadFor({ hip: w.s.spread, ads: w.A.ads, adsT: this.adsT, moving: Math.hypot(this.vel.x, this.vel.z) > 1, air: !this.onGround, steady: w.has('steady'), bloom: w.bloom }) * (1 - (MODS_TUNE.target * (this.ap[TARGET_MOD[w.idx]] || 0) + this.art.target(w)) * this.adsT) * this.darkSpread(); // U22: Chilled
   }
 
   muzzlePos(out) {
@@ -1118,12 +1121,12 @@ export class Player {
       }
     } else if (w.A.fan && dir) {
       // Trinary Vision: three waves roll out in a fan
-      explode(p, w.A.projectile.radius, dmg * 0.7, wEl(w), { weapon: w, source: 'weapon' });
+      explode(p, w.A.projectile.radius * this.art.blast(w), dmg * 0.7, wEl(w), { weapon: w, source: 'weapon' });
       for (const ang of ARSENAL.fan) {
         const d = dir.clone().applyAxisAngle(_UP, ang);
         for (let i = 1; i <= 4; i++) after(i * 0.07, () => { const q = p.clone().addScaledVector(d, i * WAVE_STEP); q.y = waveY(q.x, q.z, p.y); explode(q, WAVE_RADIUS * 0.8, dmg * 0.45, wEl(w), { weapon: w, source: 'weapon', small: true }); });
       }
-    } else explode(p, w.A.projectile.radius, dmg, wEl(w), { weapon: w, source: 'weapon' });
+    } else explode(p, w.A.projectile.radius * this.art.blast(w), dmg, wEl(w), { weapon: w, source: 'weapon' });
     if (w.has('torment')) { // Witherhoard: Primeval's Torment. A direct hit sticks to the target; the pool lands where it dies. A miss pools where it lands.
       if (enemy && enemy.alive) this.attachBlight(enemy, w); else this.blightZone(p, w, 1);
     }
@@ -1662,6 +1665,7 @@ export class Player {
     onKillBoons(this, e, o); // U24: Horde boons
     this.buildOnKill(e, o);
     this.modsOnKill(e, o, chain);
+    if (!chain) this.art.onKill(this, e, o); // U35
     this.traitOnKill(e, o);
     this.darkOnKill(e, o); // U22 Darkness aspects and fragments
     this.prismOnKill(e, o); // U27: Transcendence extends, Prismatic Facets
@@ -2021,6 +2025,7 @@ export class Player {
   pickupOrb() {
     const ap = (k) => this.ap[k] || 0;
     if (!this.superActive) this.superCharge = Math.min(100, this.superCharge + ORB.super);
+    this.art.onOrbPickup(this); // U35
     this.healPct(ORB.heal); // U9: every orb heals a little, with or without charge mods
     // U9: armor charge only when a mod uses it (Fonts, Surges, Charged Up, Time Dilation, Stacks on Stacks)
     if (usesCharge(this.ap)) this.addCharge(ORB.charge + ap('stacks') + (this.sets.has('mars') ? SET_TUNE.orbCharge : 0)); // Meridian Legion: Rally the Line
@@ -2126,6 +2131,7 @@ export class Player {
     amount *= this.prismIncoming(from); // U27: Transcendence resistance (combatants only)
     const cw = this.weapon;
     if (cw?.has('conductor')) { if (this.status.has('conductor', cw.idx)) amount *= 0.75; this.status.apply('conductor', { scope: cw.idx, set: true }); }
+    amount *= this.art.resist(); // U35: Solo Operative
     if (this.ap.plating) amount *= Math.max(0.6, 1 - 0.08 * this.ap.plating);
     if (this.status.has('emergency')) amount *= 1 - MODS_TUNE.emergency.cut; // Emergency Reinforcement
     this.regenT = this.regenDelay;

@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { tuning } from './mobile.js'; // U26: Mobile mode tuning (identity on desktop)
 import { G } from './state.js';
 import { ENEMY_TYPES, ELEMENTS } from './data.js';
-import { STAGGER } from './combat.js';
+import { STAGGER, CONCUSS, concussFor } from './combat.js';
 import { mat } from './world.js';
 import { rand, clamp, pick, wrapAngle } from './util.js';
 import { hasLOS, pushOutCircle, pointInColliders, groundAt } from './physics.js';
@@ -269,6 +269,17 @@ export class Enemy {
   /** Outgoing damage multiplier; U22: severed enemies deal 40% less. */
   get dmgMult() { return this.baseDmgMult * (this.status.has('sever') ? SEVER_MULT : 1); }
 
+  /** U35: Concussed (artifact mods). A long dazed flinch, once per CONCUSS.cd seconds. Returns true if it landed. */
+  concuss() {
+    const t = concussFor(this.cls, this.isBoss, this.concussCd || 0);
+    if (!(t > 0) || !this.alive) return false;
+    this.concussCd = CONCUSS.cd; // once per 4s from the start
+    this.stagger(t);
+    this.staggerCd = 0; // the normal flinch cooldown does not apply on top
+    this.concussT = t;
+    return true;
+  }
+
   /** Flinch: stop moving and attacking for t seconds; a cooldown follows so it can't chain. */
   stagger(t) {
     this.staggerT = this.staggerMax = t;
@@ -446,6 +457,8 @@ export class Enemy {
     }
     this.staggerT = Math.max(0, this.staggerT - dt);
     this.staggerCd = Math.max(0, this.staggerCd - dt);
+    if (this.concussCd > 0) this.concussCd = Math.max(0, this.concussCd - dt);
+    if (this.concussT > 0) { this.concussT -= dt; if (G.time % 0.12 < dt) sparks(this.headPos(_v), 0x5fd3ff, 2, 1.2, 0.04, 0.25); } // dazed: Arc sparks over its head
     const staggered = this.staggerT > 0;
     if (staggered) { mx = 0; mz = 0; }
     const ml = Math.hypot(mx, mz);

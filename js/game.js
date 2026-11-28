@@ -899,6 +899,7 @@ export function dealDamage(e, amount, o = {}) {
   if (!o.raw && G.player?.surgeMult) dmg *= G.player.surgeMult(o); // Surge mods while armor charged
   if (!o.raw && G.player?.setMult) dmg *= G.player.setMult(o); // armor set bonuses
   if (!o.raw && G.player?.buildMult) dmg *= G.player.buildMult(o); // aspects and fragments
+  if (!o.raw && !o.remoteHit && !o.jolted && !o.companion && G.player?.art?.on) { G.player.art.onHit(G.player, e, o); dmg *= G.player.art.dmgMult(G.player, e, o); } // U35: artifact mods
   if (!o.raw && !o.remoteHit && G.player?.prismMult) { dmg *= G.player.prismMult(o); G.player.prismFill(o, dmg); } // U27: Transcendence damage, and your hit fills the meters
   if (!o.raw && e.isBoss && o.source === 'super') dmg *= 0.75;
   // subclass traits on this player's own grenade and melee hits (never on relayed hits or jolt chains)
@@ -963,6 +964,7 @@ export function dealDamage(e, amount, o = {}) {
     const st = staggerFor(e.cls, dealt, e.maxHp, !!o.crit, !(e.staggerCd > 0));
     if (st > 0) e.stagger(st);
   }
+  if (o.concuss && !killed && !e.remote) e.concuss?.(); // U35: Concussed (a longer flinch; bosses only get the normal maximum)
   if (!o.remoteHit) {
     ui.damageNumber(e, o.pos || e.headPos(new THREE.Vector3()), dealt, { crit: o.crit, weak, shield: shieldHit ? e.shieldEl : null });
     ui.hitmarker(!!o.crit, killed, weak);

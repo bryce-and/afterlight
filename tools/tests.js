@@ -63,6 +63,8 @@ import { TOWER_SPOTS, TOWER_FUTURE_POSTS } from '../js/tower-data.js';
 import { PATROL_DATA, PATROL_TUNE, EVENT_SPECS, BEACON_TEXT, SPARROW, FACTION_KITS, TITAN, TITAN_DECKS, TITAN_RAMP, IO, TANGLED, TANGLED_ISLANDS, TANGLED_RAMPS, DREAMING, DREAMING_ISLANDS, DREAMING_RAMPS, kitUnit } from '../js/patrol-data.js';
 
 import * as AMB from '../js/ambiance.js';
+import * as ART from '../js/artifact.js';
+import { ArtFx } from '../js/artifact-fx.js';
 import * as VC from '../js/voice.js';
 import { VOICE_LINES } from '../js/voice-data.js';
 import { musicPhaseStep } from '../js/music.js';
@@ -448,7 +450,7 @@ test('save v2 upgrades to the current version: subclass choice kept, loadout def
   const v2 = { version: 2, classId: 'stalker', glimmer: 777, inventory: [{ id: 'a', slot: 'primary', power: 50 }], vault: [], equipped: { primary: 'a' }, cleared: { e1: true }, subclass: { stalker: 'nightstalker' }, progression: { xp: 0, claimed: [] }, settings: {} };
   const st = freshOld({ afterlight_save_v2: JSON.stringify(v2) });
   const s = S.loadSave();
-  eq(s.version, S.SAVE_VERSION); eq(S.SAVE_VERSION, 15);
+  eq(s.version, S.SAVE_VERSION); eq(S.SAVE_VERSION, 16);
   eq(s.loadout, {}); eq(s.glimmer, 777); eq(s.subclass, { stalker: 'nightstalker' }); eq(s.cleared, { e1: true }); eq(s.inventory.length, 2, 'the item plus the class item v15 grants');
   eq(JSON.parse(st.getItem('afterlight_save_v2')).version, S.SAVE_VERSION, 'written back');
   const k = S.activeKit(s);
@@ -3075,7 +3077,7 @@ test('U21 save v13: v12 migrates with everything kept, per Guardian exoticMissio
     chars: { vanguard: { inventory: [], equipped: {}, cleared: { e1: true }, tier: 'base', tierCleared: { legendary: {}, ultimate: {} }, pendingMenus: [], overload: false, skipped: false, postmaster: [], quests: Q.newQuests() } } };
   fresh({ afterlight_save_v2: JSON.stringify(v12) });
   const s = S.loadSave();
-  eq(S.SAVE_VERSION, 15); eq(s.version, S.SAVE_VERSION);
+  eq(S.SAVE_VERSION, 16); eq(s.version, S.SAVE_VERSION);
   eq(s.exoticMissions, { whisper: { clears: 0, bestTime: null } }); eq(s.chars.vanguard.exoticMissions, { whisper: { clears: 0, bestTime: null } });
   eq([s.glimmer, s.cleared, s.exoticsFound, s.progression.xp], [9, { e1: true }, ['Thorn'], 5]);
   const n = S.createSave('stalker'); eq(n.exoticMissions, { whisper: { clears: 0, bestTime: null } });
@@ -4646,7 +4648,7 @@ test('U27 save v14 to v15: every Guardian gets an equipped class item at their L
   const old = (g) => Math.floor(g.inventory.reduce((n, i) => n + i.power, 0) / 7);
   fresh({ afterlight_save_v2: JSON.stringify(v14) });
   const s = S.loadSave();
-  eq(s.version, 15);
+  eq(s.version, S.SAVE_VERSION);
   const ci = S.getEquipped(s, 'classitem');
   ok(ci && ci.slot === 'classitem' && ci.classId === 'stalker' && ci.set === 'titan' && ci.rarity === 'legendary', 'Hunter cloak in the chest set');
   eq(S.getEquipped(s, 'classitem').mods.slice(1).filter(Boolean).sort(), ['kickstart', 'reaper'], 'worn Reaper (gauntlets) and Utility Kickstart (legs) moved onto the class item');
@@ -5129,6 +5131,129 @@ test('U33 cutscenes: every scene line has a voice, every set exists, every debri
 test('U33 cutscenes: the Glimmer scene keeps Ikora\'s "who is paying" line and the Ghost\'s Glimmer line', () => {
   const l = CS.sceneLines('debrief_earth').map((x) => x[1]).join('|');
   ok(l.includes('Somebody is paying them') && l.includes('data signature is Cabal') && l.includes('Cabal money in Fallen pockets'));
+});
+
+// ---------- U35 Artifacts ----------
+const artOrder = (a) => ART.ARTIFACTS[a].order;
+const artCol = (a, c) => artOrder(a).filter((id) => ART.ARTIFACTS[a].mods[id].col === c);
+test('U35 artifacts: three artifacts of 25 mods in 5 columns of 5, unique ids, every effect kind known', () => {
+  eq(ART.ARTIFACT_IDS, ['eye', 'staff', 'censer']);
+  const kinds = new Set(['loader', 'reserve', 'target', 'dmg', 'hit', 'kill', 'gren', 'melee', 'orbpick', 'blast', 'foe', 'resist']);
+  const seen = new Set();
+  for (const a of ART.ARTIFACT_IDS) {
+    eq(artOrder(a).length, 25, a);
+    for (let c = 1; c <= 5; c++) eq(artCol(a, c).length, 5, `${a} column ${c}`);
+    for (const id of artOrder(a)) { ok(!seen.has(id), `duplicate ${id}`); seen.add(id); const m = ART.MOD_BY_ID[id]; ok(m.name && m.desc && m.fx.length, id); for (const f of m.fx) ok(kinds.has(f.k), `${id} ${f.k}`); ok(!/champion/i.test(m.name + m.desc), `${id} mentions Champions`); }
+  }
+});
+test('U35 artifacts: column gates open at 0, 1, 4, 7 and 10 picks', () => {
+  eq(ART.GATES, [0, 1, 4, 7, 10]);
+  eq([0, 1, 3, 4, 6, 7, 9, 10, 12].map(ART.openColumns), [1, 2, 2, 3, 3, 4, 4, 5, 5]);
+  const a = 'eye', ids = [];
+  ok(ART.pickError(a, ids, artCol(a, 2)[0]), 'column 2 is closed at 0 picks');
+  ids.push(artCol(a, 1)[0]);
+  eq(ART.pickError(a, ids, artCol(a, 2)[0]), null);
+  ok(ART.pickError(a, ids, artCol(a, 3)[0]), 'column 3 closed at 1 pick');
+  ids.push(artCol(a, 2)[0], artCol(a, 2)[1], artCol(a, 2)[2]);
+  eq(ART.pickError(a, ids, artCol(a, 3)[0]), null, 'open at 4');
+  ok(ART.pickError(a, ids, artCol(a, 4)[0]), 'column 4 closed at 4');
+});
+test('U35 artifacts: at most 12 picks, at most 2 from column 5, and a pick that a later gate needs cannot be removed', () => {
+  const st = ART.newArtifactState();
+  const a = 'staff';
+  const order = [...artCol(a, 1), ...artCol(a, 2), ...artCol(a, 5)];
+  let n = 0;
+  for (const id of order) if (!ART.togglePick(st, a, id)) n++;
+  eq(n, 12); eq(ART.picksOf(st, a).length, 12);
+  eq(ART.picksOf(st, a).filter((id) => ART.MOD_BY_ID[id].col === 5).length, 2, 'two from column 5');
+  ok(ART.togglePick(st, a, artCol(a, 4)[4]), 'the 13th pick is refused');
+  ok(ART.picksValid(a, ART.picksOf(st, a)));
+  ok(ART.togglePick(st, a, artCol(a, 1)[0]), 'removing a column 1 pick would shut column 5');
+  eq(ART.togglePick(st, a, artCol(a, 5)[0]), null, 'removing a column 5 pick is fine');
+});
+test('U35 artifacts: each artifact remembers its picks through a swap, Reset clears one, and nothing is live in PvP', () => {
+  const st = ART.newArtifactState();
+  ART.setActive(st, 'eye'); ART.togglePick(st, 'eye', artCol('eye', 1)[0]);
+  ART.setActive(st, 'censer'); ART.togglePick(st, 'censer', artCol('censer', 1)[1]);
+  eq(ART.activeMods(st), [artCol('censer', 1)[1]]);
+  ART.setActive(st, 'eye');
+  eq(ART.activeMods(st), [artCol('eye', 1)[0]], 'swapping back restores');
+  eq(ART.activeMods(st, true), [], 'PvP');
+  eq(ART.liveEffects(st, true), []);
+  ART.resetPicks(st, 'eye'); eq(ART.activeMods(st), []); eq(ART.picksOf(st, 'censer').length, 1, 'other artifact untouched');
+  ok(ART.setActive(st, 'nope'));
+  ART.setActive(st, null); eq(ART.activeMods(st), []);
+});
+test('U35 artifacts: sanitize drops unknown ids and illegal picks', () => {
+  const bad = { active: 'zzz', picks: { eye: ['nope', artCol('eye', 5)[0], artCol('eye', 1)[0], artCol('eye', 1)[0]], staff: 'x' } };
+  const s = ART.sanitizeArtifacts(bad);
+  eq(s.active, null); eq(s.picks.eye, [artCol('eye', 1)[0]]); eq(s.picks.staff, []);
+  eq(ART.sanitizeArtifacts(null), ART.newArtifactState());
+});
+test('U35 save v15 migrates to v16 additively: artifacts and loadouts, per Guardian, nothing else touched', () => {
+  fresh();
+  const v15 = S.createSave('stalker'); v15.version = 15; v15.glimmer = 999; delete v15.artifacts; delete v15.loadouts;
+  v15.chars = { vanguard: { ...S.createSave('vanguard') } }; delete v15.chars.vanguard.artifacts; delete v15.chars.vanguard.loadouts;
+  fresh({ afterlight_save_v2: JSON.stringify(v15) }); S.SAVE_RULES.resetBelow = 0;
+  const s = S.loadSave();
+  eq(s.version, S.SAVE_VERSION); eq(s.glimmer, 999);
+  eq(s.artifacts, ART.sanitizeArtifacts(null)); eq(s.loadouts, []);
+  eq(s.chars.vanguard.artifacts, ART.newArtifactState()); eq(s.chars.vanguard.loadouts, []);
+});
+test('U35 artifacts and loadouts follow the Guardian through a character switch', () => {
+  fresh();
+  const s = S.createSave('vanguard');
+  ART.setActive(s.artifacts, 'eye'); ART.togglePick(s.artifacts, 'eye', artCol('eye', 1)[0]); s.loadouts.push({ name: 'x' });
+  S.switchCharacter(s, 'stalker');
+  eq(s.artifacts, ART.sanitizeArtifacts(null)); eq(s.loadouts, []);
+  S.switchCharacter(s, 'vanguard');
+  eq(ART.activeMods(s.artifacts), [artCol('eye', 1)[0]]); eq(s.loadouts.length, 1);
+});
+const P0 = { status: { stacks: () => 0, has: () => false }, weapons: [], pos: {}, cls: { abilities: { super: { element: 'strand' } } } };
+const fakeW = (id, idx, el = 'kinetic') => ({ A: { id, brick: 4 }, idx, el, item: { element: el }, reserve: 10, maxReserve: 20 });
+const fakeFoe = (o = {}) => ({ shield: 0, isBoss: false, faction: 'fallen', status: { has: () => false }, pos: { clone() { return { y: 0 }; }, y: 0 }, height: 2, ...o });
+const withArt = (aid, ids, fn) => {
+  const a = new ArtFx(ART.newArtifactState()); // the effects of these mods alone (the gate rules are tested above)
+  a.list = ids.flatMap((id) => ART.MOD_BY_ID[id].fx.map((fx) => ({ id, fx })));
+  const old = ArtFx.env; ArtFx.env = { enemiesNear: () => [], explode() {}, sparks() {} };
+  try { fn(a); } finally { ArtFx.env = old; }
+};
+test('U35 artifact effects: loaders, targeting and reserves apply only to their weapon types', () => {
+  withArt('eye', ['e_ld_hc'], (a) => { eq(a.loader(fakeW('hand', 0)), 0.15); eq(a.loader(fakeW('auto', 0)), 0); });
+  withArt('staff', ['s_res_sni'], (a) => { eq(a.reserve(fakeW('sniper', 1)), 0.25); eq(a.reserve(fakeW('fusion', 1)), 0); });
+  withArt('censer', ['c_tg_rocket'], (a) => { eq(a.target(fakeW('rocket', 2)), 0.15); eq(a.target(fakeW('glauncher', 2)), 0); });
+  withArt('censer', ['c_tg_hc', 'c_blast'], (a) => { eq(a.blast(fakeW('rocket', 2)), 1.15); eq(a.blast(fakeW('hand', 0)), 1); });
+});
+test('U35 artifact effects: damage conditions (shields, bosses, weakened, crit) and weapon source only', () => {
+  const hit = { source: 'weapon', weapon: fakeW('auto', 0) };
+  withArt('eye', ['e_pierce_ar'], (a) => { eq(a.dmgMult(P0, fakeFoe({ shield: 50 }), hit), 1.3); eq(a.dmgMult(P0, fakeFoe(), hit), 1); eq(a.dmgMult(P0, fakeFoe({ shield: 50 }), { source: 'ability' }), 1, 'weapon hits only'); });
+  withArt('censer', ['c_revital'], (a) => { const w = { source: 'weapon', weapon: fakeW('rocket', 2) }; eq(a.dmgMult(P0, fakeFoe({ isBoss: true }), w), 1.15); eq(a.dmgMult(P0, fakeFoe(), w), 1); });
+  withArt('eye', ['e_conc_hc'], (a) => { const o = { source: 'weapon', weapon: fakeW('hand', 0), crit: true }; a.onHit(P0, fakeFoe(), o); ok(o.concuss, 'precision hit concusses'); const o2 = { source: 'weapon', weapon: fakeW('hand', 0) }; a.onHit(P0, fakeFoe(), o2); ok(!o2.concuss); });
+  withArt('eye', ['e_disrupt'], (a) => { let n = 0; for (let i = 0; i < 20; i++) { const o = { source: 'weapon', weapon: fakeW('auto', 0) }; a.onHit(P0, fakeFoe(), o); if (o.weaken) n++; } eq(n, 2, 'every 10th hit weakens'); });
+  withArt('censer', ['c_whence'], (a) => { const o = { source: 'weapon', weapon: fakeW('hand', 0) }; eq(a.dmgMult(P0, fakeFoe({ faction: 'scorn' }), o), 1.15); eq(a.dmgMult(P0, fakeFoe({ faction: 'fallen' }), o), 1); });
+});
+test('U35 artifact effects: kill procs respect weapon element, slot and their cooldown', () => {
+  const P = { cls: { abilities: { super: { element: 'strand' } }, element: 'strand' }, healed: 0, healPct(v) { this.healed += v; }, orbs: 0, spawnOrb() { this.orbs++; }, threads: 0, threadlings(p, n) { this.threads += n; }, status: { apply() {}, stacks: () => 0, has: () => false }, cd: {}, cdMax: {}, weapons: [] };
+  withArt('eye', ['e_depths'], (a) => {
+    const e = fakeFoe();
+    a.onKill(P, e, { source: 'weapon', weapon: fakeW('hand', 0, 'void') });
+    eq(P.healed, 0.1); eq(P.orbs, 1);
+    a.onKill(P, e, { source: 'weapon', weapon: fakeW('hand', 0, 'solar') });
+    eq(P.healed, 0.1, 'a Solar kill does nothing');
+    a.onKill(P, e, { source: 'weapon', weapon: fakeW('hand', 0, 'void') });
+    eq(P.orbs, 1, 'orb is once per 12s'); eq(P.healed, 0.2);
+  });
+  withArt('staff', ['s_sip_arc'], (a) => {
+    a.onKill(P, fakeFoe(), { source: 'weapon', weapon: fakeW('auto', 0, 'arc') }); eq(P.threads, 1);
+    P.cls.abilities.super.element = 'solar'; P.threads = 0;
+    a.onKill(P, fakeFoe(), { source: 'weapon', weapon: fakeW('auto', 0, 'arc') }); eq(P.threads, 0, 'needs a Strand Super');
+  });
+});
+test('U35 artifacts: Solo Operative needs no fireteam; Concussed lasts by class and has a 4s cooldown', () => {
+  withArt('censer', ['c_solo'], (a) => { ok(a.solo(), 'solo test run'); eq(a.resist(), 0.9); eq(a.dmgMult(P0, fakeFoe(), { source: 'weapon', weapon: fakeW('hand', 0) }), 1.25); });
+  eq([C.concussFor('grunt', false, 0), C.concussFor('rusher', false, 0), C.concussFor('captain', false, 0), C.concussFor('heavy', false, 0)], [1.5, 1.5, 1.2, 0.9]);
+  eq(C.concussFor('heavy', true, 0), C.STAGGER.max, 'bosses only get the normal maximum flinch');
+  eq(C.concussFor('grunt', false, 2), 0, 'cooldown running'); eq(C.CONCUSS.cd, 4);
 });
 
 for (const t of tests) {

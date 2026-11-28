@@ -157,6 +157,16 @@ export function staggerFor(typeId, dealt, maxHp, crit, ready) {
   return Math.min(STAGGER.max, STAGGER.min + (STAGGER.max - STAGGER.min) * Math.min(1, (f - need) / need));
 }
 
+// U35: Concussed. A longer flinch from artifact mods, separate from the normal one: the enemy can't move, shoot or use skills.
+// Each enemy can be Concussed once per `cd` seconds. Bosses only flinch for the normal maximum, so none can be stun-locked.
+export const CONCUSS = { grunt: 1.5, rusher: 1.5, captain: 1.2, heavy: 0.9, boss: STAGGER.max, cd: 4 };
+/** Concussed duration in seconds, or 0 while the enemy's Concussed cooldown (cdLeft) is still running. */
+export function concussFor(typeId, isBoss, cdLeft) {
+  if (cdLeft > 0) return 0;
+  if (isBoss) return CONCUSS.boss;
+  return CONCUSS[typeId] || 0;
+}
+
 // ---------- damage numbers ----------
 /** Screen offset (px) of a damage number `age` seconds old: out to one side, easing down. */
 export function dmgDrift(side, age) {

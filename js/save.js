@@ -11,13 +11,14 @@ import { legendaryCleared, tierClears, capRoll, overloadOn, overloadUnlocked, ar
 import { newDungeons } from './dungeon-rules.js';
 import { sanitizeKeybinds } from './keybinds.js';
 import { sanitizeMobile } from './mobile.js';
+import { newArtifactState, sanitizeArtifacts } from './artifact.js';
 
 const KEY = 'afterlight_save_v2';
 // First Light (v1.1) started every Guardian over: a pre-overhaul save is copied
 // to BACKUP_KEY once, then cleared. Only its settings carry over.
 const LEGACY_KEY = 'afterlight_save_v1';
 export const BACKUP_KEY = 'afterlight_backup_v1';
-export const SAVE_VERSION = 15;
+export const SAVE_VERSION = 16;
 // Tests lower this to exercise the older migrations (production always resets below SAVE_VERSION).
 export const SAVE_RULES = { resetBelow: 9 };
 // The Ghost's Story (v2.6) starts everyone over for the new campaign: a save older than v9 is copied here once, only its settings carry over.
@@ -117,6 +118,11 @@ const MIGRATIONS = {
   14: (s) => {
     addClassItem(s, s.classId);
     for (const [classId, c] of Object.entries(s.chars || {})) addClassItem(c, classId);
+  },
+  // Artifacts and Loadouts (v6.0): per-Guardian artifact picks and saved loadouts. Additive; nothing else changes.
+  15: (s) => {
+    s.artifacts = newArtifactState(); s.loadouts = [];
+    for (const c of Object.values(s.chars || {})) { c.artifacts = c.artifacts || newArtifactState(); c.loadouts = c.loadouts || []; }
   },
 };
 
@@ -276,6 +282,7 @@ export function loadSave() {
       s.version++;
       writeSave(s);
     }
+    s.artifacts = sanitizeArtifacts(s.artifacts); s.loadouts = Array.isArray(s.loadouts) ? s.loadouts : []; // U35
     s.settings = { ...DEFAULT_SETTINGS, ...(s.settings || {}) };
     s.settings.keybinds = sanitizeKeybinds(s.settings.keybinds); // H27: additive, a save without binds gets the Keyboard scheme
     s.settings.mobile = sanitizeMobile(s.settings.mobile); // U26: additive, an old save gets the defaults (no reset)
@@ -321,7 +328,7 @@ export function resetSave() {
 export function createSave(classId) {
   const kit = starterKit(classId);
   const s = {
-    version: SAVE_VERSION, classId, glimmer: 250, inventory: kit.inventory, vault: [], equipped: kit.equipped, cleared: {}, tier: 'base', tierCleared: { legendary: {}, ultimate: {} }, ultimateAll: false, pendingMenus: [], overload: false, skipped: false, exoticMissions: newExoticMissions(), dungeons: newDungeons(), blitz: { clears: 0, best: 0 }, postmaster: [], quests: newQuests(), subclass: {}, loadout: {},
+    version: SAVE_VERSION, classId, glimmer: 250, inventory: kit.inventory, vault: [], equipped: kit.equipped, cleared: {}, tier: 'base', tierCleared: { legendary: {}, ultimate: {} }, ultimateAll: false, pendingMenus: [], overload: false, skipped: false, exoticMissions: newExoticMissions(), dungeons: newDungeons(), blitz: { clears: 0, best: 0 }, postmaster: [], quests: newQuests(), subclass: {}, loadout: {}, artifacts: newArtifactState(), loadouts: [],
     shaders: { owned: [], applied: {} }, chars: {}, exoticsFound: [],
     progression: { xp: 0, claimed: [] },
     settings: { ...DEFAULT_SETTINGS, ...backupSettings() },
@@ -431,7 +438,7 @@ export function switchCharacter(s, classId) {
   if (!CLASSES[classId]) throw new Error(`switchCharacter: no class ${classId}`);
   if (classId === s.classId) return;
   s.chars = s.chars || {};
-  s.chars[s.classId] = { inventory: s.inventory, equipped: s.equipped, cleared: s.cleared, tier: s.tier || 'base', tierCleared: s.tierCleared || { legendary: {}, ultimate: {} }, pendingMenus: s.pendingMenus || [], overload: !!s.overload, skipped: !!s.skipped, exoticMissions: s.exoticMissions, dungeons: s.dungeons || newDungeons(), /* H45: was newExoticMissions(), the wrong shape */ blitz: s.blitz || { clears: 0, best: 0 }, postmaster: s.postmaster || [], quests: ensureQuests(s) };
+  s.chars[s.classId] = { inventory: s.inventory, equipped: s.equipped, cleared: s.cleared, tier: s.tier || 'base', tierCleared: s.tierCleared || { legendary: {}, ultimate: {} }, pendingMenus: s.pendingMenus || [], overload: !!s.overload, skipped: !!s.skipped, exoticMissions: s.exoticMissions, dungeons: s.dungeons || newDungeons(), /* H45: was newExoticMissions(), the wrong shape */ blitz: s.blitz || { clears: 0, best: 0 }, postmaster: s.postmaster || [], quests: ensureQuests(s), artifacts: s.artifacts || newArtifactState(), loadouts: s.loadouts || [] };
   const next = s.chars[classId] || starterKit(classId);
   delete s.chars[classId];
   s.classId = classId;
@@ -448,6 +455,8 @@ export function switchCharacter(s, classId) {
   s.blitz = next.blitz || { clears: 0, best: 0 }; // U28: so is the Mission Blitz record (default on read: no save migration)
   s.postmaster = next.postmaster || []; // U16: so are the Postmaster and the quests
   s.quests = next.quests || newQuests();
+  s.artifacts = sanitizeArtifacts(next.artifacts); // U35: artifact picks and saved loadouts are per Guardian
+  s.loadouts = Array.isArray(next.loadouts) ? next.loadouts : [];
   enforceGates(s);
   syncPrismatic(s); // U27: this Guardian's guaranteed exotic class item, if Prismatic is already unlocked
   writeSave(s);
