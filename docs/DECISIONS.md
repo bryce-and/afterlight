@@ -120,3 +120,6 @@ Decisions through 2026-11-09 are in `archive/DECISIONS_TO_2026-11-09.md`; grep i
 | 2026-11-21 | U34: fallMax is 4 m. | Claude (U34) |
 | 2026-11-21 | U34: sky-blocked teleport gates (Vex, Taken, Scorn) still fall back to the old spawn. | Claude (U34) |
 | 2026-11-21 | U34: level `arrivalPoints` is optional. | Claude (U34) |
+| 2026-11-28 | H45: the Tower is exempt from the wipe rule, as patrols are, because its lives are now really 0 (H45 fix A1). | Claude (H45) |
+| 2026-11-28 | H45: mission rewards are granted through `grantLater`, `laterOnce` and `flushOnce` (`js/util.js`), and mission cleanup flushes any still pending, so leaving early keeps them. | Claude (H45) |
+| 2026-11-28 | H45 exclusions left for later: cross-tab save locking, refreshing other Guardians' gear on balance changes, Exotic Kiosk duplicates across Guardians, exotic armor swaps mid-mission, collision sub-stepping, the Stormtrance and Chaos Reach damage-tick quantisation, keybind conflict resolution, and small one-off GPU leaks (to batch with `tools/perfbench.js`). | Claude (H45) |

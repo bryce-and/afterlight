@@ -5,6 +5,20 @@
 
 export const RELEASES = [
   {
+    version: '5.9.2', name: 'Hotfix', date: '2026-11-28', accent: '#f2e6a8', glyph: '✚',
+    summary: 'A full code audit fixes save safety, fireteam joining, arena memory, lost mission rewards and a set of smaller bugs. No balance or content changes.',
+    notes: [
+      'Save safety: a corrupt or newer save is backed up before a new save can overwrite it, and a save that fails now shows a "Progress could not be saved" warning',
+      'Fireteam joining is hardened: a rejected fourth player no longer gets stuck in the fireteam list, and Leave Fireteam no longer shows a false disconnect message',
+      'Armor and mod changes made in the Character screen during a mission apply at once',
+      'Mission rewards are no longer lost if you leave early',
+      'Horde and Endless arena swaps no longer leak memory, and Tower kills and deaths are counted correctly',
+      'Crota\'s death cutscene no longer leaves the Hive glows dark until you reload, long sound effects play in full, and music no longer plays the wrong theme after quick changes',
+      'Dungeon wipes leave no ghost chalices, camps wake for any fireteam member, enemies with no path no longer hog pathfinding, and Escape no longer opens Orbit over the game after you close the Mods screen mid-fight',
+      'The offline and CDN cache heals itself: a bad copy of a font or multiplayer file is replaced on the next load',
+    ],
+  },
+  {
     version: '5.9.1', name: 'Hotfix', date: '2026-11-21', accent: '#f2e6a8', glyph: '✚',
     summary: 'Dropships and indoor arrivals no longer clip through ceilings, and rooms with a roof overhead now use indoor arrivals instead of a ship.',
     notes: [
