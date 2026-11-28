@@ -50,7 +50,7 @@ EXOTIC_MISSIONS.anarchy = {
   reward: 'Anarchy',
   enemyLightOver: 10,
   g: 18,
-  boss: { name: 'Valk-9, Legion Engineer', model: 'bracus', element: 'arc', segments: 3 }, // three damage gates, drawn on the boss bar
+  boss: { name: 'Valk-9, Legion Engineer', model: 'valk9', element: 'arc', segments: 3 }, // three damage gates, drawn on the boss bar
   segments: {
     yard: { pylons: { need: 3 }, waves: [[['lg_psion', 2], ['lg_phalanx', 2]], [['lg_incendior', 2], ['lg_phalanx', 1], ['lg_psion', 1]]], wrongWave: [] },
     span1: { harass: [['lg_psion', 2], ['lg_incendior', 2], ['lg_phalanx', 2]], ambushKit: [['lg_incendior', 2], ['lg_psion', 1], ['lg_phalanx', 1]] },

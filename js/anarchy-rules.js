@@ -8,12 +8,13 @@ export const ANARCHY = {
   linkRange: 10,     // m: two spikes closer than this connect
   maxLinks: 3,       // links per spike
   tick: 0.25,        // s between field damage ticks
-  dps: 0.5,          // field damage per second, as a multiple of the weapon's damage stat (one link, one enemy)
+  dps: 0.8,          // field damage per second, as a multiple of the weapon's damage stat (one link, one enemy) (H47: was 0.5)
   width: 1.5,        // m: how close to the link line an enemy centre counts as in the field (plus half its radius)
   yScale: 0.6,       // vertical distance counts this much (the field is taller than it is wide)
   stackCap: 2,       // an enemy takes at most this many links' damage per tick
-  bossMult: 0.75,    // multiplier against bosses and majors
-  impact: 0.25,      // a direct hit's damage as a fraction of the weapon's damage stat (the spike does not explode)
+  bossMult: 1.25,    // multiplier against bosses, majors and minibosses (H47: was 0.75)
+  joltTime: 3,       // s of Arc Jolt a field tick puts on a boss, major or miniboss (refreshed every tick, so a link they stand in keeps them Jolted)
+  impact: 0.4,       // a direct hit's damage as a fraction of the weapon's damage stat (the spike does not explode) (H47: was 0.25)
   mag: 1.5, rpm: 1.36, reserve: 1.1, // arch modifiers (the grenade launcher base is 4 rounds, 110 RPM, 16 reserve: 6 rounds, 150 RPM, about 18)
 };
 
@@ -50,6 +51,9 @@ export function fieldStacks(pos, r, spikes, links, A = ANARCHY) {
   for (const [i, j] of links) if (distPointSegment(pos, spikes[i], spikes[j], A.yScale) <= A.width + r * 0.5) n++;
   return Math.min(n, A.stackCap);
 }
+
+/** Tough targets: bosses, majors (a captain or heavy frame, or a major-tier unit) and minibosses. The field Jolts and hits these harder; small enemies get neither. */
+export const isTough = (e) => !!(e && (e.isBoss || e.cls === 'heavy' || e.cls === 'captain' || e.tier === 'major' || e.tier === 'mini' || e.miniBoss));
 
 /** Damage of one field tick on one enemy: weapon damage stat x dps x tick x the stack count (x bossMult). */
 export function fieldTickDamage(dmgStat, stacks, boss = false, A = ANARCHY) {

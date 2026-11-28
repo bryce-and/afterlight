@@ -15,9 +15,10 @@ const EDGE = 0.12;
 const Y0 = 10;                                  // The Relay Yard floor
 const Y1 = Y0 + 3 * LIFT_RISE;                  // The Switchyard floor (34)
 const Y2 = Y1 + 3 * LIFT_RISE;                  // The Foundry floor (58)
+const DAIS = 1.0;                               // the top tier of Valk-9's dais (H47)
 
 // Palette: Cabal armour, hazard orange, Golden Age concrete, arc blue
-const CAB = 0x8a7a68, CAB2 = 0x6a5d50, CAB3 = 0x52483f, DECK = 0x4a423b, CONC = 0xb9ab92, HAZ = 0xffa31a, ARC = 0x7fd8ff, RED = 0xff4a1c, GLASS = 0x3d4f5c;
+const CLOTH = 0x8a2a20, GOLD = 0xc9a046, DARK = 0x2a2420, CAB = 0x8a7a68, CAB2 = 0x6a5d50, CAB3 = 0x52483f, DECK = 0x4a423b, CONC = 0xb9ab92, HAZ = 0xffa31a, ARC = 0x7fd8ff, RED = 0xff4a1c, GLASS = 0x3d4f5c;
 
 // ---------------------------------------------------------------------------------------------------------------------------------
 // Footholds (data first, so tests can check the route without building anything)
@@ -61,7 +62,8 @@ const zone = (x, y, z, w, d, period, phase) => ({ p: [x, y, z], w, d, period, ph
 export const ZONES = {
   relay: [zone(212, Y1, -9, 8, 8, 8, 0), zone(222, Y1, 9, 8, 8, 8, 2.7), zone(234, Y1, -6, 8, 8, 8, 5.3)],
   span2: [zone(324, Y1 + 2 * LIFT_RISE, -3, 5, 5, 8, 2)],
-  foundry: [zone(404, Y2, -9, 9, 9, 8, 0), zone(416, Y2, 9, 9, 9, 8, 2.7), zone(428, Y2, -9, 9, 9, 8, 5.3)],
+  // the Foundry's tiles sit under two of the four pylons (loop positions 1 and 3) and light only in the Meltdown gate
+  foundry: [zone(416, Y2, -21, 9, 9, 8, 0), zone(398, Y2, 18, 9, 9, 8, 4)],
 };
 const at = (id, fx = 0.5, fz = 0.5) => { const p = PL.get(id); return [Math.round((p.x0 + (p.x1 - p.x0) * fx) * 100) / 100, p.top, Math.round((p.z0 + (p.z1 - p.z0) * fz) * 100) / 100]; };
 
@@ -123,9 +125,9 @@ export const ANARCHY_LAYOUT = {
     {
       id: 'foundry', name: 'The Foundry', kind: 'boss',
       checkpoint: [388, Y2, 0], region: { minX: 362, maxX: 452, minZ: -28, maxZ: 28, minY: Y2 - 2, maxY: Y2 + 26 },
-      pylons: [[398, Y2, -18], [398, Y2, 18], [416, Y2, -21], [416, Y2, 21]],
+      pylons: [[398, Y2, -18], [416, Y2, -21], [416, Y2, 21], [398, Y2, 18]], // in loop order: the Surge arc runs 1, 2, 3, 4 round the room; even ones are blue, odd orange
       zones: ZONES.foundry,
-      boss: [438, Y2, 0], chest: [444, Y2, 10],
+      boss: [438, Y2 + DAIS, 0], chest: [444, Y2, 19], // Valk-9 stands on the raised tier of his dais
       spawns: [[420, Y2, -8], [420, Y2, 8], [410, Y2, 0], [428, Y2, 0], [430, Y2, -14], [430, Y2, 14]],
     },
   ],
@@ -155,7 +157,7 @@ export function checkAnarchyRoute() {
 let _ub = null;
 const UB = () => _ub || (_ub = new THREE.BoxGeometry(1, 1, 1));
 function vb(K, x, y, z, w, h, d, color, o = {}) {
-  const m = new THREE.Mesh(UB(), K.mat(color, o.glow));
+  const m = new THREE.Mesh(UB(), K.mat(color, o.glow ? (o.glow < 0.75 ? 0.5 : 1.2) : undefined)); // H47: two glow strengths, so the merge keeps few materials
   m.scale.set(w, h, d); m.position.set(x, y, z);
   m.rotation.set(o.rx || 0, o.ry || 0, o.rz || 0);
   m.receiveShadow = true; m.userData.noCollide = true;
@@ -204,13 +206,144 @@ function gantry(K, p) {
   lamp(K, (p.x0 + p.x1) / 2, p.top + 4, (p.z0 + p.z1) / 2, ARC, 18, 34);
 }
 
+
+// ---------------------------------------------------------------------------------------------------------------------------------
+// H47: a Cabal base. Everything below is decor (no collision) merged by the level builder; it never touches the nav or the route.
+// ---------------------------------------------------------------------------------------------------------------------------------
+const GEO = {};
+function vc(K, x, y, z, r, h, color, o = {}) { // an upright cylinder (drums, coil posts, barrels with rx/rz)
+  const g = GEO[`${r}|${h}`] || (GEO[`${r}|${h}`] = new THREE.CylinderGeometry(r, r, h, 10));
+  const m = new THREE.Mesh(g, K.mat(color, o.glow ? (o.glow < 0.75 ? 0.5 : 1.2) : undefined));
+  m.position.set(x, y, z); m.rotation.set(o.rx || 0, o.ry || 0, o.rz || 0);
+  m.userData.noCollide = true; K.scene.add(m);
+  return m;
+}
+/** Legion banner: red cloth on a pole with a gold crest, hung on a wall facing `dir` (+1 faces +z). */
+function banner(K, x, y, z, dir) {
+  vb(K, x, y + 3.6, z, 3.0, 0.15, 0.2, DARK);
+  vb(K, x, y, z, 2.4, 7, 0.1, CLOTH);
+  vb(K, x, y - 3.5, z, 1.7, 1.7, 0.1, CLOTH, { rz: Math.PI / 4 });
+  vb(K, x, y + 0.9, z + dir * 0.08, 1.0, 1.0, 0.06, GOLD, { rz: Math.PI / 4 });
+  vb(K, x, y + 0.9, z + dir * 0.12, 0.3, 0.3, 0.06, RED, { rz: Math.PI / 4, glow: 0.6 });
+}
+/** A hazard lane: alternating amber and dark floor blocks along x between x0 and x1 at depth z. */
+function lane(K, x0, x1, z, y) { for (let u = x0, i = 0; u < x1; u += 1.2, i++) vb(K, u + 0.6, y + 0.03, z, 1.1, 0.05, 0.4, i % 2 ? DARK : HAZ); }
+function crates(K, x, y, z, ry = 0) { // two stacked crates and a drum beside them
+  vb(K, x, y + 1.1, z, 2.2, 2.2, 2.2, CAB2, { ry }); vb(K, x + 0.3, y + 2.9, z + 0.2, 1.6, 1.6, 1.6, CAB3, { ry: ry + 0.4 });
+  vb(K, x, y + 1.1, z, 2.26, 0.14, 2.26, HAZ, { ry, glow: 0.2 });
+  vc(K, x + 2.1, y + 0.55, z - 0.6, 0.5, 1.1, 0x7a2c22); vc(K, x + 2.1, y + 1.12, z - 0.6, 0.52, 0.1, HAZ);
+}
+/** A Cabal gun emplacement: a sloped shield, a gun on a mount and a sandbag base, facing `dir` along z. */
+function emplacement(K, x, y, z, dir) {
+  vb(K, x, y + 0.6, z, 3.4, 1.2, 2.4, CAB2);
+  vb(K, x, y + 1.7, z + dir * 1.3, 3.4, 1.8, 0.3, CAB3, { rx: dir * -0.35 });
+  vb(K, x, y + 1.9, z, 0.9, 0.9, 0.9, DARK);
+  vb(K, x, y + 2.0, z + dir * 1.5, 0.3, 0.3, 2.6, 0x1c1a18); vb(K, x + 0.55, y + 2.0, z + dir * 1.5, 0.22, 0.22, 2.2, 0x1c1a18);
+  vb(K, x, y + 2.0, z + dir * 2.9, 0.34, 0.34, 0.1, ARC, { glow: 1 });
+}
+/** An arc transformer: a tall housing with glowing coils, and a cable along the floor to `to` (a pylon). */
+function transformer(K, x, y, z, toZ) {
+  vb(K, x, y + 2.3, z, 2.4, 4.6, 1.8, CAB3);
+  for (const k of [0, 1, 2]) vb(K, x, y + 1.2 + k * 1.2, z - Math.sign(z) * 0.95, 2.0, 0.22, 0.1, ARC, { glow: 1 });
+  vb(K, x, y + 4.8, z, 0.5, 0.4, 0.5, ARC, { glow: 1.4 });
+  const z0 = Math.min(z, toZ), z1 = Math.max(z, toZ);
+  vb(K, x, y + 0.05, (z0 + z1) / 2, 0.28, 0.1, z1 - z0, 0x15110f); vb(K, x, y + 0.11, (z0 + z1) / 2, 0.1, 0.05, z1 - z0, ARC, { glow: 0.9 });
+}
+/** A blast door in a wall opening along x at x (the wall plane): pillars, a hazard lintel, retracted leaves and warning beacons. */
+function blastDoor(K, x, y, w = 3.3) {
+  for (const s of [-1, 1]) {
+    vb(K, x, y + 4, s * (w + 0.5), 2.6, 8.2, 1.0, CAB3);
+    vb(K, x, y + 4, s * (w - 0.05), 2.7, 7.6, 0.1, HAZ, { glow: 0.45 });
+    vb(K, x, y + 2.8, s * (w + 1.9), 2.2, 6, 1.6, CAB2); // a leaf slid back into the wall
+  }
+  vb(K, x, y + 7.9, 0, 2.6, 1.6, w * 2 + 2, CAB3);
+  for (let i = -5; i <= 5; i++) vb(K, x, y + 7.9, i * 0.72, 2.7, 0.9, 0.36, Math.abs(i) % 2 ? HAZ : DARK);
+  for (const s of [-1, 1]) vb(K, x, y + 8.9, s * (w + 0.5), 0.6, 0.5, 0.6, RED, { glow: 1.4 });
+}
+/** A glass control booth on the wall at (x, z): a frame, a pane facing `dir` and a lit console. */
+function booth(K, x, y, z, dir) {
+  vb(K, x, y + 0.25, z, 7, 0.5, 5, CAB3); vb(K, x, y + 4.7, z, 7.4, 0.4, 5.4, CAB3);
+  for (const [dx, dz] of [[-3.4, -2.4], [3.4, -2.4], [-3.4, 2.4], [3.4, 2.4]]) vb(K, x + dx, y + 2.5, z + dz, 0.4, 4.4, 0.4, DARK);
+  vb(K, x, y + 2.6, z + dir * 2.45, 6.6, 3.0, 0.1, GLASS, { glow: 0.22 });
+  vb(K, x, y + 1.0, z - dir * 1.4, 4.4, 1.1, 1.0, DARK); vb(K, x, y + 1.9, z - dir * 1.7, 4.0, 0.9, 0.1, ARC, { glow: 0.9, rx: dir * 0.35 });
+}
+/** Everything a hall shares: banners, seams, bulwark plates, a catwalk, hazard lanes, drums and crates, gun emplacements, transformers and the cables to the pylons. */
+function hallDecor(K, p, pylons) {
+  const x0 = p.x0 + 1, x1 = p.x1 - 1, zf = p.z1 - 1.1, top = p.top, len = x1 - x0;
+  for (const dir of [-1, 1]) { // dir: the wall at z = dir * zf (+1 is the south wall)
+    const zw = dir * (zf - 0.1);
+    for (let u = x0 + 7; u < x1 - 4; u += 12) { banner(K, u, top + 11, dir * (zf - 0.25), -dir); vb(K, u + 6, top + 5.2, dir * (zf - 0.08), 0.14, 9, 0.06, ARC, { glow: 1 }); }
+    for (let u = x0 + 4; u < x1 - 3; u += 8) vb(K, u, top + 1.2, dir * (zf - 0.95), 6.5, 2.4, 0.5, CAB2, { rx: dir * 0.55 }); // sloped bulwark plates
+    vb(K, (x0 + x1) / 2, top + 9, dir * (zf - 1.7), len - 4, 0.3, 3.0, DECK); // a catwalk along the wall
+    vb(K, (x0 + x1) / 2, top + 10.1, dir * (zf - 3.15), len - 4, 0.1, 0.1, HAZ, { glow: 0.5 });
+    vb(K, (x0 + x1) / 2, top + 9.5, dir * (zf - 3.15), len - 4, 0.1, 0.1, HAZ, { glow: 0.4 });
+    for (let u = x0 + 3; u < x1 - 2; u += 6) { vb(K, u, top + 9.6, dir * (zf - 3.15), 0.14, 1.2, 0.14, DARK); vb(K, u, top + 4.5, dir * (zf - 0.55), 0.4, 9, 0.4, CAB3); }
+    for (let u = x0 + 5; u < x1 - 5; u += 14) vb(K, u, top + 8.7, dir * (zf - 1.7), 1.4, 0.2, 1.4, ARC, { glow: 1 }); // lamp panels under the catwalk
+    void zw;
+  }
+  lane(K, x0 + 4, x1 - 2, -3.4, top); lane(K, x0 + 4, x1 - 2, 3.4, top);
+  crates(K, x0 + 6, top, -(zf - 2.4)); crates(K, x0 + len * 0.5, top, zf - 2.4, 0.3); crates(K, x1 - 8, top, -(zf - 2.4), -0.2); crates(K, x0 + len * 0.3, top, zf - 2.4, 0.1);
+  for (const [x, z, d] of [[x0 + 3, -(zf - 2), 1], [x0 + 3, zf - 2, -1], [x1 - 3, -(zf - 2), 1], [x1 - 3, zf - 2, -1]]) emplacement(K, x, top, z, d);
+  for (const [px, pz] of pylons || []) { const dir = pz < 0 ? -1 : 1; transformer(K, px, top, dir * (zf - 1.3), pz); }
+}
+/** The dark between the spans: Cabal towers with lit windows and beacons, parked dropship hulls, spotlights sweeping the climb. */
+function distant(K) {
+  const spans = [[70, 182, Y0, Y1], [262, 386, Y1, Y2]];
+  spans.forEach(([x0, x1, yLo, yHi], si) => {
+    let i = 0;
+    for (let x = x0 + 6; x < x1 - 4; x += 19, i++) {
+      for (const dir of [-1, 1]) {
+        const z = dir * (36 + ((i + (dir > 0 ? 1 : 0)) % 3) * 6), h = 70 + ((i * 7 + si * 5) % 4) * 14, w = 7 + (i % 2) * 3, base = -42;
+        vb(K, x, base + h / 2, z, w, h, w, DARK);
+        vb(K, x, base + h * 0.62, z, w + 1.6, 1.0, w + 1.6, CAB3);
+        for (let y = base + 10; y < base + h - 4; y += 6) for (const dx of [-w * 0.22, w * 0.22]) vb(K, x + dx, y, z - dir * (w / 2 + 0.04), 0.9, 1.4, 0.08, i % 3 ? HAZ : ARC, { glow: 0.85 });
+        vb(K, x, base + h + 0.8, z, 1.0, 1.4, 1.0, RED, { glow: 1.6 });
+        vb(K, x - dir * 3.5, base + h - 3, z - dir * 5.5, 0.5, 40, 0.5, 0xfff0c0, { glow: 0.6, rx: dir * 0.45 }); // a spotlight beam leaning over the span
+      }
+    }
+    // parked dropships: a hull, a cockpit, wings and engine bars, hung in the void
+    for (let k = 0; k < 3; k++) {
+      const x = x0 + 18 + k * ((x1 - x0 - 36) / 2), dir = k % 2 ? 1 : -1, z = dir * (30 + k * 2), y = yLo + 18 + k * 5;
+      vb(K, x, y, z, 26, 4.2, 8, 0x3a322c, { rz: 0.04 * dir });
+      vb(K, x + 13.5, y + 0.4, z, 6, 2.6, 5, 0x3a322c, { rz: -0.3 });
+      vb(K, x + 15, y + 1.4, z, 2.4, 1.1, 3.4, GLASS, { glow: 0.5 });
+      vb(K, x - 4, y - 1.2, z + dir * 7, 12, 0.8, 7, CAB3, { ry: dir * 0.3 }); vb(K, x - 4, y - 1.2, z - dir * 7, 12, 0.8, 7, CAB3, { ry: -dir * 0.3 });
+      for (const dz of [-2.4, 2.4]) vb(K, x - 13.2, y, z + dz, 0.4, 1.2, 1.6, ARC, { glow: 1.5 });
+      vb(K, x, y + 2.3, z, 8, 0.3, 0.3, HAZ, { glow: 0.7 });
+    }
+  });
+}
+/** The Foundry's boss room: a two-tier dais, a reactor scaffold behind it, cables from every pylon, coil towers either side. (The reactor core itself is dynamic: js/anarchy-driver.js.) */
+function foundryDecor(K) {
+  vx(K, 426, 450, Y2, Y2 + 0.5, -15, 15, CAB2); vx(K, 426, 450, Y2 + 0.5, Y2 + 0.56, -15, 15, DECK); // tier one
+  vx(K, 432, 450, Y2 + 0.5, Y2 + DAIS, -10, 10, CAB2); vx(K, 432, 450, Y2 + DAIS, Y2 + DAIS + 0.06, -10, 10, DECK); // tier two (he stands here)
+  for (const z of [-15, 15]) vx(K, 426, 450, Y2 + 0.5, Y2 + 0.6, z - (z > 0 ? 0.3 : -0.01), z + (z > 0 ? 0.01 : 0.3), HAZ, { glow: 0.6 });
+  vx(K, 425.8, 426.1, Y2, Y2 + 0.6, -15, 15, HAZ, { glow: 0.6 });
+  for (const z of [-10, 10]) vx(K, 432, 450, Y2 + DAIS - 0.04, Y2 + DAIS + 0.1, z - (z > 0 ? 0.25 : -0.01), z + (z > 0 ? 0.01 : 0.25), ARC, { glow: 1 });
+  vx(K, 431.8, 432.1, Y2 + 0.5, Y2 + DAIS + 0.1, -10, 10, ARC, { glow: 1 });
+  for (let k = 0; k < 4; k++) vx(K, 423.5 + k * 0.7, 424.1 + k * 0.7, Y2 + 0.02, Y2 + 0.12 + k * 0.12, -4, 4, DECK); // steps up the front
+  // the reactor scaffold: columns, cross-beams and an octagonal frame round the core
+  for (const z of [-13, -8, 8, 13]) { vx(K, 446.6, 449.4, Y2, Y2 + 26, z - 0.7, z + 0.7, CAB3); vb(K, 446.5, Y2 + 13, z, 0.1, 24, 0.1, ARC, { glow: 0.9 }); }
+  for (const y of [8, 16, 24]) vx(K, 446.6, 449.4, Y2 + y - 0.4, Y2 + y + 0.4, -13.7, 13.7, CAB2);
+  for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2; vb(K, 447.4, Y2 + 15 + Math.sin(a) * 6.5, Math.cos(a) * 6.5, 1.4, 1.2, 4.9, i % 2 ? CAB3 : CAB2, { rx: -a }); }
+  // cables from the reactor to every pylon (the floor shows what is charging what)
+  for (const [px, pz] of ANARCHY_LAYOUT.segments[4].pylons) {
+    const z0 = Math.min(pz, 0), z1 = Math.max(pz, 0);
+    vb(K, px, Y2 + 0.05, (z0 + z1) / 2, 0.3, 0.1, z1 - z0, 0x15110f); vb(K, px, Y2 + 0.11, (z0 + z1) / 2, 0.1, 0.05, z1 - z0, ARC, { glow: 0.9 });
+    vb(K, (px + 426) / 2, Y2 + 0.05, 0, 426 - px, 0.1, 0.3, 0x15110f); vb(K, (px + 426) / 2, Y2 + 0.11, 0, 426 - px, 0.05, 0.1, ARC, { glow: 0.9 });
+  }
+  vx(K, 426, 432, Y2 + 0.05, Y2 + 0.11, -0.4, 0.4, ARC, { glow: 0.9 });
+  // coil towers flanking the dais
+  for (const z of [-19, 19]) { vc(K, 440, Y2 + 5, z, 0.7, 10, 0x4a4440); for (let y = 2; y < 10; y += 1.6) vc(K, 440, Y2 + y, z, 1.0, 0.18, ARC, { glow: 1.2 }); vb(K, 440, Y2 + 10.5, z, 0.9, 0.9, 0.9, ARC, { glow: 1.6 }); }
+}
+
 const ANARCHY = {
   spawn: [8, 0],
   bounds: [-20, 470, -50, 50],
   leapLinks: [],
   zones: [],
   terrain: terrainFeatures(),
-  noEdge: true, merge: true, hideBulbs: true, lightPool: 8, lockIn: false,
+  noEdge: true, merge: true, mergeCell: 160, hideBulbs: true, lightPool: 8, lockIn: false,
   voidBelow: 1,
   fallText: 'The dark takes you',
   build(K) {
@@ -230,10 +363,16 @@ const ANARCHY = {
     for (const [x, z] of [[392, 0], [408, 0], [424, 0], [440, -18], [440, 18]]) K.box(x, z, 2.6, 2.4, 2.6, CAB2, { y: Y2, abs: true });
     // lights: amber in the yards, arc blue on the spans, a hard white-red over the Foundry
     for (const [id, c, i] of [['yard', HAZ, 26], ['relay', HAZ, 26], ['foundry', 0xff8a5a, 30]]) { const p = PL.get(id); for (let x = p.x0 + 10; x < p.x1 - 5; x += 16) for (const z of [p.z0 + 7, p.z1 - 7]) lamp(K, x, p.top + 12, z, c, i, 42); }
-    // Valk-9's console: a raised dais with a cable run to the pylons
-    vx(K, 432, 446, Y2, Y2 + 1.2, -8, 8, CAB2); vx(K, 432, 446, Y2 + 1.2, Y2 + 1.3, -8, 8, DECK);
-    for (const z of [-18, 18]) vx(K, 398, 438, Y2 + 0.02, Y2 + 0.08, z - 0.15, z + 0.15, ARC, { glow: 0.7 }); // cables
-    solid(K, 444.5, 448, Y2 + 1.2, Y2 + 6, -5, 5, CAB3); // the console block behind him (the boss stands at x 438)
+    // H47: the Cabal base
+    const segP = (id) => ANARCHY_LAYOUT.segments.find((q) => q.id === id).pylons;
+    hallDecor(K, PL.get('yard'), segP('yard')); hallDecor(K, PL.get('relay'), segP('relay')); hallDecor(K, PL.get('foundry'), segP('foundry'));
+    blastDoor(K, PL.get('yard').x1 - 0.5, Y0); blastDoor(K, PL.get('relay').x0 + 0.5, Y1); blastDoor(K, PL.get('relay').x1 - 0.5, Y1); blastDoor(K, PL.get('foundry').x0 + 0.5, Y2);
+    booth(K, 8, Y0, -17.5, 1); booth(K, 216, Y1, 18, -1); booth(K, 408, Y2, -22.5, 1);
+    for (const [x, z] of [[4, 18], [52, -19]]) { vb(K, x, Y0 + 4, z, 3.2, 8, 3.2, CAB3, { rz: 0.1 }); vb(K, x, Y0 + 8.3, z, 2.0, 0.8, 2.0, RED, { glow: 0.5 }); vb(K, x, Y0 + 1.5, z + 1.7, 3.6, 0.5, 0.5, HAZ, { glow: 0.3 }); } // drop pods standing in the yard corners
+    distant(K);
+    foundryDecor(K);
+    // Valk-9's console: the block behind him, with a red strip along it (the boss stands at x 438)
+    solid(K, 444.5, 448, Y2 + DAIS, Y2 + 6, -5, 5, CAB3);
     vx(K, 444.2, 444.5, Y2 + 3.4, Y2 + 3.8, -4.5, 4.5, RED, { glow: 0.9 });
   },
 };

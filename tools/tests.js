@@ -5377,7 +5377,7 @@ test('Anarchy: the field covers the line between two spikes, follows a spike tha
   eq(AN.fieldStacks({ x: 4, y: 1, z: 3 }, 0.5, [a, b], AN.buildLinks([a, b])), 1, 'the field follows a moving spike');
   const tri = [{ x: 0, y: 0, z: 0, armed: true }, { x: 6, y: 0, z: 0, armed: true }, { x: 3, y: 0, z: 0.4, armed: true }];
   ok(AN.fieldStacks({ x: 3, y: 0.5, z: 0.2 }, 0.5, tri, AN.buildLinks(tri)) <= AN.ANARCHY.stackCap, 'stacks are capped');
-  ok(AN.fieldTickDamage(500, 1) > 0 && AN.fieldTickDamage(500, 0) === 0 && AN.fieldTickDamage(500, 1, true) < AN.fieldTickDamage(500, 1), 'tick damage, none outside, less on a boss');
+  ok(AN.fieldTickDamage(500, 1) > 0 && AN.fieldTickDamage(500, 0) === 0 && AN.fieldTickDamage(500, 1, true) > AN.fieldTickDamage(500, 1), 'tick damage, none outside, more on a boss (H47)');
 });
 test('Anarchy: the oldest spike goes when the cap is passed; the weapon is a mission-only Heavy arc grenade launcher with Arc Traps', () => {
   const list = []; let gone = [];
@@ -5429,15 +5429,52 @@ test('U36 pylons: a shot charges one for ten seconds, it flickers before it fail
   for (let i = 0; i < 20; i++) solved = AM.pylonHold(st, 3, 3, 0.1); ok(solved, 'three held together solves');
   AM.pylonHold(st, 2, 3, 0.1); eq(st.t, 0, 'a lapse resets the hold');
 });
-test('U36 boss: two pylons short the shield, the window ends at the gate floor or on time, three gates, and it recovers between them', () => {
+test('U36 boss: an opposite pair shorts the shield, the window ends at the gate floor or on time, three gates, and it recovers between them', () => {
   const st = AM.newBossState();
-  eq(AM.bossStep(st, 1, 1, 1), null, 'one pylon does nothing'); eq(st.mode, 'shielded');
-  eq(AM.bossStep(st, 0.7, 2, 1), 'open'); eq(st.mode, 'window');
-  eq(AM.bossStep(st, 1, 0, 0.9), null, 'still inside the first gate');
-  eq(AM.bossStep(st, 1, 0, 0.66), 'close'); eq([st.gate, st.mode], [1, 'recover']);
-  eq(AM.bossStep(st, 3.1, 0, 0.66), 'shield'); eq(st.mode, 'shielded');
-  AM.bossStep(st, 0.7, 2, 0.66); eq(AM.bossStep(st, AM.BOSS.window + 0.1, 0, 0.6), 'close', 'a window also ends on time'); eq(st.gate, 2);
+  eq(AM.bossStep(st, 1, null, 1), null, 'no pair does nothing'); eq(st.mode, 'shielded');
+  eq(AM.bossStep(st, 1, 'overload', 1), null, 'a same-colour pair never shorts it');
+  eq(AM.bossStep(st, 0.7, 'short', 1), 'open'); eq(st.mode, 'window');
+  eq(AM.bossStep(st, 1, null, 0.9), null, 'still inside the first gate');
+  eq(AM.bossStep(st, 1, null, 0.66), 'close'); eq([st.gate, st.mode], [1, 'recover']);
+  eq(AM.bossStep(st, 3.1, null, 0.66), 'shield'); eq(st.mode, 'shielded');
+  AM.bossStep(st, 0.7, 'short', 0.66); eq(AM.bossStep(st, AM.BOSS.window + 0.1, null, 0.6), 'close', 'a window also ends on time'); eq(st.gate, 2);
   eq([AM.gateFloor(1), AM.gateFloor(3)].map((x) => Math.round(x * 100)), [67, 0]);
+});
+test('H47 Polarity: pylons alternate blue and orange; one of each is a short, two of one colour is an overload, one alone is nothing', () => {
+  eq([0, 1, 2, 3].map(AM.polarity), ['blue', 'orange', 'blue', 'orange']);
+  eq(AM.pairResult([1, 1, 0, 0]), 'short', 'blue + orange');
+  eq(AM.pairResult([1, 0, 1, 0]), 'overload', 'blue + blue');
+  eq(AM.pairResult([0, 1, 0, 1]), 'overload', 'orange + orange');
+  eq(AM.pairResult([1, 0, 0, 0]), null, 'one alone');
+  eq(AM.pairResult([1, 1, 1, 0]), 'short', 'an opposite pair among three still shorts it');
+  eq(AM.overloadSet([1, 0, 1, 0]), [0, 2], 'both blast'); eq(AM.overloadSet([1, 1, 0, 0]), [], 'no blast when an opposite one is up');
+  eq([AM.gateRule(0), AM.gateRule(1), AM.gateRule(2), AM.gateRule(5)], ['polarity', 'surge', 'meltdown', 'meltdown'], 'a different rule at each gate');
+});
+test('H47 Surge: the arc passes each pylon in turn; a shot on the beat holds the charge long, off the beat short, and Polarity gates keep the base hold', () => {
+  const lap = AM.BOSS.surge.lap, seg = lap / 4;
+  eq([0, 1, 2, 3, 4].map((k) => AM.surgeAt(k * seg + 0.1)), [0, 1, 2, 3, 0], 'one pylon per quarter lap');
+  ok(AM.surgeOffset(seg * 1.5, 1) < 1e-9 && AM.surgeOffset(0, 1) > AM.BOSS.surge.catch, 'on its pylon vs off it');
+  eq(AM.chargeHold('surge', seg * 2.5, 2), AM.BOSS.surge.hold, 'caught');
+  eq(AM.chargeHold('surge', seg * 2.5 + seg, 2), AM.BOSS.surge.off, 'off the beat');
+  eq(AM.chargeHold('meltdown', seg * 0.5, 0), AM.BOSS.surge.hold, 'Meltdown keeps Surge');
+  eq(AM.chargeHold('polarity', seg * 0.5, 0), AM.PYLON.charge, 'Polarity: the base hold');
+  eq([AM.heldState(0, 14, 5), AM.heldState(0, 14, 12), AM.heldState(0, 14, 14.1), AM.heldState(null, 14, 1), AM.heldState(0, 4, 3.5)], [1, 2, 0, 0, 2], 'held, flickering, gone');
+  ok(AM.BOSS.surge.hold > AM.BOSS.surge.off * 2, 'a caught charge outlasts an off-beat one by a lot');
+});
+test('H47 Meltdown: both rules with the core exposed for double precision damage; Valk-9 has no faction shield and his own model', async () => {
+  eq(AM.BOSS.core.prec, 2);
+  const d = EX.exoticDef('anarchy'); eq(d.boss.model, 'valk9');
+  const BM = await import('../js/bosses.js'); ok(typeof BM.BOSS_MODELS.valk9 === 'function', 'a unique model');
+  const { measureBoss } = await import('./bossmeasure.js'); const m = measureBoss('valk9');
+  ok(m.height > 3.0 && m.critMeshes >= 2, `tall, with a head and a reactor weak spot (${m.height} m, ${m.critMeshes} crit meshes)`);
+  const z = ANL.ZONES.foundry; ok(z.length === 2 && z.every((q) => ANL.ANARCHY_LAYOUT.segments[4].pylons.some((p) => Math.hypot(p[0] - q.p[0], p[2] - q.p[2]) < 1)), 'two Overload tiles sit under two pylons');
+});
+test('H47 Anarchy: more damage, and the field Jolts bosses, majors and minibosses but not small enemies', () => {
+  ok(AN.ANARCHY.dps > 0.5 && AN.ANARCHY.bossMult > 1 && AN.ANARCHY.impact > 0.25, 'the field hits harder, and a boss takes more than anything else');
+  ok(AN.fieldTickDamage(500, 1, true) > AN.fieldTickDamage(500, 1, false), 'tough targets take more');
+  for (const e of [{ isBoss: true }, { cls: 'heavy' }, { cls: 'captain' }, { tier: 'major' }, { tier: 'mini' }, { miniBoss: true }]) ok(AN.isTough(e), JSON.stringify(e) + ' is Jolted');
+  for (const e of [{ cls: 'grunt' }, { cls: 'rusher' }, { cls: 'suicide' }, {}, null]) ok(!AN.isTough(e), JSON.stringify(e) + ' is not');
+  ok(AN.ANARCHY.joltTime >= AN.ANARCHY.tick * 4, 'the Jolt outlasts the tick, so a link keeps them Jolted');
 });
 
 for (const t of tests) {

@@ -892,6 +892,7 @@ export function dealDamage(e, amount, o = {}) {
   }
   if (!o.raw && !o.crit && o.source === 'weapon' && e.status.has('judged')) o.crit = true; // Divinity's Judgment bubble: every weapon hit on it is a precision hit
   let dmg = o.raw ? amount : amount * M.playerDmgMult * (o.crit ? o.precMult || 1.5 : 1);
+  if (o.crit && e.precBonus > 1 && !o.raw) dmg *= e.precBonus; // H47: Valk-9's exposed reactor (Meltdown gate) takes more on precision hits
   // grenades and melees hit 40% harder than their listed numbers and keep pace with enemy health
   if (!o.raw && (o.source === 'ability' || o.source === 'melee')) dmg *= ABILITY_POWER * M.hpMult;
   // weapons (and their perks) keep most of the pace of enemy health across mission tiers

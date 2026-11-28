@@ -559,5 +559,26 @@
    "gobletArm",
    "goblet"
   ]
+ },
+ "valk9": {
+  "height": 3.3,
+  "torso": true,
+  "minX": -1.376,
+  "maxX": 1.376,
+  "minZ": -1.244,
+  "maxZ": 2.274,
+  "maxY": 4.728,
+  "critVol": 1.798,
+  "critMeshes": 4,
+  "critMinY": 2.903,
+  "critMaxY": 4.484,
+  "meshes": 69,
+  "drawn": 27,
+  "muzzle": [
+   1.026,
+   1.964,
+   2.306
+  ],
+  "hooks": []
  }
 }

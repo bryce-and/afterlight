@@ -6,7 +6,7 @@ import { ELEMENTS } from './data.js';
 import { dealDamage, addTicker } from './game.js';
 import { sparks } from './effects.js';
 import { groundAt } from './physics.js';
-import { ANARCHY, buildLinks, fieldStacks, fieldTickDamage, addSpike } from './anarchy-rules.js';
+import { ANARCHY, buildLinks, fieldStacks, fieldTickDamage, addSpike, isTough } from './anarchy-rules.js';
 
 const SEG = 7; // points per drawn bolt
 const spikeGeo = new THREE.ConeGeometry(0.07, 0.5, 6).translate(0, 0.25, 0).rotateX(Math.PI / 2);
@@ -87,7 +87,8 @@ function stepAnarchy(player, M, dt) {
       e.center(_c);
       const stacks = fieldStacks(_c, e.radius, sp, links);
       if (!stacks) continue;
-      dealDamage(e, fieldTickDamage(dmgStat, stacks, e.isBoss || e.cls === 'heavy'), { element: 'arc', source: 'perk', pos: _c.clone() });
+      const tough = isTough(e); // H47: bosses, majors and minibosses take more and are Jolted every tick; small enemies are neither
+      dealDamage(e, fieldTickDamage(dmgStat, stacks, tough), { element: 'arc', source: 'perk', pos: _c.clone(), ...(tough ? { jolt: ANARCHY.joltTime } : null) });
       if (Math.random() < 0.5) sparks(_c, 0x7fd8ff, 2, 2, 0.05, 0.25);
     }
   }

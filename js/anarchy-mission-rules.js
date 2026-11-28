@@ -55,17 +55,58 @@ export function zoneDetonated(a, b, period = ZONE.period, phase = 0) {
 }
 export const inZone = (p, z) => Math.abs(p.x - z.p[0]) <= z.w / 2 && Math.abs(p.z - z.p[2]) <= z.d / 2 && p.y >= z.p[1] - 0.6 && p.y <= z.p[1] + 3;
 
-// ---------------------------------------------------------------- the boss: Valk-9
+// ---------------------------------------------------------------- the boss: Valk-9 (H47: a different rule at each gate)
 /** Gate k (1..3) lets damage through down to this fraction of health. The third gate is the kill. */
 export const gateFloor = (gate) => Math.max(0, 1 - gate / 3);
-export const BOSS = { need: 2, window: 12, shield: 'Shield', recover: 3 };
+export const BOSS = {
+  need: 2, window: 14, recover: 3, shorted: 0.6,             // pylons that short the shield; damage window (s); pause between gates; s a pair must hold
+  surge: { lap: 4, catch: 0.55, hold: 14, off: 4 },            // Surge: seconds per lap of the arc round the pylons; how close (s) a shot must be to the arc's pass; charge held when caught, and off-beat
+  overload: { radius: 7, dmgPlayer: 34, dmgEnemy: 400, adds: 2 }, // a same-colour pair: the blast radius (m), damage, and the adds Valk-9 sends
+  core: { prec: 2 },                                           // Meltdown: the exposed reactor takes this multiple on precision hits
+  rules: ['polarity', 'surge', 'meltdown'],
+};
+/** The rule in force at a gate (0..2): Polarity, then Surge, then Meltdown (both rules plus the core). */
+export const gateRule = (gate) => BOSS.rules[Math.min(2, Math.max(0, gate))];
+/** Pylon polarity alternates: even indexes blue, odd orange. */
+export const polarity = (i) => (i % 2 === 0 ? 'blue' : 'orange');
+/** Two charged pylons short the shield only as an opposite pair. `states` is 0/1/2 per pylon (index = loop position). Returns 'short' (an opposite pair is charged),
+ *  'overload' (two or more of one colour and no opposite) or null. */
+export function pairResult(states, ruleFn = polarity) {
+  let blue = 0, orange = 0;
+  states.forEach((s, i) => { if (s > 0) { if (ruleFn(i) === 'blue') blue++; else orange++; } });
+  if (blue && orange) return 'short';
+  return blue >= BOSS.need || orange >= BOSS.need ? 'overload' : null;
+}
+/** The indexes of the pylons in a same-colour pair (the ones that blast), or [] (an opposite one charged means nothing blasts). */
+export function overloadSet(states, ruleFn = polarity) {
+  if (pairResult(states, ruleFn) !== 'overload') return [];
+  return states.map((s, i) => (s > 0 ? i : -1)).filter((i) => i >= 0);
+}
+/** Surge: which pylon (0..n-1) the arc is passing at time t, and how far (s) from the arc's pass t is to pylon i. */
+export function surgeAt(t, n = 4, lap = BOSS.surge.lap) { return Math.floor((((t % lap) + lap) % lap) / (lap / n)) % n; }
+export function surgeOffset(t, i, n = 4, lap = BOSS.surge.lap) {
+  const seg = lap / n, c = (((t % lap) + lap) % lap), at = i * seg + seg / 2; // the arc reaches the pylon's centre mid-segment
+  const d = Math.abs(c - at); return Math.min(d, lap - d);
+}
+/** How long a shot at time t holds pylon i's charge: caught on the arc holds long, off the beat holds short. Without a surge it is the base charge. */
+export function chargeHold(rule, t, i, n = 4) {
+  if (rule !== 'surge' && rule !== 'meltdown') return PYLON.charge;
+  return surgeOffset(t, i, n) <= BOSS.surge.catch ? BOSS.surge.hold : BOSS.surge.off;
+}
+/** Pylon state with a per-pylon hold: `at` is the shot time and `hold` how long it lasts (the last PYLON.warn seconds flicker). */
+export function heldState(at, hold, now) {
+  if (at == null) return 0;
+  const age = now - at;
+  if (age < 0 || age >= hold) return 0;
+  return age >= hold - PYLON.warn ? 2 : 1;
+}
 /** Boss state machine. st = { gate (0..2 gates opened so far), mode: 'shielded' | 'window' | 'recover', t, hold }.
- *  Shielded: two pylons charged together short the shield, opening a damage window (to the next floor). The window ends on time or at the floor. */
-export function bossStep(st, dt, charged, hpFrac) {
+ *  `pair` is pairResult(): only an opposite pair (or, without polarity, any two) counts. Shielded: the pair held 0.6 s shorts the shield and opens a damage window. */
+export function bossStep(st, dt, pair, hpFrac) {
   st.t = (st.t || 0) + dt;
   if (st.mode === 'shielded') {
-    st.hold = charged >= BOSS.need ? (st.hold || 0) + dt : 0;
-    if (st.hold >= 0.6) { st.mode = 'window'; st.t = 0; st.hold = 0; return 'open'; }
+    st.hold = pair === 'short' ? (st.hold || 0) + dt : 0;
+    if (st.hold >= BOSS.shorted) { st.mode = 'window'; st.t = 0; st.hold = 0; return 'open'; }
   } else if (st.mode === 'window') {
     if (hpFrac <= gateFloor(st.gate + 1) + 1e-6 || st.t >= BOSS.window) { st.gate++; st.mode = 'recover'; st.t = 0; return st.gate >= 3 ? 'dead-gate' : 'close'; }
   } else if (st.mode === 'recover') {

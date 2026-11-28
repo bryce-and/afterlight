@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { mat } from './world.js';
-import { PI, cone, ico, grow, horns, shoulderSpikes, cape } from './boss-kit.js';
+import { PI, cone, cyl, tor, ico, legs, arm, grow, horns, shoulderSpikes, cape } from './boss-kit.js';
 import { cabal } from './models-cabal.js';
 
 // U29: Cabal bosses are the Legion's own units grown and made more imposing: Valus a Centurion in a red war-cape and crest, Bracus a Phalanx
@@ -9,6 +9,66 @@ import { cabal } from './models-cabal.js';
 const gold = () => mat(0xb89a5a), steel = () => mat(0x4a4440);
 const psi = () => mat(0xff9a6a, { emissive: 0xff5a2a, emissiveIntensity: 2.2 });
 const light = () => mat(0xfff4d0, { emissive: 0xffd36a, emissiveIntensity: 2.8 });
+
+/** H47 Valk-9, Legion Engineer (the Anarchy Protocol's boss): built from scratch, 3.3 m (8.6 m on the field) in a powered exo-frame. Hazard-striped plate, twin arc-coil shoulders, a welding-visor
+ *  helm with one red lens under a gold crest, a bolt-launcher gauntlet on the right arm, and the arc reactor on a frame behind and above his head, so it shows over his
+ *  shoulder from the front: that core (c.core, crit) is the weak spot, and the runtime colours it with the shield state (dim blue shielded, orange in a window, white-hot in Meltdown). */
+function valk9(c) {
+  const { B } = c;
+  const plate = mat(0x6d665c), dark = mat(0x2a2724), steel = mat(0x4a4440), haz = mat(0xffb020), hazD = mat(0x1c1a18), cable = mat(0x151312);
+  const crest = gold(), arc = mat(0x9ad8ff, { emissive: 0x4ab0ff, emissiveIntensity: 2.4 }), lens = mat(0xff3a2a, { emissive: 0xff2010, emissiveIntensity: 3.2 });
+  legs(c, 1.55, 0.5, 0.5, plate, dark);
+  for (const hip of c.legs) { B(0.58, 0.16, 0.64, 0, -0.78, 0.04, haz, hip); B(0.6, 0.1, 0.66, 0, -0.9, 0.04, hazD, hip); B(0.62, 0.34, 0.2, 0, -0.55, 0.36, steel, hip); } // knee band and a guard plate
+  const t = c.pivot(0, 1.55, 0);
+  t.rotation.x = 0.05;
+  c.torso = t;
+  B(1.1, 0.5, 0.8, 0, 0.25, 0, dark, t); // pelvis
+  B(1.55, 1.15, 1.0, 0, 1.05, 0, plate, t); // chest
+  B(1.6, 0.3, 1.04, 0, 0.66, 0, hazD, t);
+  for (let i = -3; i <= 3; i++) B(0.14, 0.3, 0.06, i * 0.21, 0.66, 0.53, haz, t, false, [0, 0, 0.6]); // hazard stripes on the belly plate
+  B(0.38, 0.38, 0.06, 0, 1.25, 0.52, crest, t, false, [0, 0, PI / 4]); // the gold Legion crest on his chest
+  B(0.14, 0.14, 0.07, 0, 1.25, 0.55, lens, t, false, [0, 0, PI / 4]);
+  B(1.5, 0.06, 0.04, 0, 0.88, 0.52, arc, t);
+  // the reactor frame: housing on his back, two struts rising past his head, a ring and the exposed core (the weak spot)
+  B(0.95, 0.95, 0.5, 0, 1.15, -0.75, steel, t);
+  B(0.5, 0.5, 0.08, 0, 1.15, -1.02, dark, t);
+  for (const sx of [-1, 1]) { B(0.14, 1.7, 0.14, sx * 0.4, 2.2, -0.82, steel, t); B(0.1, 1.5, 0.1, sx * 0.4, 0.15, -1.1, cable, t, false, [0.3, 0, 0]); B(0.05, 1.2, 0.05, sx * 0.4, 0.15, -1.16, arc, t, false, [0.3, 0, 0]); }
+  B(1.0, 0.12, 0.14, 0, 1.78, -0.82, steel, t);
+  tor(c, 0.66, 0.07, steel, 0, 3.0, -0.82, t, false, null, 14);
+  const coreMat = new THREE.MeshStandardMaterial({ color: 0x3a6a9a, emissive: 0x4ab0ff, emissiveIntensity: 3, flatShading: true, roughness: 0.4 });
+  c.core = ico(c, 0.42, 1, coreMat, 0, 3.0, -0.82, t, true);
+  for (const a of [0, PI / 2]) tor(c, 0.52, 0.03, arc, 0, 3.0, -0.82, t, false, [0, a, 0], 10);
+  // twin arc-coil shoulders
+  for (const sx of [-1, 1]) {
+    B(0.78, 0.5, 1.0, sx * 1.12, 1.62, 0, plate, t, false, [0, 0, sx * -0.15]);
+    B(0.8, 0.08, 1.02, sx * 1.13, 1.9, 0, haz, t, false, [0, 0, sx * -0.15]);
+    cyl(c, 0.17, 0.21, 0.9, 8, steel, sx * 1.16, 2.3, -0.06, t);
+    for (const y of [2.02, 2.28, 2.54]) tor(c, 0.25, 0.05, arc, sx * 1.16, y, -0.06, t, false, [PI / 2, 0, 0], 8);
+    ico(c, 0.15, 0, arc, sx * 1.16, 2.85, -0.06, t);
+  }
+  // helm: a welding visor over one red lens, a flip-up brow, a gold crest fin
+  B(0.4, 0.3, 0.4, 0, 1.7, 0, dark, t);
+  B(0.6, 0.55, 0.62, 0, 2.0, 0.04, plate, t, true);
+  B(0.66, 0.26, 0.1, 0, 2.02, 0.4, dark, t, true);
+  B(0.44, 0.1, 0.06, 0, 2.02, 0.46, lens, t, true);
+  B(0.7, 0.12, 0.4, 0, 2.25, 0.3, haz, t, false, [-0.35, 0, 0]);
+  B(0.06, 0.34, 0.56, 0, 2.43, -0.02, crest, t);
+  // left arm swings; the right is a fixed bolt-launcher gauntlet: a barrelled block with a hazard band, two barrels and a glowing muzzle
+  const l = arm(c, t, -1.12, 1.55, 1.2, 0.36, plate, -0.5, 0.1);
+  B(0.52, 0.5, 0.52, 0, -1.28, 0, dark, l);
+  B(0.4, 0.14, 0.4, 0, -0.55, 0, haz, l);
+  c.arms.push(l);
+  B(0.36, 1.0, 0.36, 1.18, 1.1, 0.3, plate, t, false, [-0.6, 0, 0]);
+  B(0.64, 0.64, 1.7, 1.15, 0.78, 1.15, dark, t);
+  B(0.68, 0.14, 0.24, 1.15, 0.78, 0.7, haz, t);
+  B(0.5, 0.12, 0.8, 1.15, 1.14, 1.0, arc, t);
+  for (const bx of [-0.12, 0.12]) { cyl(c, 0.1, 0.1, 0.9, 8, steel, 1.15 + bx, 0.78, 2.0, t, false, [PI / 2, 0, 0]); cyl(c, 0.07, 0.07, 0.06, 8, arc, 1.15 + bx, 0.78, 2.48, t, false, [PI / 2, 0, 0]); }
+  c.muzzle.position.set(1.15, 0.78, 2.55);
+  t.add(c.muzzle);
+  const k = 3.3 / 3.7; // built at 3.7 m, scaled to 3.3 (the boss unit scale makes that about 8.6 m on the field: taller than Ghaul's 7.5)
+  for (const ch of c.g.children) { ch.position.multiplyScalar(k); ch.scale.multiplyScalar(k); }
+  c.height = 3.3;
+}
 
 /** A copy of the build kit that builds a second unit into its own pivot (so the Flayers' twins get their own legs, arms and torso). */
 function subKit(c, root) {
@@ -20,6 +80,7 @@ function subKit(c, root) {
 }
 
 export const CABAL_BOSSES = {
+  valk9,
   valus: (c) => grow(c, (k) => cabal(k, 'captain'), 2.45, (k) => {
     const t = k.torso;
     k.B(0.05, 0.15, 0.45, 0, 1.08, -0.02, mat(c.C.accent), t, true); // a tall crest over the helm
