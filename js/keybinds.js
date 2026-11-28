@@ -71,19 +71,28 @@ const cloneBinds = (b) => Object.fromEntries(ACTION_IDS.map((id) => [id, pad(b?.
 export const presetBinds = (id) => cloneBinds(PRESETS[id].binds);
 
 /** Cleans a bind table from a save: unknown actions dropped, bad or reserved inputs cleared, duplicates removed, missing actions take the Keyboard default. */
-export function sanitizeBinds(raw) {
-  const out = {}, seen = new Set();
+/** U35: `report` (optional array) collects what was cleared: { action, input, keptBy }, so the player is told instead of losing a bind silently. */
+export function sanitizeBinds(raw, report = null) {
+  const out = {}, seen = new Map();
   for (const id of ACTION_IDS) {
     const given = raw && typeof raw === 'object' && Array.isArray(raw[id]) ? raw[id] : null;
     const src = given ?? KEYBOARD[id];
-    out[id] = pad(src.map((p) => (bindable(p) && !seen.has(p) ? (seen.add(p), p) : null)));
+    out[id] = pad(src.map((p) => {
+      if (!bindable(p)) return null;
+      if (seen.has(p)) { report?.push({ action: id, input: p, keptBy: seen.get(p) }); return null; }
+      seen.set(p, id); return p;
+    }));
   }
   return out;
 }
 
 /** The settings.keybinds shape: { scheme, binds, guard, slots }. scheme is 'keyboard' | 'trackpad' | 'slot0..2' | null (edited, unsaved). */
 export function defaultKeybinds() { return { scheme: 'keyboard', binds: presetBinds('keyboard'), guard: false, slots: Array(CUSTOM_SLOTS).fill(null) }; }
-export function sanitizeKeybinds(raw) {
+/** What the last load cleared (duplicate keys), for the Controls screen to show once. */
+export const bindReport = [];
+/** Actions with no key at all. */
+export const unboundActions = (binds) => ACTION_IDS.filter((id) => !binds[id]?.some(Boolean));
+export function sanitizeKeybinds(raw, report = null) {
   const d = defaultKeybinds();
   if (!raw || typeof raw !== 'object') return d;
   const slots = Array.from({ length: CUSTOM_SLOTS }, (_, i) => {
@@ -92,7 +101,7 @@ export function sanitizeKeybinds(raw) {
     return { name: cleanName(s.name, i), binds: sanitizeBinds(s.binds), guard: !!s.guard };
   });
   const okScheme = (sc) => sc === null || PRESETS[sc] || (/^slot[0-2]$/.test(sc) && slots[+sc[4]]);
-  return { scheme: okScheme(raw.scheme) ? raw.scheme : null, binds: sanitizeBinds(raw.binds), guard: !!raw.guard, slots };
+  return { scheme: okScheme(raw.scheme) ? raw.scheme : null, binds: sanitizeBinds(raw.binds, report), guard: !!raw.guard, slots };
 }
 export const cleanName = (n, i = 0) => (typeof n === 'string' && n.trim() ? n.trim().slice(0, 20) : `Custom ${i + 1}`);
 

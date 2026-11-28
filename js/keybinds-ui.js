@@ -5,7 +5,7 @@ import { writeSave } from './save.js';
 import { esc } from './util.js';
 import { sfx } from './audio.js';
 import {
-  ACTIONS, BIND_SLOTS, CUSTOM_SLOTS, PRESETS, presetBinds, sanitizeBinds, assign, usesOf, bindable, physLabel, cleanName, setLive,
+  ACTIONS, BIND_SLOTS, bindReport, unboundActions, CUSTOM_SLOTS, PRESETS, presetBinds, sanitizeBinds, assign, usesOf, bindable, physLabel, cleanName, setLive,
 } from './keybinds.js';
 
 const byId = Object.fromEntries(ACTIONS.map((a) => [a.id, a]));
@@ -44,6 +44,7 @@ export function openControls(el, back) {
 
   function render() {
     const kb = s.keybinds;
+    const cleared = bindReport.splice(0), bare = unboundActions(kb.binds);
     const groups = [...new Set(ACTIONS.map((a) => a.group))];
     const bindBtn = (a, i) => {
       const p = kb.binds[a.id][i];
@@ -64,9 +65,11 @@ export function openControls(el, back) {
       <p class="desc">Scheme: <b id="kb-current">${esc(schemeName(kb.scheme))}</b>. Click a bind and press the new key, mouse button or scroll; right-click a bind to clear it. Esc cancels.</p>
       <label class="toggle-row kb-guard">Scroll guard <span class="hint">One weapon swap per swipe. Turn on for a Magic Mouse or trackpad.</span><input type="checkbox" id="kb-guard" ${kb.guard ? 'checked' : ''}></label>
       ${note ? `<div class="kb-note">${esc(note)}</div>` : ''}
+      ${cleared.length ? `<div class="kb-note">Cleared on load: ${cleared.map((c) => `${esc(physLabel(c.input))} was on ${esc(byId[c.action]?.label || c.action)} and ${esc(byId[c.keptBy]?.label || c.keptBy)}; kept on ${esc(byId[c.keptBy]?.label || c.keptBy)}`).join('. ')}.</div>` : ''}
+      ${bare.length ? `<div class="kb-note kb-warn">No key: ${bare.map((id) => esc(byId[id].label)).join(', ')}</div>` : ''}
       ${swapLine}
       <div class="kb-table">
-        ${groups.map((g) => `<div class="kb-group">${esc(g)}</div>${ACTIONS.filter((a) => a.group === g).map((a) => `<div class="kb-row"><span>${esc(a.label)}</span>${Array.from({ length: BIND_SLOTS }, (_, i) => bindBtn(a, i)).join('')}</div>`).join('')}`).join('')}
+        ${groups.map((g) => `<div class="kb-group">${esc(g)}</div>${ACTIONS.filter((a) => a.group === g).map((a) => `<div class="kb-row${bare.includes(a.id) ? ' warn' : ''}"><span>${esc(a.label)}</span>${Array.from({ length: BIND_SLOTS }, (_, i) => bindBtn(a, i)).join('')}</div>`).join('')}`).join('')}
         <div class="kb-group">Fixed</div><div class="kb-row"><span>Pause</span><span class="kb-fixed">Esc</span><span></span></div><div class="kb-row"><span>Look</span><span class="kb-fixed">Mouse</span><span></span></div>
       </div>
       <div class="kb-group">Saved schemes</div>

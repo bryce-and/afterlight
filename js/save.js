@@ -9,7 +9,7 @@ import { newQuests, ensureQuests, actOpen } from './quests.js';
 import { setForLegacy, appearance, shaderFor, SHADERS } from './style.js';
 import { legendaryCleared, tierClears, capRoll, overloadOn, overloadUnlocked, armorBand } from './campaign.js';
 import { newDungeons } from './dungeon-rules.js';
-import { sanitizeKeybinds } from './keybinds.js';
+import { sanitizeKeybinds, bindReport } from './keybinds.js';
 import { sanitizeMobile } from './mobile.js';
 import { newArtifactState, sanitizeArtifacts } from './artifact.js';
 
@@ -284,7 +284,7 @@ export function loadSave() {
     }
     s.artifacts = sanitizeArtifacts(s.artifacts); s.loadouts = Array.isArray(s.loadouts) ? s.loadouts : []; // U35
     s.settings = { ...DEFAULT_SETTINGS, ...(s.settings || {}) };
-    s.settings.keybinds = sanitizeKeybinds(s.settings.keybinds); // H27: additive, a save without binds gets the Keyboard scheme
+    bindReport.length = 0; s.settings.keybinds = sanitizeKeybinds(s.settings.keybinds, bindReport); // U35: duplicates cleared on load are reported. H27: additive, a save without binds gets the Keyboard scheme
     s.settings.mobile = sanitizeMobile(s.settings.mobile); // U26: additive, an old save gets the defaults (no reset)
     const refreshed = refreshWeapons(s);
     if (enforceGates(s) || refreshed) writeSave(s);

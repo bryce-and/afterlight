@@ -33,3 +33,31 @@ export async function bench({ li = 0, mi = 0, n = 24, frames = 240, types = ['gr
   const alive = G.enemies.filter((e) => e.alive).length;
   return { enemies: alive, calls, tris, updMed: pct(upd, 0.5), updP95: pct(upd, 0.95), renMed: pct(ren, 0.5), renP95: pct(ren, 0.95) };
 }
+
+// U35 memory mode: renderer.info.memory (GPU geometries and textures) before and after N repeats of an action.
+// A site that frees what it makes returns to its baseline; a leak grows by about the same amount every repeat.
+//   const { memBench } = await import('/tools/perfbench.js');  await memBench('zones')      // or 'crystal', 'chalice', or your own async () => {}
+// The Inspect screen uses its own renderer, so renderer.info cannot see it (its fix is covered by the disposeObject unit test).
+export async function memBench(action = 'zones', { repeats = 20, li = 0, mi = 0 } = {}) {
+  const [{ G }, S, g, AB, DK, DM, THREE] = await Promise.all([mod('state'), mod('save'), mod('game'), mod('abilities'), mod('darkness'), mod('dungeon-mech'), import('three')]);
+  G.save = S.createSave('vanguard');
+  g.startMission(li, mi);
+  for (let i = 0; i < 100 && !G.player; i++) await new Promise((r) => setTimeout(r, 50)); // the mission may still be loading
+  const P = G.player, R = G.renderer, at = P.pos.clone().add(new THREE.Vector3(0, 0, -6));
+  const step = (n) => { for (let i = 0; i < n; i++) { G.scene.updateMatrixWorld(); g.updateGame(1 / 60); } R.render(G.scene, G.camera); };
+  const ACTIONS = {
+    zones: async () => { AB.abilityFx('pulse', { p: at, el: 'solar', n: 2 }, false); step(150); }, // a grenade zone: made, then expires
+    crystal: async () => { DK.raiseCrystal(at, 1); step(20); DK.resetDark(); step(5); },
+    chalice: async () => { const B = { chalices: [] }; DM.addChalice(B, 'bench', at); step(5); DM.removeChalice(B, 'bench'); step(5); },
+  };
+  const fn = typeof action === 'function' ? action : ACTIONS[action];
+  if (!fn) throw new Error(`Unknown action ${action}; try ${Object.keys(ACTIONS).join(', ')}`);
+  const mem = () => ({ geometries: R.info.memory.geometries, textures: R.info.memory.textures });
+  await fn(); await fn(); step(5); // warm up: shared geometries and materials upload once
+  const before = mem();
+  for (let i = 0; i < repeats; i++) await fn();
+  step(5);
+  const after = mem();
+  const grew = after.geometries - before.geometries + (after.textures - before.textures);
+  return { action: typeof action === 'string' ? action : 'custom', repeats, before, after, leaked: grew > 0, perRepeat: +(grew / repeats).toFixed(2) };
+}

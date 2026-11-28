@@ -66,6 +66,7 @@ import * as AMB from '../js/ambiance.js';
 import * as ART from '../js/artifact.js';
 import { ArtFx } from '../js/artifact-fx.js';
 import * as LO from '../js/loadouts.js';
+import { disposeObject } from '../js/gpu-free.js';
 import * as VC from '../js/voice.js';
 import { VOICE_LINES } from '../js/voice-data.js';
 import { musicPhaseStep } from '../js/music.js';
@@ -5315,6 +5316,27 @@ test('U35 loadouts: the artifact and its exact picks come back; in a mission the
   eq(LO.recallLoadout(s, 0).notes, []);
   eq(s.artifacts.active, 'eye'); eq(ART.picksOf(s.artifacts, 'eye'), [artCol('eye', 1)[0], artCol('eye', 2)[0]]);
   eq(ART.picksOf(s.artifacts, 'censer'), [artCol('censer', 1)[2]], 'the other artifact keeps its picks');
+});
+
+test('U35 keybinds: duplicates cleared on load are reported, and unbound actions are listed', () => {
+  const b = KB.presetBinds('keyboard');
+  b.jump[1] = b.forward[0]; // a second action holds W
+  const rep = [];
+  const out = KB.sanitizeBinds(b, rep);
+  eq(rep.length, 1); eq([rep[0].action, rep[0].input, rep[0].keptBy], ['jump', b.forward[0], 'forward']);
+  ok(out.jump[1] === null, 'the later duplicate is cleared');
+  eq(KB.sanitizeBinds(KB.presetBinds('keyboard'), []).forward, KB.presetBinds('keyboard').forward, 'a clean table reports nothing');
+  const none = KB.presetBinds('keyboard'); none.forward = [null, null];
+  eq(KB.unboundActions(none), ['forward']);
+});
+test('U35 disposeObject frees geometry, materials and textures, but never a cached mat() material', () => {
+  const g = new THREE.BoxGeometry(1, 1, 1), own = new THREE.MeshBasicMaterial(), shared = new THREE.MeshBasicMaterial(); shared.userData.cached = true;
+  const tex = new THREE.Texture(); own.map = tex;
+  let n = { g: 0, m: 0, s: 0, t: 0 };
+  g.addEventListener('dispose', () => n.g++); own.addEventListener('dispose', () => n.m++); shared.addEventListener('dispose', () => n.s++); tex.addEventListener('dispose', () => n.t++);
+  const root = new THREE.Group(); root.add(new THREE.Mesh(g, own), new THREE.Mesh(g, shared));
+  const r = disposeObject(root);
+  eq(n, { g: 1, m: 1, s: 0, t: 1 }); eq(r, { geometries: 1, materials: 1, textures: 1 });
 });
 
 for (const t of tests) {
