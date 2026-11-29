@@ -1720,10 +1720,25 @@ export class Player {
     }
     if (w.has('feeding')) this.status.apply('feeding', { scope: w.idx });
     if (w.has('voltshot')) w.voltWin = 4;
-    if (w.has('incandescent')) for (const x of enemiesNear(c, 5, 6)) this.dot(x, shot * 0.2, 3, 'solar', ELEMENTS.solar.hex);
-    if (w.has('destabilizing')) {
-      glowBurst(c, ELEMENTS.void.hex, 14, 6, 0.1, 0.5);
-      for (const x of enemiesNear(c, 6, 6)) dealDamage(x, shot * 0.15, { element: 'void', source: 'perk', weaken: 4 });
+    if (w.has('incandescent')) { // H48: the kill flares, a fire ring spreads to the 5 m the perk reaches, and every enemy it ignites bursts into flame
+      const foot = c.clone().setY(Math.max(0.05, e.pos.y + 0.05));
+      flare(c, 0xffa030, 2.4, 0.32); glowBurst(c, 0xffd070, 10, 7, 0.12, 0.45, 1, 0.5); glowBurst(c, 0xff6a1a, 24, 6, 0.14, 0.7, 2.2, 0.5);
+      ringFx(foot, 5, 0xff8a2a, 0.5); shockwave(foot, 5, 0xff7a1a, 0.55);
+      for (const x of enemiesNear(c, 5, 6)) {
+        this.dot(x, shot * 0.2, 3, 'solar', ELEMENTS.solar.hex);
+        const xc = x.center(new THREE.Vector3());
+        lightning(c, xc, 0xffa030, 0.04); glowBurst(xc, 0xff7a1a, 10, 3.5, 0.11, 0.6, 2.5, 0.4); sparks(xc, 0xffd070, 6, 5, 0.06, 0.45);
+      }
+    }
+    if (w.has('destabilizing')) { // H48: a void pulse rolls out to the 6 m the perk reaches, and each enemy it weakens is wreathed in void
+      const foot = c.clone().setY(Math.max(0.05, e.pos.y + 0.05));
+      flare(c, ELEMENTS.void.hex, 2.6, 0.35); glowBurst(c, ELEMENTS.void.hex, 18, 6, 0.1, 0.55, 0.8, 0.5); glowBurst(c, 0x2a1840, 14, 4, 0.2, 0.8, 0.4, 0.4);
+      ringFx(foot, 6, ELEMENTS.void.hex, 0.55); shockwave(foot, 6, ELEMENTS.void.hex, 0.6);
+      for (const x of enemiesNear(c, 6, 6)) {
+        dealDamage(x, shot * 0.15, { element: 'void', source: 'perk', weaken: 4 });
+        const xc = x.center(new THREE.Vector3());
+        glowBurst(xc, ELEMENTS.void.hex, 10, 3, 0.12, 0.65, 1.2, 0.4); sparks(xc, 0xc890ff, 5, 4, 0.06, 0.45);
+      }
     }
     if (w.has('chainreaction')) explode(c, 3.5, shot * 0.5, wEl(w) === 'kinetic' ? 'solar' : wEl(w), { source: 'perk' });
     if (w.has('demolitionist')) this.cd.grenade = Math.max(0, this.cd.grenade - 2.5);
@@ -2303,7 +2318,7 @@ export class Player {
     const exo = (this.status.has('quietone') ? QUIET.regen : 1) * (hallow ? HALLOWFIRE.regen : 1);
     const grav = this.exo.has('graviton') && this.status.has('invisible') ? GRAVITON.melee : 1;
     for (const k of ['grenade', 'melee', 'class']) {
-      this.cd[k] = Math.max(0, this.cd[k] - dt * (k === 'class' ? 1 : song) * nez * (this.status.has('heart', k) ? HEART.regen : 1) * boost[k] * exo * (k === 'melee' ? grav : 1) * this.darkRegen(k) * this.prismRegen(k)); // U22: Chilled, Banner; U27: Transcendent of War, Weavewalk
+      this.cd[k] = Math.max(0, this.cd[k] - dt * (k === 'class' ? 1 : song) * nez * (this.status.has('heart', k) ? HEART.regen : 1) * boost[k] * exo * (k === 'melee' ? grav : 1) * this.darkRegen(k) * this.prismRegen(k) * this.exoRegen(k)); // H48: Verity's Brow, Crown of Tempests; U22: Chilled, Banner; U27: Transcendent of War, Weavewalk
     }
     const IC = ASPECT_TUNE.icarus; // Icarus Dash: charges come back one at a time
     if (this.icarus.n < IC.charges && (this.icarus.t -= dt) <= 0) { this.icarus.n++; this.icarus.t = IC.cd; }

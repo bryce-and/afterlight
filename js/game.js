@@ -1,7 +1,7 @@
 import { assistPick } from './thrown-assist.js';
 import * as THREE from 'three';
 import { G, unlockPointer } from './state.js';
-import { LOCATIONS, ELEMENTS, RARITIES, rarityIndex, ACTIVITIES } from './data.js';
+import { LOCATIONS, ELEMENTS, RARITIES, rarityIndex, ACTIVITIES, ENEMY_TYPES } from './data.js';
 import { buildLevel, mat } from './world.js';
 import { Enemy, updateEnemyShots, updateEnemyGrenades } from './enemies.js';
 import { Player } from './player.js';
@@ -295,6 +295,29 @@ function hordeFair(p) {
   return enemySpotOk(p, allPlayers().filter((q) => !q.dead).map((q) => ({ x: q.pos.x, z: q.pos.z })), spawnSuicide);
 }
 
+/**
+ * H48: is `p` inside a sealed pocket: a patch of floor under POCKET_CELLS cells that walking (steps up, drops down) cannot leave, such as the railed
+ * stairwell well in Titan's Arcology hall? Nothing can get in or out on foot, so a unit spawned there is stuck outside the fight.
+ */
+const POCKET_CELLS = 80;
+export function sealedPocket(p, nav = G.nav) {
+  if (!nav) return false;
+  const start = cellIndex(nav, p.x, p.z);
+  if (start < 0 || nav.hgt[start] < 0) return false;
+  const seen = new Set([start]), q = [start];
+  for (let h = 0; h < q.length && q.length < POCKET_CELLS; h++) {
+    const a = q[h], i = a % nav.W, j = (a - i) / nav.W;
+    for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const ni = i + di, nj = j + dj;
+      if (ni < 0 || nj < 0 || ni >= nav.W || nj >= nav.D) continue;
+      const b = nj * nav.W + ni;
+      if (seen.has(b) || nav.hgt[b] < 0 || nav.hgt[b] - nav.hgt[a] > NAV.step) continue; // up only by steps, down by any drop
+      seen.add(b); q.push(b);
+    }
+  }
+  return q.length < POCKET_CELLS;
+}
+
 export function findSpawn(center, angle, spread, rMin, rMax) {
   const b = G.level.bounds, room = hordeRoom();
   for (let i = 0; i < (room ? 120 : 32); i++) {
@@ -306,24 +329,48 @@ export function findSpawn(center, angle, spread, rMin, rMax) {
     if (G.level.voidAt?.(p.x, p.z)) continue; // U17f: never over the abyss
     if (!inRoundRoom(center, p.x, p.z)) continue; // H37: stay inside a round room's wall
     p.y = groundAt(p.x, p.z);
-    if (spawnClear(p) && p.distanceTo(G.player.pos) > 8 && hordeFair(p)) return p;
+    if (spawnClear(p) && p.distanceTo(G.player.pos) > 8 && hordeFair(p) && !sealedPocket(p)) return p;
   }
   // H17: no clear spot in the arc: the nearest walkable cell to the centre, not the centre itself (it can be inside a wall)
-  const w = G.nav && nearestWalkable(G.nav, center.x, center.z, 6);
-  if (w) { const p = new THREE.Vector3(w.x, 0, w.z); p.y = groundAt(p.x, p.z); if (spawnClear(p)) return p; }
+  const w = G.nav && (nearestWalkable(G.nav, center.x, center.z, 6) || nearestWalkable(G.nav, center.x, center.z, 14)); // H48: widen before giving up
+  if (w) { const p = new THREE.Vector3(w.x, 0, w.z); p.y = groundAt(p.x, p.z); if (spawnClear(p)) return p; p.y = Math.max(0, G.nav.hgt[w.idx]); return p; } // H48: a walkable cell on a ledge beats the raw centre, which can be inside a wall or off the map
   return center.clone();
+}
+
+/**
+ * H48: the last gate for every enemy spawn. A spot outside the level bounds, over the abyss, or on a blocked nav cell (a wall, a pillar, the void
+ * outside the playable shell) is moved to the nearest walkable cell, and the move is logged (console.warn, and G.spawnSnaps with the calling spawner)
+ * so a bad spawner is found rather than hidden. Flyers keep their height and may hover over the abyss. Returns `pos` itself when it is fine.
+ */
+export function snapSpawn(pos, fly = false) {
+  const b = G.level?.bounds, n = G.nav;
+  if (!b || !n) return pos;
+  const inB = pos.x >= b.minX && pos.x <= b.maxX && pos.z >= b.minZ && pos.z <= b.maxZ;
+  const c = cellIndex(n, pos.x, pos.z);
+  const walk = c >= 0 && n.hgt[c] >= 0;
+  const abyss = !fly && !!G.level.voidAt?.(pos.x, pos.z);
+  if (inB && (walk || (fly && c >= 0)) && !abyss) return pos;
+  const w = nearestWalkable(n, clamp(pos.x, b.minX + 2, b.maxX - 2), clamp(pos.z, b.minZ + 2, b.maxZ - 2), 12);
+  const from = `(${pos.x.toFixed(1)}, ${pos.y.toFixed(1)}, ${pos.z.toFixed(1)})`, who = (new Error().stack || '').split('\n').slice(3, 6).map((l) => l.trim().replace(/^at /, '').replace(/\(?https?:\/\/[^/]+\//, '(')).join(' < ');
+  (G.spawnSnaps ||= []).push({ map: G.mission?.def?.name, from, to: w ? `(${w.x.toFixed(1)}, ${w.z.toFixed(1)})` : 'none', who });
+  console.warn(`H48 spawn ${w ? 'snapped' : 'REJECTED (no walkable cell within 12 m, left in place)'}: ${from} on ${G.mission?.def?.name || 'this map'}, from ${who}`);
+  if (!w) return pos;
+  const p = new THREE.Vector3(w.x, 0, w.z); p.y = fly ? pos.y : groundAt(p.x, p.z);
+  return p;
 }
 
 /** Spawn one unit into a zone (waves, boss adds, clones, revives, summons). `o`: faction, tier, hpFrac, noDrops, and anything Enemy takes. */
 export function spawnUnit(z, type, pos, o = {}) {
   const M = G.mission, FT = fireteamScale(M.fireteam);
   const cls = classOf(type), def = UNITS[type];
+  pos = snapSpawn(pos, !!ENEMY_TYPES[type]?.fly || !!def?.fly); // H48: no enemy starts outside the walkable area
   const e = new Enemy(type, pos, {
     zone: z, hpMult: M.hpMult * (type === 'boss' ? (1 + M.g * 0.08) * FT.boss * (M.scale?.bossHp ?? 1) / (M.scale?.hp ?? 1) : FT.hp) * (o.hpFrac ?? 1), dmgMult: M.dmgMult * (type === 'boss' ? 1 : FT.dmg),
     element: o.element, name: o.name, model: o.model, faction: o.faction,
     tier: o.tier || (def?.support || def?.life ? 'minor' : rollTier(cls, M.g, Math.random(), M.tier)),
     noDrops: o.noDrops, revived: o.revived, owner: o.owner, life: o.life, totemKind: o.totemKind, isClone: o.isClone, defer: o.defer,
   });
+  e.spawnAt = [pos.x, pos.y, pos.z]; // H48: where the spawner put it (tools/spawnaudit.js tells a bad spawn from a unit that walked or was shoved there)
   z.enemies.push(e);
   if (o.defer) return e; // U32: joins G.enemies and the network when its dropship lands it (js/dropships.js launchDrops)
   G.enemies.push(e);

@@ -7,6 +7,10 @@ import { buildShip, buildGate, disposeGate, buildIndoorProp, HALF } from './drop
 import { G } from './state.js';
 import { sfx } from './audio.js';
 import { groundAt, pointInColliders } from './physics.js';
+import { heightAt } from './nav.js';
+
+/** H48: the height a unit stands at (x, z): the nav grid's standable height (a ledge, a bridge deck) when it has one, else the terrain. groundAt alone drops a unit spawned on a platform to the floor under it, inside the platform. */
+const standAt = (x, z) => { const h = G.nav ? heightAt(G.nav, x, z) : -1; return h >= 0 ? h : groundAt(x, z); };
 import { ringFx, sparks } from './effects.js';
 import { registerEnemy, announceDrop } from './coop.js';
 import { DROP, INDOOR_T, ARRIVAL_ZONE, arrivalOf, groupDrops, skyClear, pickRoute, segDist, shipTimeline, shipPos, fallTime, dropshipsEnabled, DROPSHIP_KEY, indoorKindOf, indoorTimeline, headroom, bodyClear, pickArrivalPoint } from './dropship-plan.js';
@@ -87,7 +91,9 @@ export function arrivalSite(x, z) {
  * the spot, a boss, a faction with no arrival) lands at once with the old grow-in, so waves never stall on a missing animation.
  * `place(anchor)` returns a nearby ground spot for a unit riding with the first of its drop.
  */
-export function launchDrops(enemies, place) {
+export function launchDrops(enemies, rawPlace) {
+  // H48: findSpawn hands back its raw centre when nothing walkable is near (a point inside a wall, or off the map): never land a ship's load there
+  const place = rawPlace && ((a) => { const p = rawPlace(a), h = p && G.nav ? heightAt(G.nav, p.x, p.z) : 0; return p && h >= 0 && !pointInColliders(_v.set(p.x, (h > 0 ? h : p.y) + 0.6, p.z), 0.2) ? p : null; });
   const eligible = [], plain = [], indoor = [];
   G.scene?.updateMatrixWorld(); // the roof raycasts need current world matrices (a wave can launch before the first frame of a level is drawn)
   roofSkip = new Set([...G.enemies.map((e) => e.model?.group), ...enemies.map((e) => e.model?.group), ...drops.map((d) => d.mesh), ...drops.flatMap((d) => d.units.map((u) => u.prop || u.gate))].filter(Boolean));
@@ -123,12 +129,12 @@ export function launchDrops(enemies, place) {
       if (!found) { plain.push(...es); continue; } // no room for another hull: the old spawn
       anchor.copy(found);
     }
-    es[0].pos.copy(anchor); es[0].pos.y = groundAt(anchor.x, anchor.z); anchor.y = es[0].pos.y;
+    es[0].pos.copy(anchor); es[0].pos.y = standAt(anchor.x, anchor.z); anchor.y = es[0].pos.y;
     const zoneSet = ARRIVAL_ZONE[`${G.mission?.loc?.id}:${es[0].zone?.name}`]; // H46: a few zones the roof test cannot judge
     if (!skyClear(blocked, anchor.x, anchor.y, anchor.z) || zoneSet === 'indoor' || (zoneSet !== 'sky' && !roofOpen(anchor.x, anchor.y, anchor.z).open)) { indoor.push(...es); continue; } // no open sky here: U34 indoor arrival (falls back to the old spawn per unit)
     for (let i = 1; i < es.length; i++) { // ride together: the rest of the load lands around the first
       const p = place?.(anchor);
-      if (p) { es[i].pos.copy(p); es[i].pos.y = groundAt(p.x, p.z); }
+      if (p) { es[i].pos.copy(p); es[i].pos.y = standAt(p.x, p.z); }
     }
     const hover = { x: anchor.x, y: anchor.y + DROP.hoverHeight, z: anchor.z };
     const pl = G.player.pos;
@@ -163,12 +169,12 @@ function launchIndoor(es) {
   const left = [];
   if (!es.length) return left;
   const tl = indoorTimeline(es.length), used = [], units = [];
-  const free = (p) => bodyClear(solidAt, p.x, groundAt(p.x, p.z), p.z);
+  const free = (p) => bodyClear(solidAt, p.x, standAt(p.x, p.z), p.z);
   for (const e of es) {
     const kind = indoorKindOf(e.faction);
     if (!kind || !e.alive) { left.push(e); continue; }
     const pt = pickArrivalPoint(G.level?.arrivalPoints, e.pos, free, used);
-    const x = pt ? pt.x : e.pos.x, z = pt ? pt.z : e.pos.z, floor = groundAt(x, z);
+    const x = pt ? pt.x : e.pos.x, z = pt ? pt.z : e.pos.z, floor = standAt(x, z);
     if (!pt && !bodyClear(solidAt, x, floor, z)) { left.push(e); continue; } // spawn spot inside geometry: never place a unit in a wall
     const h = Math.min(headroom(solidAt, x, floor, z, 18), roofRay(x, floor, z)); // the ceiling, solid or just visible
     if ((kind === 'pod' || kind === 'vent') && h < INDOOR_T.minHeadroom) { left.push(e); continue; }

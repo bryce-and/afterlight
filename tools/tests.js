@@ -4845,6 +4845,34 @@ test('U31 exotic armor: every new piece has a perk, a look, an effect hook, and 
   for (const m of ['exoKill', 'exoHit', 'exoIncoming', 'exoUse', 'exoTick', 'exoGrenade', 'exoOutgoing']) eq(typeof E.exoArmorMethods[m], 'function', m);
   ok(C.HALLOWFIRE.regen >= 2.5 && C.QUIET.regen >= 2.5 && C.HEART.regen >= 2.5 && C.NEZAREC.regen >= 3 && C.STARFIRE.refund >= 0.5 && C.AHAMKARA.refund >= 0.15 && C.RASPBERRY.refund >= 0.6 && C.CONTRAVERSE.refund >= 0.6, 'the percentage exotics are stronger');
   eq(BRUN.shots(4, 'special').total, 4, 'Multishot leaves special weapons alone');
+  // H48: Verity's Brow stacks on any kill; Crown of Tempests speeds up grenades
+  const V = E.EXO31.verity, K = E.EXO31.crown;
+  const me = { exo: new Set(['verity']), weapons: [], status: { apply() {} }, instantReload() {}, over: 0, ...E.exoArmorMethods };
+  G.time = 100; for (let i = 0; i < 3; i++) me.exoKill({}, { source: 'weapon' }, false);
+  eq(me.verityStacks(), 3, 'three kills of any kind give three stacks');
+  near(me.exoRegen('melee'), 1 + 3 * V.regen); near(me.exoOutgoing({ source: 'ability' }), 1 + 3 * V.dmg); eq(me.exoOutgoing({ source: 'weapon' }), 1, 'weapon damage is untouched');
+  G.time = 100 + V.hold + 1; eq(me.verityStacks(), 0, 'stacks time out');
+  me.exo = new Set(['crown']); near(me.exoRegen('grenade'), K.grenadeRegen); eq(me.exoRegen('melee'), 1, 'Crown leaves melee alone');
+});
+test('H48 spawn gate: a spawn off the nav grid, out of bounds or over the abyss snaps to the nearest walkable cell; a good one is left alone', async () => {
+  const { snapSpawn } = await import('../js/game.js');
+  const wall = { min: new THREE.Vector3(8, 0, -10), max: new THREE.Vector3(12, 5, 10) };
+  const bounds = { minX: -20, maxX: 20, minZ: -20, maxZ: 20 };
+  const keep = [G.nav, G.level, G.mission];
+  G.level = { bounds }; G.mission = null; G.nav = buildNav([wall], bounds);
+  const good = new THREE.Vector3(-5, 0, 0); ok(snapSpawn(good) === good, 'a walkable spot is untouched');
+  const inWall = new THREE.Vector3(10, 0, 0), s1 = snapSpawn(inWall);
+  ok(s1 !== inWall && heightAt(G.nav, s1.x, s1.z) >= 0, 'a spot inside a wall snaps onto a walkable cell');
+  const out = new THREE.Vector3(60, 0, 0), s2 = snapSpawn(out);
+  ok(s2.x <= bounds.maxX && heightAt(G.nav, s2.x, s2.z) >= 0, 'a spot outside the level snaps back inside');
+  const { sealedPocket } = await import('../js/game.js'); // H48: a railed well (rim 1.1 m) is a pocket; open floor is not
+  const rim = [[-4, -4, 10, 0.6], [-4, 4, 10, 0.6], [-9, 0, 0.6, 8], [1, 0, 0.6, 8]].map(([x, z, w, d]) => ({ min: new THREE.Vector3(x - w / 2, 0, z - d / 2), max: new THREE.Vector3(x + w / 2, 1.1, z + d / 2) }));
+  G.nav = buildNav(rim, bounds);
+  ok(sealedPocket(new THREE.Vector3(-4, 0, 0)), 'floor inside a railed well is a sealed pocket'); ok(!sealedPocket(new THREE.Vector3(10, 0, 10)), 'open floor is not');
+  G.nav = buildNav([wall], bounds);
+  G.level = { bounds, voidAt: (x) => x < -10 }; const pit = new THREE.Vector3(-15, 0, 0), s3 = snapSpawn(pit);
+  ok(s3 !== pit, 'a spot over the abyss moves'); ok(snapSpawn(new THREE.Vector3(-15, 3, 0), true).y === 3, 'a flyer keeps its height');
+  [G.nav, G.level, G.mission] = keep;
 });
 test('U31 weapons and perks: thirty new perks sit in columns, element perks only roll on their element, 24 new legendaries, target-aware perks multiply', () => {
   const NEW = ['lastround','ambush','closer','longshot','focusfire','finishing','hipfire','anchored','echochamber','hotstart','ammoreturn','healer','shieldrounds','tenderize','permafrost','winterbite','frostburst','crystalline','coldreload','glacialguard','coldfront','brittle','unravelrounds','tangle','weaver','severing','frayed','tautline','spindle','silkreload'];

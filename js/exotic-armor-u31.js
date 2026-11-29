@@ -17,8 +17,8 @@ export const EXO31 = {
   dragonshadow: { t: 3 }, // Dragon's Shadow: dodging reloads everything and speeds you up
   gyrfalcon: { over: 40 }, // Gyrfalcon's Hauberk: kills while invisible give an overshield
   tricksleeves: { dmg: 1.5 }, // Mechaneer's Tricksleeves: sidearms hit 50% harder and reload on swap
-  verity: { window: 6, over: 60 }, // Verity's Brow: grenade, melee and weapon kills together
-  crown: { dmg: 260, n: 3, r: 10 }, // Crown of Tempests: Arc ability kills arc to others
+  verity: { max: 5, hold: 10, dmg: 0.1, regen: 0.1, over: 60 }, // Verity's Brow: any kill adds an Overcharge stack (max, each +10% ability damage and +10% ability recharge, all stacks drop `hold` s after the last kill); full stacks reload you and give an overshield
+  crown: { dmg: 260, n: 3, r: 10, grenadeRegen: 1.75 }, // Crown of Tempests: Arc ability kills arc to others; grenades recharge 1.75x faster
   phoenixcradle: { life: 4, dmg: 85, r: 3.2, tick: 0.5 }, // Phoenix Cradle: solar grenades leave a burning pool
   karnstein: { heal: 40, gap: 0.4 }, // Karnstein Armlets: melee hits heal a flat amount
   vesper: { dmg: 400, r: 8, over: 40 }, // Vesper of Radius: placing a rift detonates it
@@ -48,14 +48,13 @@ export const exoArmorMethods = {
     if (x.has('cowl') && G.time >= (this.cowlT || 0)) { // Assassin's Cowl
       this.cowlT = G.time + EXO31.cowl.cd; this.heal(EXO31.cowl.heal); this.goInvisible(EXO31.cowl.t, true);
     }
-    if (x.has('verity')) { // Verity's Brow: a weapon, a grenade and a melee kill within the window
-      const k = src === 'weapon' ? 'weapon' : this.meleeT > 0 || src === 'melee' ? 'melee' : src === 'ability' ? 'grenade' : null;
-      if (k) {
-        const v = (this.verity ||= {}); v[k] = G.time + EXO31.verity.window;
-        if (v.weapon > G.time && v.grenade > G.time && v.melee > G.time) {
-          this.verity = {}; this.healPct(1); this.over = Math.max(this.over, EXO31.verity.over); this.status.apply('overshield', { t: 8, set: true });
-          for (const wp of this.weapons) this.instantReload(wp);
-        }
+    if (x.has('verity')) { // Verity's Brow: every kill (weapon, grenade, melee, ability) adds an Overcharge stack
+      const V = EXO31.verity, v = (this.verity ||= { n: 0, until: 0 });
+      if (v.until < G.time) v.n = 0;
+      v.n = Math.min(V.max, v.n + 1); v.until = G.time + V.hold;
+      if (v.n === V.max && !v.full) { // a full stack pays out once
+        v.full = true; this.over = Math.max(this.over, V.over); this.status.apply('overshield', { t: 8, set: true });
+        for (const wp of this.weapons) this.instantReload(wp);
       }
     }
   },
@@ -72,8 +71,21 @@ export const exoArmorMethods = {
     if (x.has('karnstein') && o.source === 'melee' && G.time - (this.karnAt || 0) >= EXO31.karnstein.gap) { this.karnAt = G.time; this.heal(EXO31.karnstein.heal); } // Karnstein Armlets
   },
 
-  /** Damage multiplier for the weapon in hand (game.js outgoing). */
+  /** Verity's Brow stacks currently held (0 once they have timed out). */
+  verityStacks() { const v = this.verity; return v && v.until >= G.time ? v.n : 0; },
+
+  /** Cooldown recharge multiplier for an ability ('grenade', 'melee' or 'class'): Verity's Brow stacks, Crown of Tempests on grenades. */
+  exoRegen(k) {
+    if (!this.exo.size) return 1;
+    let m = 1;
+    if (this.exo.has('verity')) m += this.verityStacks() * EXO31.verity.regen;
+    if (k === 'grenade' && this.exo.has('crown')) m *= EXO31.crown.grenadeRegen;
+    return m;
+  },
+
+  /** Damage multiplier for the weapon in hand (game.js outgoing); Verity's Brow stacks also boost grenades, melee and class abilities. */
   exoOutgoing(o) {
+    if (this.exo.has('verity') && (o.source === 'ability' || o.source === 'melee')) return 1 + this.verityStacks() * EXO31.verity.dmg;
     if (!this.exo.has('tricksleeves') || o.source !== 'weapon') return 1;
     const a = this.weapon?.A.id; return a === 'sidearm' || a === 'forerunner' ? EXO31.tricksleeves.dmg : 1; // Mechaneer's Tricksleeves
   },
@@ -123,7 +135,7 @@ export const exoArmorMethods = {
       this.stillT = still ? (this.stillT || 0) + dt : 0;
       if (this.stillT >= EXO31.bakris.still && G.time >= (this.bakrisT || 0) && !this.status.has('invisible')) { this.bakrisT = G.time + EXO31.bakris.cd; this.goInvisible(EXO31.bakris.t, true); }
     }
-    if (x.has('verity') && this.verity) for (const k of Object.keys(this.verity)) if (this.verity[k] < G.time) delete this.verity[k];
+    if (x.has('verity') && this.verity && this.verity.until < G.time) this.verity = null; // stacks time out together
     if (this.exoZones?.length) {
       for (const z of this.exoZones) {
         z.t -= dt;

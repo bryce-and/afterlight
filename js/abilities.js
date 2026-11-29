@@ -167,10 +167,11 @@ export function abilityFx(kind, o, local) {
     }
     case 'storm': { // Storm Grenade: a cloud that rains lightning
       const p = V(o.p), col = hex('arc');
+      const base = Math.max(0, p.y - 0.3), top = base + 6; // H48: the cloud and its bolts follow the height the grenade landed at (a ledge, a roof, a bridge), not the world origin
       const cloud = new THREE.Group();
       const cm = new THREE.MeshBasicMaterial({ color: 0x3a4a6a, transparent: true, opacity: 0.55, depthWrite: false });
       for (let i = 0; i < 6; i++) { const b = new THREE.Mesh(new THREE.IcosahedronGeometry(1 + Math.random() * 0.8, 0), cm); b.position.set((Math.random() - 0.5) * 4, Math.random() * 0.8, (Math.random() - 0.5) * 4); cloud.add(b); }
-      cloud.position.set(p.x, 6, p.z);
+      cloud.position.set(p.x, top, p.z);
       G.scene.add(cloud);
       let life = o.life || 3, tick = 0;
       addTicker({
@@ -179,9 +180,9 @@ export function abilityFx(kind, o, local) {
           if (tick <= 0) {
             // every enemy under the cloud is struck each tick
             tick = STORM_GRENADE.tick;
-            const targets = enemiesNear(new THREE.Vector3(p.x, 1, p.z), STORM_GRENADE.r);
-            const bolt = (to) => lightning(new THREE.Vector3(p.x + (Math.random() - 0.5) * 3, 6, p.z + (Math.random() - 0.5) * 3), to, col, 0.07);
-            if (!targets.length) bolt(new THREE.Vector3(p.x + (Math.random() - 0.5) * 8, 0.1, p.z + (Math.random() - 0.5) * 8));
+            const targets = enemiesNear(new THREE.Vector3(p.x, base + 1, p.z), STORM_GRENADE.r);
+            const bolt = (to) => lightning(new THREE.Vector3(p.x + (Math.random() - 0.5) * 3, top, p.z + (Math.random() - 0.5) * 3), to, col, 0.07);
+            if (!targets.length) bolt(new THREE.Vector3(p.x + (Math.random() - 0.5) * 8, base + 0.1, p.z + (Math.random() - 0.5) * 8));
             for (const tgt of targets) {
               const to = tgt.center(new THREE.Vector3());
               bolt(to);
