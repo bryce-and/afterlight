@@ -16,6 +16,7 @@ Push this folder to a repo, then in the repo go to **Settings > Pages**, set the
 
 ## What's in it
 
+- **v6.1.2 "Hotfix" (H48)**: Verity's Brow is reworked as Overcharge (every kill adds a stack, up to 5, for 10 s; full stacks reload every weapon and give a 60 point overshield), Crown of Tempests recharges grenades 75% faster, enemies no longer spawn outside walkable areas (bridges, ledges, walls, the sealed Arcology stairwell), Storm Grenade follows the height it lands at, and Incandescent and Destabilizing kills show fire and void visuals.
 - **v6.1.1 "Hotfix" (H47)**: The Anarchy Protocol is polished. Valk-9's gates now damage his health (a faction shield was soaking hits), each gate has its own rule (Polarity, Surge, Meltdown), Anarchy hits harder and Jolts bosses, and the mission has a new Valk-9 model and Cabal-base scenery.
 - **v6.1 "Anarchy" (U36)**: a new exotic mission, The Anarchy Protocol (Mars, Cabal), unlocks at level 30 like The Whisper, with the Anarchy grenade launcher (spikes link into arc damage fields), and thrown Hammer and Knife now curve toward targets (PvE only).
 - **v6.0.1 "Hotfix" (H46)**: Fallen indoor arrivals transmat in at floor level, indoor and outdoor arrivals are judged more accurately across every mission, Artifact column 5 mods are much stronger, and the Loadouts screen shows each loadout's Super and weapons.

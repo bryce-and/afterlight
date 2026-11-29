@@ -5,6 +5,17 @@
 
 export const RELEASES = [
   {
+    version: '6.1.2', name: 'Hotfix', date: '2026-11-28', accent: '#f2e6a8', glyph: '✚',
+    summary: 'Verity\'s Brow is reworked as Overcharge, Crown of Tempests recharges grenades faster, enemies no longer spawn outside walkable areas, and Storm Grenade follows the height it lands at.',
+    notes: [
+      'Verity\'s Brow reworked as Overcharge: every kill (weapon, grenade, melee or ability) adds a stack, up to 5, for 10s. Each stack gives +10% ability damage and +10% faster ability recharge. Full stacks reload every weapon and give a 60 point overshield. Replaces the old Triple Threat, which needed a weapon, grenade and melee kill together',
+      'Crown of Tempests: grenades recharge 75% faster. The Arc Conductor chain is unchanged',
+      'Fixed enemies spawning outside the walkable area: dropship and portal landings on bridges and ledges (Crota\'s End "The Bridge", Earth "The Divide") no longer drop units into the floor, spawn fallbacks never use a point inside a wall, and a spawn gate now snaps any bad spawn to the nearest walkable cell. Units no longer spawn in the sealed stairwell in Titan\'s Arcology hall',
+      'Storm Grenade: the cloud and its lightning now follow the height the grenade landed at, so it no longer sits in the ground on ledges and roofs',
+      'Incandescent and Destabilizing Rounds: kills now show a fire flare and ring with flames on every enemy set alight, and a void pulse with void wreaths on weakened enemies. Effects are visual only',
+    ],
+  },
+  {
     version: '6.1.1', name: 'Hotfix', date: '2026-11-28', accent: '#f2e6a8', glyph: '✚',
     summary: 'Valk-9 now takes damage in his gates, each gate has its own rule, Anarchy hits harder and Jolts bosses, and the mission has a new Valk-9 model and Cabal-base scenery.',
     notes: [
