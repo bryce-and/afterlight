@@ -5,6 +5,14 @@
 
 export const RELEASES = [
   {
+    version: '6.1.4', name: 'Hotfix', date: '2026-11-29', accent: '#f2e6a8', glyph: '✚',
+    summary: 'The Crucible armor set now has a bonus, Spoils of War: every kill restores shield and speeds up your class ability for a few seconds.',
+    notes: [
+      'Crucible armor set bonus, Spoils of War (3 of 4 pieces, same rule as the other sets). It replaces Battle Scars, which had no bonus. Every kill restores 10% of your shield and makes your class ability recharge 15% faster for 4 seconds',
+      'Spoils of War works on mission enemy kills and on Crucible kills of players and AI Guardians',
+    ],
+  },
+  {
     version: '6.1.3', name: 'Hotfix', date: '2026-11-29', accent: '#f2e6a8', glyph: '✚',
     summary: 'Crucible matches work in peer-to-peer play again: fireteam members see each other and the live match, and the down timer before a revive is shorter.',
     notes: [
