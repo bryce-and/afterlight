@@ -32,7 +32,7 @@ export const net = {
   get isHost() { return this.role === 'host'; },
   get isClient() { return this.role === 'client'; },
   count() { return this.active ? Math.max(1, this.members.length) : 1; },
-  on(type, fn) { this.handlers[type] = fn; },
+  on(type, fn) { if (this.handlers[type]) console.error(`net.on('${type}') registered twice: the later handler replaces the earlier one`); this.handlers[type] = fn; }, // H49: a shared type silently broke the Crucible snapshot
 };
 
 // ?localtest: connect tabs of the same browser through a BroadcastChannel

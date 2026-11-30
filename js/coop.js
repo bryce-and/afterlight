@@ -92,7 +92,7 @@ export function onMissionStart() {
 
 export function launchFireteam(li, mi) {
   const tier = selectedTier(G.save); // U20a: the fireteam plays the leader's campaign pick
-  if (net.isHost) broadcast({ t: 'cs', op: 'setting', v: !!G.save.settings.skipCutscenes }); // U33: the leader's Skip cutscenes setting rules the fireteam
+  if (net.isHost) broadcast({ t: 'cut', op: 'setting', v: !!G.save.settings.skipCutscenes }); // U33: the leader's Skip cutscenes setting rules the fireteam
   if (net.isHost) broadcast({ t: 'start', li, mi, lp: playerPower(G.save), tier }); // U19: members play at no less than the leader's Light
   startMission(li, mi, tier);
 }
@@ -179,7 +179,7 @@ export function announceActChest(pos, n, final) { if (net.isHost) broadcast({ t:
 // ---------------------------------------------------------------------------
 // Downed players and pooled lives (host keeps the count)
 // ---------------------------------------------------------------------------
-export const DOWN_TIME = 18; // seconds a teammate has to revive you before a life is spent
+export const DOWN_TIME = 10; // seconds a teammate has to revive you before a life is spent
 const REVIVE_TIME = 1.5;
 
 /** Downed too long: ask the host to spend a pooled life on me. */

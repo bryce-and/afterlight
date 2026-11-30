@@ -2,7 +2,7 @@
 // stage), run a camera move, speak a voiced line (with its subtitle) and run a small function. The engine builds the sets from primitives on
 // its own THREE.Scene, renders it in place of the game while G.state is 'cutscene', and hands control back when the scene ends or is skipped.
 // Scenes play every time the story point comes up. In a fireteam the leader (host) decides: the leader's Skip cutscenes setting and the leader's
-// Space press apply to everyone, and members cannot skip. The host tells members to play or end a scene with { t: 'cs' } messages.
+// Space press apply to everyone, and members cannot skip. The host tells members to play or end a scene with { t: 'cut' } messages.
 import * as THREE from 'three';
 import { G } from './state.js';
 import { net, send } from './net.js';
@@ -57,7 +57,7 @@ export function playCutscene(id, done = () => {}, o = {}) {
     cam: new THREE.PerspectiveCamera(def.fov || 48, innerWidth / innerHeight, 0.05, 900),
   };
   G.state = 'cutscene';
-  if (net.isHost && o.announce) send({ t: 'cs', op: 'play', id }); // members play the same scene
+  if (net.isHost && o.announce) send({ t: 'cut', op: 'play', id }); // members play the same scene
   document.body.classList.add('cutscene-on');
   setVoiceMode('person');
   $o('.cs-fade').style.opacity = 1;
@@ -100,7 +100,7 @@ function finish() {
     }); });
   }
   document.body.classList.remove('cutscene-on');
-  if (net.isHost && net.active) send({ t: 'cs', op: 'end' });
+  if (net.isHost && net.active) send({ t: 'cut', op: 'end' });
   setVoiceMode(c.prevVoice);
   G.state = c.prev;
   try { c.def.onEnd?.(c.skipped); } catch (e) { console.error(e); }
@@ -177,7 +177,7 @@ export const DEBRIEFS = { earth: 'debrief_earth', mars: 'debrief_mars', dc: 'deb
 export function seekCutscene(t) { if (cur?.ready && t > cur.t) cur.t = t; }
 
 // the leader's messages: its Skip setting, a scene to play, and the end of a scene (it skipped, or the scene ended)
-net.on('cs', (m) => {
+net.on('cut', (m) => {
   if (m.op === 'setting') net.csSkip = !!m.v;
   else if (m.op === 'play') playCutscene(m.id, () => {}, { remote: true });
   else if (m.op === 'end') { net.csEnd = performance.now(); if (cur) { cur.skipped = true; finish(); } }
