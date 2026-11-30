@@ -5,6 +5,14 @@
 
 export const RELEASES = [
   {
+    version: '6.1.3', name: 'Hotfix', date: '2026-11-29', accent: '#f2e6a8', glyph: '✚',
+    summary: 'Crucible matches work in peer-to-peer play again: fireteam members see each other and the live match, and the down timer before a revive is shorter.',
+    notes: [
+      'Fixed Crucible in peer-to-peer play: the host and every fireteam member now see each other\'s Guardians and the live match state (score, clock, zones, crates). Before, no member received the match snapshot',
+      'Co-op: the down timer before a life revives you is 10 seconds, down from 18',
+    ],
+  },
+  {
     version: '6.1.2', name: 'Hotfix', date: '2026-11-28', accent: '#f2e6a8', glyph: '✚',
     summary: 'Verity\'s Brow is reworked as Overcharge, Crown of Tempests recharges grenades faster, enemies no longer spawn outside walkable areas, and Storm Grenade follows the height it lands at.',
     notes: [
