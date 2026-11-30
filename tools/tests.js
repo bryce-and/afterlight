@@ -4354,6 +4354,10 @@ test('U25c Crucible pool: seven legendaries kept out of every pool, covering fou
     eq([it.name, it.rarity, it.crucible, it.frame, it.element, it.perks.length], [w.name, 'legendary', true, w.frame, w.element, 3]);
   }
   ok(!ST.SET_IDS.includes('crucible') && ST.SETS.crucible.crucible, 'set kept out of random sets');
+  { const pc = (slot) => ({ slot, rarity: 'legendary', set: 'crucible' }); // H49: Spoils of War
+    eq(ST.activeSets([pc('helmet'), pc('arms'), pc('legs')]), ['crucible'], 'three Crucible pieces switch the bonus on');
+    eq(ST.activeSets([pc('helmet'), pc('arms')]), [], 'two do not');
+    ok(ST.SETS.crucible.bonus.name === 'Spoils of War' && ST.SET_TUNE.spoilsShield > 0 && ST.SET_TUNE.spoilsShield <= 0.15 && ST.SET_TUNE.spoilsRegen <= 1.2, 'bonus is mod-sized'); }
   for (const [cls, a, b] of [['vanguard', 'Phoenix Strife Helm', 'Phoenix Strife Greaves'], ['stalker', 'Ankaa Seeker Mask', 'Ankaa Seeker Strides'], ['arcanist', 'Wing Discipline Hood', 'Wing Discipline Boots']]) {
     const h = CL.makeCrucibleArmor(100, cls, Math.random, 'helmet'), l = CL.makeCrucibleArmor(100, cls, Math.random, 'legs');
     eq([h.name, l.name, h.set, h.rarity], [a, b, 'crucible', 'legendary']);

@@ -85,6 +85,7 @@ export const STATUS = {
   // armor set bonuses (Fashion Is Endgame)
   crosscounter: { name: 'Cross Counter', group: 'general', glyph: '◆', color: '#f4c542', exotic: true, t: 5 },
   outlawsedge: { name: "Outlaw's Edge", group: 'general', glyph: '✦', color: '#e2b55a', t: 6 },
+  spoils: { name: 'Spoils of War', group: 'general', glyph: '⚔', color: '#c9733a', t: 4 }, // H49: Crucible set bonus
   // one-off procs: a short flash in the buff HUD instead of a line in the top-right feed
   meleeready: { name: 'Melee Ready', group: 'general', glyph: '✊', color: '#5fd3ff', t: 1.5 },
   combo: { name: 'Combination Blow', group: 'general', glyph: '✚', color: '#5fd3ff', t: 1.5 },

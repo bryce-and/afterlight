@@ -2031,6 +2031,14 @@ export class Player {
   setsOnKill(o) {
     if (this.sets.has('moon') && o.source === 'weapon' && o.crit) this.healPct(SET_TUNE.precHeal);
     if (this.sets.has('tangled') && (o.source === 'ability' || o.source === 'melee') && G.time < this.meleeWin) this.status.apply('outlawsedge', { t: SET_TUNE.outlawT, set: true });
+    this.spoilsOfWar();
+  }
+
+  /** H49: Crucible set bonus. A kill (a mission enemy or a Crucible opponent) restores shield and speeds up the class ability for a few seconds. */
+  spoilsOfWar() {
+    if (!this.sets.has('crucible')) return;
+    this.shield = Math.min(this.maxShield, this.shield + this.maxShield * SET_TUNE.spoilsShield);
+    this.status.apply('spoils', { t: SET_TUNE.spoilsT, set: true });
   }
 
   /** Weapon damage from set bonuses (Reef Outlaw). */
@@ -2318,7 +2326,7 @@ export class Player {
     const exo = (this.status.has('quietone') ? QUIET.regen : 1) * (hallow ? HALLOWFIRE.regen : 1);
     const grav = this.exo.has('graviton') && this.status.has('invisible') ? GRAVITON.melee : 1;
     for (const k of ['grenade', 'melee', 'class']) {
-      this.cd[k] = Math.max(0, this.cd[k] - dt * (k === 'class' ? 1 : song) * nez * (this.status.has('heart', k) ? HEART.regen : 1) * boost[k] * exo * (k === 'melee' ? grav : 1) * this.darkRegen(k) * this.prismRegen(k) * this.exoRegen(k)); // H48: Verity's Brow, Crown of Tempests; U22: Chilled, Banner; U27: Transcendent of War, Weavewalk
+      this.cd[k] = Math.max(0, this.cd[k] - dt * (k === 'class' ? (this.status.has('spoils') ? SET_TUNE.spoilsRegen : 1) : song) * nez * (this.status.has('heart', k) ? HEART.regen : 1) * boost[k] * exo * (k === 'melee' ? grav : 1) * this.darkRegen(k) * this.prismRegen(k) * this.exoRegen(k)); // H48: Verity's Brow, Crown of Tempests; U22: Chilled, Banner; U27: Transcendent of War, Weavewalk
     }
     const IC = ASPECT_TUNE.icarus; // Icarus Dash: charges come back one at a time
     if (this.icarus.n < IC.charges && (this.icarus.t -= dt) <= 0) { this.icarus.n++; this.icarus.t = IC.cd; }

@@ -137,7 +137,7 @@ SETS.imperial = {
   bonus: { name: 'Imperial Bearing', desc: 'Favor drains 30% slower, and you take 10% less damage while Favored.' },
   look: look(C(0xe9e2d2, 0xd9a520, 0x1c1424, 0x6a2c9c), { visor: 'wide', crest: 'crown' }, { cuff: 'layered', light: true }, { plate: 'emblem', shoulder: 'tall' }, { knee: 'guard', shin: 'stripe' }),
 };
-// U25: the Crucible set drops only from a finished Crucible match (js/crucible-loot.js). It has no set bonus: it is worn for the look.
+// U25: the Crucible set drops only from a finished Crucible match (js/crucible-loot.js). H49: its set bonus is Spoils of War.
 SETS.crucible = {
   name: 'Crucible', dest: 'The Crucible', crucible: true, pieces: pieces('Crucible', 'Helm', 'Gauntlets', 'Plate', 'Greaves'),
   classPieces: {
@@ -145,7 +145,7 @@ SETS.crucible = {
     stalker: pieces('Ankaa Seeker', 'Mask', 'Grips', 'Vest', 'Strides'),
     arcanist: pieces('Wing Discipline', 'Hood', 'Gloves', 'Robes', 'Boots'),
   },
-  bonus: { name: 'Battle Scars', desc: 'No bonus. This set is worn for its look.' },
+  bonus: { name: 'Spoils of War', desc: 'Kills restore 10% of your shield and make your class ability recharge 15% faster for 4 seconds.' },
   look: look(C(0x585c64, 0xb07a3a, 0x2a2d32, 0xa3222a), { visor: 'wide', crest: 'horns' }, { cuff: 'layered' }, { plate: 'crucible', shoulder: 'big' }, { knee: 'guard', shin: 'plated' }),
 };
 // U27: each family's class item silhouette (Hunter long / split / tattered cloak, Titan sash / tabard / banner mark, Warlock ring / orbit / band bond)
@@ -166,7 +166,7 @@ export const setPieceName = (set, slot, classId) => {
 const CLASS_ITEM_PIECE = { vanguard: 'Mark', stalker: 'Cloak', arcanist: 'Bond' };
 
 /** Set bonus numbers (the Player reads these). */
-export const SET_TUNE = { reload: 0.85, precHeal: 0.2, orbCharge: 1, regenDelay: 0.75, outlawDmg: 1.15, outlawT: 6, superPassive: 1.1, classCd: 0.85, meleeCd: 0.85 };
+export const SET_TUNE = { reload: 0.85, precHeal: 0.2, orbCharge: 1, regenDelay: 0.75, outlawDmg: 1.15, outlawT: 6, superPassive: 1.1, classCd: 0.85, meleeCd: 0.85, spoilsShield: 0.1, spoilsT: 4, spoilsRegen: 1.15 };
 
 /** The look an armor piece shows: its set, the exotic look, or a plain look by rarity. */
 export function lookOf(item) {

@@ -415,6 +415,7 @@ export function localKill(fromNet = false) {
   const Mi = G.mission, C = Mi.crucible, P = G.player;
   Mi.kills++; C.stats.kills++;
   if (P && !P.superActive) P.superCharge = Math.min(100, P.superCharge + 4);
+  P?.spoilsOfWar?.(); // H49: Crucible set bonus
   if (fromNet) ui.hitmarker(false, true);
   sfx.kill?.();
 }
