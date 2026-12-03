@@ -3720,7 +3720,7 @@ export class Player {
         else { rx -= r * 0.6; vm.position.y -= r * 0.08; rz += r * 0.4; }
       } else if (ud.barrel) { ud.barrel.rotation.x = 0; ud.shell.visible = false; }
       if (this.switchT > 0) vm.position.y -= (this.switchT / this.switchMax) * 0.35;
-      if (ud.bow) rz += poseBow(ud.bow, w, vm, a);
+      if (ud.bow) rz += poseBow(ud.bow, w, vm, a, this.sprintT);
       if (w.A.mode === 'charge' && w.charge > 0) { vm.position.x += (Math.random() - 0.5) * 0.006 * w.charge; vm.position.y += (Math.random() - 0.5) * 0.006 * w.charge; }
     }
     ry += this.sprintT * 0.5; rx -= this.sprintT * 0.15; vm.position.x -= this.sprintT * 0.04;
