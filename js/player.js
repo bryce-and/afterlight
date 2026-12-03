@@ -1000,7 +1000,7 @@ export class Player {
   applyHit(w, e, dmg, crit, point, o = {}) {
     if (e.isGuardian) return this.pvpHit(w, e, crit, point, o); // U25: a Guardian takes the weapon's PvP numbers, nothing else (no perks, Light or tier)
     if (crit && w.has('fullstop') && !(e.shield > 0)) dmg *= ARSENAL.fullStop; // Forerunner: Full Stop
-    const m = o.isSuper ? 1 : this.weaponDmgMult(w, crit) * outgoing(this, e) * this.perkMult(w, e, crit); // U24: Horde boons; U31: target-aware perks
+    const m = o.isSuper ? 1 : this.weaponDmgMult(w, crit) * outgoing(this, e, w, crit) * this.perkMult(w, e, crit); // U24: Horde boons; U31: target-aware perks
     const element = o.element ?? wEl(w);
     const prowl = !o.isSuper && this.asp.has('prowl') && !this.prowlUsed && (this.status.has('invisible') || this.prowlShot); // On the Prowl
     if (prowl) this.prowlUsed = true;

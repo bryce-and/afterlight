@@ -52,7 +52,7 @@ import { updatePatrol, leavePatrol } from './patrol.js';
 import { keyName } from './keybinds.js';
 import { freeScene } from './gpu-free.js';
 import { updateCrucible, cleanupCrucible, pvpDealDamage, pvpDamagePlayer, pvpExplodeHit } from './crucible.js';
-import { dropMult } from './boon-run.js';
+import { dropMult, abilityBoon } from './boon-run.js';
 import { startBoonRun, endBoonRun, takeOption, weaponPool, itemForOption, newWave, beaconDrops } from './boon-run.js';
 import { BOON_BY_ID, HORDE_SCALE, ENDLESS_SCALE, waveScale, newDropPlan, shouldDropBoon, shouldDropRare, orbTier, RARE_ORB_SLOT, DROP_ELITE_WEIGHT, offerSeed, rollOrbOffer, BOSS_ORB_SLOT, ORB_IDLE_SECONDS, enemySpotOk, playerSpotOk, pickFairSpot, nearestDist, ringCandidates, SPAWN_RULES } from './boons.js';
 import { openBoonMenu, closeBoonMenu } from './rewards-ui.js';
@@ -950,6 +950,7 @@ export function dealDamage(e, amount, o = {}) {
   if (!o.raw && G.player?.buildMult) dmg *= G.player.buildMult(o); // aspects and fragments
   if (!o.raw && !o.remoteHit && !o.jolted && !o.companion && G.player?.art?.on) { G.player.art.onHit(G.player, e, o); dmg *= G.player.art.dmgMult(G.player, e, o); } // U35: artifact mods
   if (!o.raw && !o.remoteHit && G.player?.prismMult) { dmg *= G.player.prismMult(o); G.player.prismFill(o, dmg); } // U27: Transcendence damage, and your hit fills the meters
+  if (!o.raw && !o.remoteHit) dmg *= abilityBoon(o.source); // U38: ability and super damage boons
   if (!o.raw && e.isBoss && o.source === 'super') dmg *= 0.75;
   // subclass traits on this player's own grenade and melee hits (never on relayed hits or jolt chains)
   // (companions such as Arc Soul are not grenade or melee hits, so they don't carry traits or mod procs either)

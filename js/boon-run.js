@@ -6,7 +6,7 @@ import { makeWeapon as makeItemWeapon, makeExotic } from './loot.js';
 import { lightning, sparks } from './effects.js';
 import { ELEMENTS, EXOTIC_RANDOM_WEAPONS, ARCHETYPES } from './data.js';
 import {
-  newBoonRun, resetBoonRun, boonTotals, damageMult, damageTakenMult, reloadTimeMult, magMult, shieldMult, speedMult, jumpMult, extraDrops, shotCount, MULTISHOT_EXTRA_DMG,
+  newBoonRun, resetBoonRun, boonTotals, damageMult, damageTakenMult, reloadTimeMult, magMult, shieldMult, speedMult, jumpMult, extraDrops, shotCount, MULTISHOT_EXTRA_DMG, reserveMult, abilityMult,
   chargeMult, specialDropMult, frostSlow, BOON_CONST, BOONS, BOON_BY_ID, applyOption, rollOffer, addBoon,
 } from './boons.js';
 import { dealDamage, enemiesNear, explode } from './game.js';
@@ -77,6 +77,12 @@ export function refreshBoons(P) {
     const m = Math.max(1, Math.round(w.magBase * magMult(bt())));
     w.mag = m;
     w.ammo = Math.min(w.ammo, m);
+    if (w.reserve !== Infinity) { // Ammo Satchel: the extra capacity arrives filled
+      w.reserveBase ??= w.maxReserve;
+      const r = Math.round(w.reserveBase * reserveMult(bt()));
+      w.reserve = Math.max(0, w.reserve + r - w.maxReserve);
+      w.maxReserve = r;
+    }
   }
 }
 
@@ -90,6 +96,7 @@ export function applyBoonStats(P) {
   if (hp > P.maxHealth) P.health += hp - P.maxHealth;
   P.maxHealth = hp; P.health = Math.min(P.health, hp);
   if (t.regen) { P.regenRate *= 1 + t.regen; P.regenDelay /= 1 + t.regen; }
+  if (t.regenSoon) P.regenDelay /= 1 + t.regenSoon;
   P.speed *= speedMult(t);
   P.jumpV *= jumpMult(t);
   P.superRate *= chargeMult(t, 'super');
@@ -114,14 +121,17 @@ function momentumStacks() {
   return S.momentum.length;
 }
 /** The boon multiplier for one weapon hit on enemy e. */
-export function outgoing(P, e) {
+export function outgoing(P, e, w = null, crit = false) {
   if (!on() || !e) return 1;
   const t = bt();
   return damageMult(t, {
     boss: !!e.isBoss, elite: !!(e.isBoss ? false : e.tier === 'major' || e.cls === 'heavy'),
+    crit, slot: w?.item?.slot, magFrac: w?.mag ? w.ammo / w.mag : null, dist: P.pos.distanceTo(e.pos), airborne: !P.onGround,
     shieldDown: P.maxShield > 0 && P.shield <= 0, targetFrac: e.maxHp ? e.hp / e.maxHp : null, selfFrac: P.maxHealth ? P.health / P.maxHealth : null, momentumStacks: momentumStacks(),
   });
 }
+/** The boon multiplier for a grenade, melee or super hit. */
+export const abilityBoon = (source) => (on() ? abilityMult(bt(), source) : 1);
 /** After a weapon hit lands: Frostbite slow, Arc Conductor chain (precision), Ricochet. `dmg` is the hit's final damage. */
 export function afterHit(P, e, dmg, crit, point) {
   if (!on() || !e || e.isGuardian) return;
@@ -145,6 +155,12 @@ export function afterHit(P, e, dmg, crit, point) {
 }
 
 // ---- kills ----
+/** Moves a share of the magazine from reserves into it (at least 1 round). */
+function refill(w, frac) {
+  if (!(w.reserve > 0)) return;
+  const give = Math.min(w.reserve, Math.max(1, Math.ceil(w.mag * frac)), w.mag - w.ammo);
+  if (give > 0) { w.ammo += give; if (w.reserve !== Infinity) w.reserve -= give; }
+}
 export function onKillBoons(P, e, o) {
   if (!on()) return;
   const t = bt(), S = G.mission.boonState;
@@ -159,15 +175,15 @@ export function onKillBoons(P, e, o) {
       dealDamage(x, (e.maxHp || 100) * 0.5, { element: 'arc', source: 'perk', pos: _c.clone() });
     }
   }
+  const ability = o.source === 'ability' || o.source === 'melee' || o.source === 'super';
+  if (t.meleeHeal && (o.source === 'melee' || (o.source === 'ability' && P.meleeT > 0))) P.healPct(Math.min(1, t.meleeHeal));
+  if (t.abilityShield && ability) P.shield = Math.min(P.maxShield, P.shield + P.maxShield * t.abilityShield);
+  if (t.precSuper && o.crit && !P.superActive) P.superCharge = Math.min(100, P.superCharge + t.precSuper);
+  if (t.killReserve && P.weapon && P.weapon.reserve !== Infinity) P.weapon.reserve = Math.min(P.weapon.maxReserve, P.weapon.reserve + Math.max(1, Math.round(P.weapon.maxReserve * t.killReserve)));
+  if (t.precRefill && o.crit && o.weapon) refill(o.weapon, t.precRefill);
   if (t.momentum) S.momentum.push(G.time + BOON_CONST.momentumSecs);
   if (t.rushSpeed) S.rushUntil = G.time + BOON_CONST.rushSecs;
-  if (t.gravePct) {
-    const w = P.weapon;
-    if (w && w.reserve > 0) {
-      const give = Math.min(w.reserve === Infinity ? Infinity : w.reserve, Math.max(1, Math.ceil(w.mag * t.gravePct)), w.mag - w.ammo);
-      if (give > 0) { w.ammo += give; if (w.reserve !== Infinity) w.reserve -= give; }
-    }
-  }
+  if (t.gravePct && P.weapon) refill(P.weapon, t.gravePct);
   if (t.crownBlast && o.crit) {
     const c = e.center(new THREE.Vector3());
     explode(c, BOON_CONST.crownBlastRadius, (e.maxHp || 100) * BOON_CONST.crownBlastDmg * Math.min(3, t.crownBlast), 'solar', { source: 'perk', small: true });
@@ -252,7 +268,7 @@ export function onGrenade(P, pt) {
 
 // ---- damage taken ----
 /** Iron Skin: returns the reduced amount. */
-export const incoming = (amount) => (on() ? amount * damageTakenMult(bt(), G.player?.shield > 0) : amount);
+export const incoming = (amount) => (on() ? amount * damageTakenMult(bt(), G.player?.shield > 0, G.player?.health < G.player?.maxHealth * BOON_CONST.lastStandBelow) : amount);
 /** Multishot: { total, extra, dmg } for a gun that fires `base` bullets (no boon: { total: base, extra: 0 }). */
 export const shots = (base, slot = 'primary') => (on() && slot === 'primary' ? { ...shotCount(bt(), base), dmg: MULTISHOT_EXTRA_DMG } : { total: base, extra: 0, dmg: 1 }); // U31: Multishot only works on primary-ammo weapons
 /** Beacon: extra boon orbs this round. */

@@ -46,6 +46,34 @@ export const BOONS = [
   { id: 'cooldown_rebate', name: 'Cooldown Rebate', desc: 'Kills cut grenade, melee and class cooldowns by a further 2%', fx: { killCd: 0.02 } },
   { id: 'siphon', name: 'Siphon', desc: 'Kills restore 3% of your maximum shield', fx: { killShield: 0.03 } },
   { id: 'adrenaline_rush', name: 'Adrenaline Rush', desc: 'Kills give +10% move speed for 3 s', fx: { rushSpeed: 0.10 } },
+  // U38: more common boons (new conditions read in damageMult, abilityMult, damageTakenMult and boon-run.js)
+  { id: 'sharpshooter', name: 'Sharpshooter', desc: '+10% precision damage', fx: { precDmg: 0.10 } },
+  { id: 'sidearm_drill', name: 'Drill Sergeant', desc: '+10% primary weapon damage', fx: { primaryDmg: 0.10 } },
+  { id: 'specialist', name: 'Specialist', desc: '+10% special weapon damage', fx: { specialDmg: 0.10 } },
+  { id: 'siege_breaker', name: 'Siege Breaker', desc: '+10% heavy weapon damage', fx: { heavyDmg: 0.10 } },
+  { id: 'point_blank', name: 'Point Blank', desc: '+12% damage to enemies within 10 m', fx: { closeDmg: 0.12 } },
+  { id: 'long_watch', name: 'Long Watch', desc: '+12% damage to enemies beyond 25 m', fx: { farDmg: 0.12 } },
+  { id: 'skybreaker', name: 'Skybreaker', desc: '+15% weapon damage while airborne', fx: { airDmg: 0.15 } },
+  { id: 'untouched', name: 'Untouched', desc: '+10% damage while at full health', fx: { healthyDmg: 0.10 } },
+  { id: 'crowd_control', name: 'Crowd Control', desc: '+10% damage to rank-and-file enemies', fx: { minorDmg: 0.10 } },
+  { id: 'final_rounds', name: 'Final Rounds', desc: '+15% damage from the last quarter of a magazine', fx: { lastRounds: 0.15 } },
+  { id: 'volatile_charge', name: 'Volatile Charge', desc: '+15% grenade and melee damage', fx: { abilityDmg: 0.15 } },
+  { id: 'radiant_fury', name: 'Radiant Fury', desc: '+12% super damage', fx: { superDmg: 0.12 } },
+  { id: 'deadeye_return', name: 'Deadeye Return', desc: 'Precision kills refill 8% of the magazine from reserves', fx: { precRefill: 0.08 } },
+  { id: 'focused_light', name: 'Focused Light', desc: 'Precision kills add 1% to your super', fx: { precSuper: 1 } },
+  { id: 'bloodied_knuckles', name: 'Bloodied Knuckles', desc: 'Melee kills restore 15% health', fx: { meleeHeal: 0.15 } },
+  { id: 'ward_spark', name: 'Ward Spark', desc: 'Grenade, melee and super kills restore 10% of your maximum shield', fx: { abilityShield: 0.10 } },
+  { id: 'pack_rat', name: 'Pack Rat', desc: 'Kills restore 1% of reserve ammo to the weapon in hand', fx: { killReserve: 0.01 } },
+  { id: 'grit', name: 'Grit', desc: 'Take about 20% less damage below 30% health', fx: { lowGuard: 0.25 } },
+  { id: 'ammo_satchel', name: 'Ammo Satchel', desc: '+20% reserve ammo', fx: { reserve: 0.20 } },
+  { id: 'quick_mend', name: 'Quick Mend', desc: 'Health and shield start recharging 25% sooner', fx: { regenSoon: 0.33 } },
+  { id: 'sprinter', name: 'Sprinter', desc: 'Move 7% faster', fx: { speed: 0.07 } },
+  { id: 'spring_heels', name: 'Spring Heels', desc: 'Jump 14% higher', fx: { jump: 0.14 } },
+  { id: 'twin_charge', name: 'Twin Charge', desc: 'Grenade and melee charge 35% faster', fx: { grenadeRate: 0.35, meleeRate: 0.35 } },
+  { id: 'inner_focus', name: 'Inner Focus', desc: 'Super and class ability charge 35% faster', fx: { superRate: 0.35, classRate: 0.35 } },
+  { id: 'thick_hide', name: 'Thick Hide', desc: '+8% maximum health and take about 4% less damage', fx: { hpMax: 0.08, toughness: 0.04 } },
+  { id: 'brawler', name: 'Brawler', desc: 'Melee charges 30% faster and abilities hit 8% harder', fx: { meleeRate: 0.3, abilityDmg: 0.08 } },
+  { id: 'demolitionist', name: 'Demolitionist', desc: 'Grenades charge 30% faster and abilities hit 8% harder', fx: { grenadeRate: 0.3, abilityDmg: 0.08 } },
   // Rare boons: the rounds mods and other build-makers. Never in a normal orb; only a rare orb (any kill, low chance) offers them.
   { id: 'crown_detonation', name: 'Crown Detonation', desc: 'Precision kills make the corpse explode', fx: { crownBlast: 1 }, rare: true, max: 3 },
   { id: 'arc_conductor', name: 'Arc Conductor', desc: 'Precision hits chain lightning to the nearest enemy', fx: { arcChain: 1 }, rare: true, max: 3 },
@@ -98,6 +126,7 @@ export function findBoon(text) {
 export const BOON_CONST = {
   momentumMax: 10, momentumSecs: 5,      // Momentum: stacks of kill bonus, and how long each lasts
   lastStandBelow: 0.30, executeBelow: 0.30,
+  closeRange: 10, farRange: 25, lastRoundsBelow: 0.25,
   rushSecs: 3, frostSecs: 2, frostMax: 0.8, // Frostbite slows at most 80%
   ricochetDmg: 0.30, ricochetRange: 9,    // Ricochet Rounds: damage fraction and search radius (m)
   crownBlastRadius: 4, crownBlastDmg: 0.6, // Crown Detonation: radius (m) and fraction of the kill's damage
@@ -145,7 +174,10 @@ const g = (t, k) => t[k] || 0;
 /** The multiplier each charge runs at: 1 with no boon, 2 with one, 3 with two. */
 export const chargeMult = (t, kind) => 1 + g(t, `${kind}Rate`);
 /** Damage taken multiplier: 1 with no boon; 10% per stack as a share (1 / (1 + 0.1n)), so it falls forever but never reaches 0. */
-export const damageTakenMult = (t, shieldUp = false) => Math.max(BOON_CONST.toughnessFloor, 1 / (1 + g(t, 'toughness') + (shieldUp ? g(t, 'shieldGuard') : 0)));
+export const damageTakenMult = (t, shieldUp = false, low = false) => Math.max(BOON_CONST.toughnessFloor, 1 / (1 + g(t, 'toughness') + (shieldUp ? g(t, 'shieldGuard') : 0) + (low ? g(t, 'lowGuard') : 0)));
+export const reserveMult = (t) => 1 + g(t, 'reserve');
+/** Grenade, melee and super damage (weapons go through damageMult). */
+export const abilityMult = (t, source) => 1 + (source === 'ability' || source === 'melee' ? g(t, 'abilityDmg') : source === 'super' ? g(t, 'superDmg') : 0);
 /** Reload time multiplier: 20% faster per stack as a rate, never below the floor. */
 export const reloadTimeMult = (t) => Math.max(BOON_CONST.reloadFloor, 1 / (1 + g(t, 'reload')));
 export const magMult = (t) => 1 + g(t, 'mag');
@@ -166,12 +198,20 @@ export const specialDropMult = (t) => 1 + g(t, 'specialDrop');
 export const frostSlow = (t) => Math.min(BOON_CONST.frostMax, g(t, 'frost'));
 
 /**
- * The outgoing damage multiplier for one hit. `ctx`: { boss, elite, targetFrac (target health 0-1), selfFrac (own health 0-1), momentumStacks }.
+ * The outgoing damage multiplier for one hit. `ctx`: { boss, elite, targetFrac (target health 0-1), selfFrac (own health 0-1), momentumStacks, shieldDown, crit, slot, dist (m), airborne, magFrac (rounds left 0-1) }.
  * All additive terms add to one bonus, so many stacks grow it linearly (never exponentially).
  */
 export function damageMult(t, ctx = {}) {
   let bonus = 0;
   bonus += g(t, 'dmg');
+  if (ctx.crit) bonus += g(t, 'precDmg');
+  if (ctx.slot) bonus += g(t, `${ctx.slot}Dmg`);
+  if (ctx.dist != null && ctx.dist <= BOON_CONST.closeRange) bonus += g(t, 'closeDmg');
+  if (ctx.dist != null && ctx.dist >= BOON_CONST.farRange) bonus += g(t, 'farDmg');
+  if (ctx.airborne) bonus += g(t, 'airDmg');
+  if (ctx.selfFrac != null && ctx.selfFrac >= 0.99) bonus += g(t, 'healthyDmg');
+  if (ctx.boss === false && ctx.elite === false) bonus += g(t, 'minorDmg');
+  if (ctx.magFrac != null && ctx.magFrac <= BOON_CONST.lastRoundsBelow) bonus += g(t, 'lastRounds');
   if (ctx.targetFrac != null && ctx.targetFrac >= 0.99) bonus += g(t, 'opener');
   if (ctx.shieldDown) bonus += g(t, 'exposed');
   if (ctx.boss) bonus += g(t, 'bossDmg');
