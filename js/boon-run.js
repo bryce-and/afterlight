@@ -7,7 +7,7 @@ import { lightning, sparks } from './effects.js';
 import { ELEMENTS, EXOTIC_RANDOM_WEAPONS, ARCHETYPES } from './data.js';
 import {
   newBoonRun, resetBoonRun, boonTotals, damageMult, damageTakenMult, reloadTimeMult, magMult, shieldMult, speedMult, jumpMult, extraDrops, shotCount, MULTISHOT_EXTRA_DMG, reserveMult, abilityMult,
-  chargeMult, specialDropMult, frostSlow, BOON_CONST, BOONS, BOON_BY_ID, applyOption, rollOffer, addBoon,
+  chargeMult, specialDropMult, frostSlow, PULSES, pulseEvery, pulseDamage, cullable, BOON_CONST, BOONS, BOON_BY_ID, applyOption, rollOffer, addBoon,
 } from './boons.js';
 import { dealDamage, enemiesNear, explode } from './game.js';
 
@@ -145,6 +145,9 @@ export function afterHit(P, e, dmg, crit, point) {
     }
   }
   roundsAfter(P, e, dmg, point);
+  if (t.cull && e.alive && e.maxHp && cullable(t, e.hp / e.maxHp, !!e.isBoss, e.shield)) {
+    dealDamage(e, e.maxHp * 2, { raw: true, element: 'void', source: 'perk', pos: e.center(new THREE.Vector3()) });
+  }
   if (t.ricochet) {
     const n = Math.min(4, Math.round(t.ricochet));
     for (const o of enemiesNear(e.pos, BOON_CONST.ricochetRange, n, e)) {
@@ -184,6 +187,15 @@ export function onKillBoons(P, e, o) {
   if (t.momentum) S.momentum.push(G.time + BOON_CONST.momentumSecs);
   if (t.rushSpeed) S.rushUntil = G.time + BOON_CONST.rushSecs;
   if (t.gravePct && P.weapon) refill(P.weapon, t.gravePct);
+  if (t.abilityRefund && ability) for (const k of ['grenade', 'melee']) P.cd[k] = Math.max(0, P.cd[k] - P.cdMax[k] * Math.min(0.5, t.abilityRefund));
+  if (t.killReload && o.source === 'weapon' && o.weapon && Math.random() < t.killReload) refill(o.weapon, 1);
+  // blasts only start from a direct weapon or melee kill, so a blast's own kills never chain into more
+  if (t.killBlast && o.source === 'weapon' && Math.random() < t.killBlast) {
+    explode(e.center(new THREE.Vector3()), BOON_CONST.killBlastRadius, (e.maxHp || 100) * BOON_CONST.killBlastDmg, 'solar', { source: 'perk', small: true });
+  }
+  if (t.meleeBlast && (o.source === 'melee' || (o.source === 'ability' && P.meleeT > 0))) {
+    explode(e.center(new THREE.Vector3()), BOON_CONST.meleeBlastRadius, (e.maxHp || 100) * BOON_CONST.meleeBlastDmg * Math.min(3, t.meleeBlast), 'kinetic', { source: 'perk' });
+  }
   if (t.crownBlast && o.crit) {
     const c = e.center(new THREE.Vector3());
     explode(c, BOON_CONST.crownBlastRadius, (e.maxHp || 100) * BOON_CONST.crownBlastDmg * Math.min(3, t.crownBlast), 'solar', { source: 'perk', small: true });
@@ -202,6 +214,7 @@ export function roundsDeal(w, e, crit) {
   if (t.staticJolt) o.jolt = 4;
   if (t.voidWeaken && n % 3 === 0) o.weaken = 3;
   if (t.unravelCrit && crit) o.unravel = 3;
+  if (t.weakenCrit && crit) o.weaken = 3;
   if (t.burnDot) o.burn = 3;
   if (t.toxic) o.poison = 5;
   return Object.keys(o).length ? o : null;
@@ -224,9 +237,31 @@ function roundsAfter(P, e, dmg, point) {
     if (S.blastN % 6 === 0) explode(point.clone ? point.clone() : e.center(new THREE.Vector3()), 3, dmg * 0.5 * Math.min(4, t.blastRounds), 'solar', { source: 'perk', small: true, jolted: true });
   }
 }
-/** Per frame: apply the DOT ticks. */
+/** Dying Star and Stormcaller's Crown. A pulse waits, ready, until something is in range. */
+function pulseTick() {
+  const t = bt(), P = G.player, S = G.mission.boonState;
+  if (!P || P.dead) return;
+  for (const kind of ['nova', 'bolt']) {
+    const every = pulseEvery(t, kind);
+    if (!every) continue;
+    const next = ((S.pulses ||= {})[kind] ??= G.time + every);
+    if (G.time < next) continue;
+    const K = PULSES[kind], hits = enemiesNear(P.pos, K.range, K.targets);
+    if (!hits.length) continue;
+    S.pulses[kind] = G.time + every;
+    const from = P.pos.clone().setY(P.pos.y + 1.2);
+    if (kind === 'nova') sparks(from, ELEMENTS.solar.hex, 50, K.range, 0.12, 0.6);
+    for (const x of hits) {
+      const at = x.center(new THREE.Vector3());
+      if (kind === 'bolt') lightning(at.clone().setY(at.y + 12), at, ELEMENTS.arc.hex, 0.05);
+      dealDamage(x, pulseDamage(kind, x.maxHp || 100, !!x.isBoss), { raw: true, element: K.element, source: 'perk', pos: at });
+    }
+  }
+}
+/** Per frame: the timed exotic pulses and the DOT ticks. */
 export function roundsTick() {
   if (!on()) return;
+  pulseTick();
   const S = G.mission.boonState, dots = S?.dots;
   if (!dots?.size) return;
   for (const [e, d] of dots) {

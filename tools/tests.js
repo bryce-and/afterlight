@@ -4398,11 +4398,11 @@ const near = (a, b, tol = 1e-9, msg = '') => { if (Math.abs(a - b) > tol) throw 
 const seeded = (seed) => { let a = seed; return () => { a = (a * 1664525 + 1013904223) >>> 0; return a / 4294967296; }; };
 const WPOOL = [{ slot: 'kinetic', name: 'Legend A', exotic: false }, { slot: 'energy', name: 'Legend B', exotic: false }, { slot: 'heavy', name: 'Exo C', exotic: true }];
 
-test('U38 boons: 79 data rows (57 common, 16 rare, 6 exotic), unique ids, each with an effect', () => {
-  eq(BN.BOONS.length, 79);
-  eq(['common', 'rare', 'exotic'].map((t) => BN.BOONS.filter((b) => BN.boonTier(b) === t).length), [57, 16, 6]);
-  eq(new Set(BN.BOONS.map((b) => b.id)).size, 79, 'unique ids');
-  eq(new Set(BN.BOONS.map((b) => b.name)).size, 79, 'unique names');
+test('U38 boons: 103 data rows (57 common, 30 rare, 16 exotic), unique ids, each with an effect', () => {
+  eq(BN.BOONS.length, 103);
+  eq(['common', 'rare', 'exotic'].map((t) => BN.BOONS.filter((b) => BN.boonTier(b) === t).length), [57, 30, 16]);
+  eq(new Set(BN.BOONS.map((b) => b.id)).size, 103, 'unique ids');
+  eq(new Set(BN.BOONS.map((b) => b.name)).size, 103, 'unique names');
   for (const b of BN.BOONS) { ok(b.name && b.desc, b.id); ok(Object.keys(b.fx).length > 0, `${b.id} has fx`); }
 });
 
@@ -4990,6 +4990,17 @@ test('U38 common boons: conditional weapon, ability and defense bonuses', () => 
   near(BN.abilityMult(of('volatile_charge'), 'melee'), 1.15, 1e-9); near(BN.abilityMult(of('volatile_charge'), 'weapon'), 1, 1e-9); near(BN.abilityMult(of('radiant_fury'), 'super'), 1.12, 1e-9);
   near(BN.damageTakenMult(of('grit'), false, true), 0.8, 1e-9); eq(BN.damageTakenMult(of('grit')), 1);
   near(BN.reserveMult(of('ammo_satchel')), 1.2, 1e-9);
+});
+
+test('U38 new rare and exotic boons: trade-offs, culling and timed pulses', () => {
+  const of = (id, n = 1) => BN.boonTotals({ boons: { [id]: n } });
+  near(BN.damageMult(of('glass_cannon')), 1.2, 1e-9); near(BN.damageTakenMult(of('glass_cannon')), 1 / 0.87, 1e-9, 'takes more');
+  ok(BN.damageTakenMult({ toughness: -5 }) === 2, 'a damage penalty never runs away');
+  const c = of('reapers_verdict');
+  eq([BN.cullable(c, 0.10), BN.cullable(c, 0.20), BN.cullable(c, 0.10, true), BN.cullable(c, 0.10, false, 50), BN.cullable({}, 0.01)], [true, false, false, false, false]);
+  eq(BN.cullable(of('reapers_verdict', 9), 0.31), false, 'capped');
+  eq([BN.pulseEvery({}, 'nova'), BN.pulseEvery(of('dying_star'), 'nova'), BN.pulseEvery(of('dying_star', 2), 'nova'), BN.pulseEvery(of('stormcallers_crown'), 'bolt')], [0, 8, 4, 3]);
+  near(BN.pulseDamage('nova', 1000, false), 250); near(BN.pulseDamage('nova', 1000, true), 15); near(BN.pulseDamage('bolt', 1000, true), 10);
 });
 
 test('H30b scale-back: starting values are smaller, stacks still add linearly', () => {
