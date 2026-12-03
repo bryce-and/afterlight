@@ -155,3 +155,8 @@ Decisions through 2026-11-09 are in `archive/DECISIONS_TO_2026-11-09.md`; grep i
 | 2026-12-03 | U37: `docs/reference/BOWS_RESEARCH.md` is force-added to git although `docs/reference/` is gitignored (text only). | Claude (U37) |
 | 2026-12-03 | U37: AI Guardians do not use bows. | Claude (U37) |
 | 2026-12-03 | U37: the Le Monarque void cloud, the Trinity Ghoul surface shock and the Hierarchy of Needs seeker bursts are off in Crucible. | Claude (U37) |
+| 2026-12-03 | U38: Roguelike orb drops use a flat budget (`ORB_BUDGET`: 2 a round for waves 1-3, then 3, whatever the enemy count or fireteam size) instead of a share of the enemies. Beacon adds 1. | Claude (U38) |
+| 2026-12-03 | U38: Boons have three tiers, common, rare and exotic. Rare boons come from blue rare orbs (`RARE_DROP`: low chance per kill, higher for elites, at most one a round). The elemental rounds, Ricochet, Arc Conductor, Crown Detonation, Multishot and Beacon come only from rare orbs. | Claude (U38) |
+| 2026-12-03 | U38: Boons have stack caps: common 5 (`STACK_CAP`), rare 1 to 4, exotic 2 or 3 (a `max` on each row). | Claude (U38) |
+| 2026-12-03 | U38: Weapon swaps also offer the Crucible and dungeon legendaries and the mission and dungeon exotics. They are for the run only and grant nothing to the save. | Claude (U38) |
+| 2026-12-03 | U38: Enemy scaling (`HORDE_SCALE`, `ENDLESS_SCALE`) is unchanged even though late runs hold far fewer boons. Tune `HORDE_SCALE.hpPerWave` if late waves drag. | Claude (U38) |

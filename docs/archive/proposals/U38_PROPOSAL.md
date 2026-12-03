@@ -1,5 +1,5 @@
-# U38: Roguelike boon balance (built 2026-12-03, not released)
-Bryce asked for this and said to go with whatever design was needed, so it was built without a separate Gate B stop. Version and name are not chosen yet.
+# U38: Roguelike boon balance (released as v6.3 "Boons", 2026-12-03)
+Built on `update/38-boon-balance` without a separate Gate B stop, at Bryce's request. Released as v6.3 "Boons" on 2026-12-03.
 
 ## Shipped on `update/38-boon-balance`
 - Common orbs: 2 a round for waves 1-3, then 3 for good, whatever the enemy count or fireteam size (`ORB_BUDGET`). Beacon: +1, single use.
@@ -11,7 +11,7 @@ Bryce asked for this and said to go with whatever design was needed, so it was b
 - Multishot is still capped at 4 stacks in total, so Multishot picks on top of two Hydra's Maws add nothing.
 - Weapon swaps: bows come up far more (`BOW_SHARE` 0.2 draws from bows alone) and every pool holds a legendary bow. All four exotic bows are in the exotic draw.
 - Weapon swaps also offer the Crucible and dungeon legendaries (one of each in every pool) and the mission and dungeon exotics (Blight Edge, Anarchy, Sovereign's Gaze). Run only; nothing is granted to the save.
-- Stack caps: common 5 (`STACK_CAP`), rare 1-4, exotic 1-3. Boss orbs unchanged.
+- Stack caps: common 5 (`STACK_CAP`), rare 1-4, exotic 2-3. Boss orbs unchanged.
 - A suicide unit's own blast no longer uses up an orb.
 
 ## Checks

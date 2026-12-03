@@ -231,12 +231,13 @@ The module map is in the README. These notes cover systems added during the over
 - Crucible set bonus (H50): `SETS.crucible` in `js/style.js` is Spoils of War (3 of 4 pieces). `Player.spoilsOfWar()` in `js/player.js` runs on each kill from the `localKill` hook in `js/crucible.js`; it restores `SET_TUNE.spoilsShield` of max shield and applies the `spoils` status (`js/status.js`, `SET_TUNE.spoilsT` seconds), which scales class ability recharge by `SET_TUNE.spoilsRegen`.
 
 ## Roguelike runs (v5.1, U24, `js/boons.js`, `js/boon-run.js`, `js/deathcam.js`)
-- `js/boons.js` is pure rules with no rendering dependency, covered by tests in `tools/tests.js`: `BOONS` (25), `BOON_EVERY`, `rollOffers` (weapon swaps via `WEAPON_OFFER_CHANCE`), stacking (`addBoon`, `boonTotals`), `HORDE_SCALE` and `ENDLESS_SCALE` through `waveScale`, and the fair-spawn rules (`SPAWN_RULES`, `enemySpotOk`, `playerSpotOk`, `pickFairSpot`).
+- `js/boons.js` is pure rules with no rendering dependency, covered by tests in `tools/tests.js`: `BOONS` (103: 57 common, 30 rare, 16 exotic), `BOON_EVERY`, `rollOffers` (weapon swaps via `WEAPON_OFFER_CHANCE`), stacking (`addBoon`, `boonTotals`), `HORDE_SCALE` and `ENDLESS_SCALE` through `waveScale`, and the fair-spawn rules (`SPAWN_RULES`, `enemySpotOk`, `playerSpotOk`, `pickFairSpot`).
 - `js/boon-run.js` wires them in: `startBoonRun` and `endBoonRun` (run state lives on `mission.boonRun` and resets each run), `takeOption`, and the stat hooks (`applyBoonStats`, `outgoing`, `afterHit`, `incoming`, `onKillBoons`, `onGrenade`). `HORDE_KIT` is the start kit: a random legendary primary, special and heavy (any archetype of each slot), since v5.4.1.
 - Roguelike is the `roguelike: true` flag on an activity in `data.js`: `horde_rogue` (Roguelike Horde) and `endless_rogue` (Roguelike Endless). Classic `horde` and `endless` have no flag and are unchanged.
 - Sealed boss rooms: `sealArena` in `js/game.js` runs when the activity is roguelike. Enemies appear inside the room and keep the fair-spawn distances.
 - The wave curve comes from `waveScale` in `game.js`: `ENDLESS_SCALE` for infinite waves, `HORDE_SCALE` otherwise.
 - `js/deathcam.js` holds `DEATH_CAM` (3 s body in every mode, 1.5 s in the Crucible) and the pure phase and orbit math (`deathPhase`, `orbitStep`, `pushIn`).
+- Orb budget and rarity (v6.3, U38): `ORB_BUDGET` and `orbBudget` (2 a round for waves 1-3, then 3), `RARE_DROP` (blue rare orbs, low chance per kill, at most 1 a round), `STACK_CAP` and the per-boon `max` (`boonMax`), and `BOW_SHARE` for bows in weapon swaps.
 - Save: no change. Boons and weapon swaps are run-only; caches pay real items through the normal loot path.
 
 ## Mobile (v5.2, U26, `js/mobile.js`, `js/touch-controls.js`)

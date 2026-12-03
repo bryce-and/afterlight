@@ -16,6 +16,7 @@ Push this folder to a repo, then in the repo go to **Settings > Pages**, set the
 
 ## What's in it
 
+- **v6.3 "Boons" (U38)**: Roguelike boon orbs are capped (2 a round for waves 1-3, then 3). New blue rare orbs carry the elemental rounds and other key boons, boons have stack caps, and there are 103 boons in all. Weapon swaps offer bows far more often, plus Crucible and dungeon legendaries and mission and dungeon exotics.
 - **v6.2 "Bows" (U37)**: Combat Bows arrive. Hold fire to draw and release to loose, with visible arrows, new frames and named legendaries, four exotic bows (Leviathan's Breath, Trinity Ghoul, Le Monarque, Hierarchy of Needs), and a Crucible bow, Point of the Stag. Homing shots and swarms are stronger in missions
 - **v6.1.4 "Hotfix" (H50)**: The Crucible armor set has a bonus, Spoils of War (3 of 4 pieces): every kill restores 10% of your shield and makes your class ability recharge 15% faster for 4 seconds.
 - **v6.1.3 "Hotfix" (H49)**: Crucible works in peer-to-peer play again, so the host and every fireteam member see each other's Guardians and the live match state (score, clock, zones, crates). The down timer before a revive is 10 seconds, down from 18.
