@@ -150,3 +150,8 @@ Decisions through 2026-11-09 are in `archive/DECISIONS_TO_2026-11-09.md`; grep i
 | 2026-11-29 | H49: `net.on` in `js/net.js` logs a console error if a message type is registered twice, so a clash cannot go unnoticed again. Message types must be unique across modules. Cutscene sync uses type `cut` (it used `cs`, which clashed with the Crucible snapshot). | Claude (H49) |
 | 2026-11-29 | H50: Bryce chose the Crucible set bonus Spoils of War from three options. It is mod-sized so it does not distort PvP; PvP has no Light, so the bonus is the only stat effect. It replaces Battle Scars, which had no bonus. | Bryce |
 | 2026-11-29 | H50: Spoils of War (3 of 4 pieces): every kill restores 10% of max shield and gives the `spoils` status for 4 s, which makes class ability recharge 15% faster. Tuning is `SET_TUNE` (`spoilsShield`, `spoilsT`, `spoilsRegen`) in `js/style.js`; the effect is `Player.spoilsOfWar()` in `js/player.js`, hooked from `localKill` in `js/crucible.js`. It works on mission enemy kills and Crucible player and AI Guardian kills. | Claude (H50) |
+| 2026-12-03 | U37: arrow speeds are 100 to 165 m/s so arrows are visible in flight. | Claude (U37) |
+| 2026-12-03 | U37: the c_tg_scout artifact mod stays a Scout Rifle mod. | Claude (U37) |
+| 2026-12-03 | U37: `docs/reference/BOWS_RESEARCH.md` is force-added to git although `docs/reference/` is gitignored (text only). | Claude (U37) |
+| 2026-12-03 | U37: AI Guardians do not use bows. | Claude (U37) |
+| 2026-12-03 | U37: the Le Monarque void cloud, the Trinity Ghoul surface shock and the Hierarchy of Needs seeker bursts are off in Crucible. | Claude (U37) |

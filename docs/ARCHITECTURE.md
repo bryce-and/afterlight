@@ -283,3 +283,8 @@ The module map is in the README. These notes cover systems added during the over
 - `js/anarchy-rules.js` and `js/anarchy-mission-rules.js` hold the rules data. `js/anarchy.js` is the Anarchy grenade launcher: spikes stick to the ground, walls and enemies, and two or more nearby spikes link into an arc damage field that follows a spiked enemy.
 - `js/anarchy-props.js` builds the mission props: Capacitor Pylons, Mag-Lifts and Overload Zones. `js/anarchy-driver.js` runs the mission and `js/level-anarchy.js` holds its level.
 - `js/thrown-assist.js` bends thrown Hammer and Knife Trick toward targets near the crosshair. PvE only.
+
+## Combat Bows (v6.2, U37, `js/bows.js`, `js/bow-rules.js`)
+- `js/bows.js` holds the draw, the arrow in flight and the bow perks. Its methods are mixed into `Player`. `sweepArrow` checks an arrow's path against enemies.
+- `js/bow-rules.js` holds the pure draw and exotic rules (no Three.js), so `tools/tests.js` can check them. Frame numbers live in `data.js` ARCHETYPES and `frames.js` FRAMES.
+- Bow sights are `BOW_SIGHTS` in `js/sights.js`: one per frame and per exotic.
