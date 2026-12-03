@@ -309,7 +309,18 @@ export function buildGunModel(item) {
 // bow is held on its side from the hip and rolls upright to aim (poseBow). String, arrow and limbs hang in `userData.bow`. One 3D sight per frame and per exotic.
 // ---------------------------------------------------------------------------
 const BOW_X = 0.052, BOW_CANT = 1.25; // riser offset from the sight line; roll from the hip (radians)
-const ELBOW = 0.25; // wrist to elbow along the draw arm
+/** One first-person arm for the bows: the hand at the origin, the forearm running back along +z. */
+function bowArm(parent) {
+  const arm = new THREE.Group(); parent.add(arm);
+  const part = (geo, color, x, y, z) => { const m = new THREE.Mesh(geo, mat(color)); m.position.set(x, y, z); m.userData.hand = true; m.castShadow = m.receiveShadow = false; arm.add(m); };
+  const box = (w, h, d, x, y, z, color) => part(new THREE.BoxGeometry(w, h, d), color, x, y, z);
+  const limb = (near, far, len, z, color) => part(new THREE.CylinderGeometry(far, near, len, 7).rotateX(Math.PI / 2), color, 0.012, -0.008, z);
+  box(0.05, 0.062, 0.06, 0.012, -0.006, 0.03, 0x24272c);                          // palm
+  for (const y of [0.018, -0.006, -0.03]) box(0.036, 0.018, 0.028, -0.006, y, -0.004, 0x2e3238); // curled fingers
+  limb(0.036, 0.036, 0.05, 0.082, 0x8a93a3);                                      // cuff
+  limb(0.03, 0.055, 0.52, 0.365, 0x565e6c);                                       // forearm
+  return arm;
+}
 function bowModel(item, { k, g, body, mid, dark, steel, gripM, glow, fc }) {
   const { B, P, add } = k;
   const style = sightFor(item).id, big = item.arch === 'leviathan';
@@ -374,21 +385,11 @@ function bowModel(item, { k, g, body, mid, dark, steel, gripM, glow, fc }) {
     for (const x of [-0.012, 0, 0.012]) pips.push(at(new THREE.OctahedronGeometry(0.0042, 0), new THREE.MeshBasicMaterial({ color: 0x4a2c1a }), x, S - 0.042)); // Guidance Ring charges
   }
   const out = finish(g, { muzzleF: 0.4, muzzleY: 0.025, S, hip: [0.16, -0.23, -0.72], ads: 0.62, flash: fc, gripF: 0.04 });
-  for (const o of out.children) if (o.userData.hand) o.position.x += X; // the bow hand holds the riser, left of the sight line
-  // the draw arm: glove on the string, a short forearm to a bent elbow, then the upper arm back to the shoulder (all marked as hands, so
-  // icons and third person hide it)
-  const hand = new THREE.Group(); out.add(hand);
-  const piece = (w, h, d, x, y, z, color, to = hand) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat(color)); m.position.set(x, y, z); m.userData.hand = true; m.castShadow = m.receiveShadow = false; to.add(m); };
-  piece(0.05, 0.062, 0.06, 0.012, -0.006, 0.03, 0x24272c);                       // palm
-  for (const y of [0.018, -0.006, -0.03]) piece(0.036, 0.018, 0.028, -0.006, y, -0.004, 0x2e3238); // fingers hooked on the string
-  // slim tapered limbs and a rounded elbow: square blocks this close to the camera read as a pile of boxes
-  const limb = (near, far, len, z, color, to = hand, x = 0.012, y = -0.008) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(far, near, len, 7).rotateX(Math.PI / 2), mat(color)); m.position.set(x, y, z); m.userData.hand = true; m.castShadow = m.receiveShadow = false; to.add(m); };
-  limb(0.036, 0.036, 0.05, 0.082, 0x8a93a3);                                      // cuff
-  limb(0.03, 0.043, ELBOW - 0.09, (ELBOW + 0.09) / 2, 0x565e6c);                  // forearm
-  const upper = new THREE.Group(); upper.position.set(0.012, -0.008, ELBOW); hand.add(upper);
-  const joint = new THREE.Mesh(new THREE.IcosahedronGeometry(0.046, 1), mat(0x4a515e)); joint.userData.hand = true; joint.castShadow = joint.receiveShadow = false; upper.add(joint);
-  limb(0.044, 0.052, 0.32, 0.16, 0x4a515e, upper, 0, 0);                          // upper arm
-  out.userData.bow = { tips, limbs, strings, arrow, hand, upper, trims, aim: 0, sprint: 0, view: new THREE.Quaternion(), F, lit, base: fc, pips, travel: big ? 0.24 : 0.19 };
+  for (const o of out.children.filter((c) => c.userData.hand)) out.remove(o); // the guns' boxy hand and sleeve: a bow builds its own matching pair below
+  // both arms are one model: a glove, a cuff and a straight tapered forearm (all marked as hands, so icons and third person hide them).
+  // Square blocks this close to the camera read as a pile of boxes.
+  const hand = bowArm(out), grip = bowArm(out); // draw hand on the string, bow hand round the riser
+  out.userData.bow = { tips, limbs, strings, arrow, hand, grip, trims, aim: 0, sprint: 0, view: new THREE.Quaternion(), F, lit, base: fc, pips, travel: big ? 0.24 : 0.19 };
   poseString(out.userData.bow, 0);
   out.rotation.z = 0;
   return out;
@@ -410,13 +411,14 @@ function poseString(bow, d) {
     strings[i].quaternion.setFromUnitVectors(_Y, _d.normalize());
   }
   arrow.position.copy(_n);
-  // the arm is aimed in screen space (the weapon's pose is undone), so the elbow always bends out to the right and the upper arm drops back
-  // to the shoulder; sprinting, the hand leaves the string and drops out of view, and the bow is carried one-handed
-  const sp = bow.sprint;
+  // both arms are aimed in screen space (the weapon's pose is undone): the draw arm comes in from the lower right, the bow arm from below.
+  // Sprinting, the draw hand leaves the string and drops out of view, and the bow is carried one-handed.
+  const sp = bow.sprint, a = bow.aim;
   _q.copy(bow.view).invert();
   bow.hand.position.copy(_n).add(_d.set(0.22, -0.5, 0.12).multiplyScalar(sp).applyQuaternion(_q));
-  bow.hand.quaternion.setFromUnitVectors(_Z, _d.set(0.8, -0.36, 0.46).normalize().applyQuaternion(_q));
-  bow.upper.quaternion.setFromUnitVectors(_Z, _d.set(-0.1, -0.84, 0.52).normalize().applyQuaternion(_q).applyQuaternion(_h.copy(bow.hand.quaternion).invert()));
+  bow.hand.quaternion.setFromUnitVectors(_Z, _d.set(0.7, -0.52, 0.5).normalize().applyQuaternion(_q));
+  bow.grip.position.set(BOW_X, -0.045, -F);
+  bow.grip.quaternion.setFromUnitVectors(_Z, _d.set(-0.22 + 0.12 * a, -0.66 - 0.14 * a, 0.72 - 0.12 * a).normalize().applyQuaternion(_q));
   // aiming, the string and the draw arm are out of view, as in Destiny 2: only the bow, its sight and the arrow remain
   strings[0].visible = strings[1].visible = bow.aim < 0.5;
   bow.hand.visible = bow.aim < 0.5 && sp < 0.6;
