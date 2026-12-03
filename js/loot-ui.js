@@ -125,7 +125,7 @@ export function openInspect(item, { note = '', onBack = null, preview = false } 
       ${fr ? `<div class="ins-frame"><span>Archetype</span><b>${fr.name}</b><em>${fr.desc}</em></div>` : ''}
       <div class="ins-stats">
         ${bar('Impact', st.dmg * pel, B.dmg * bp * 1.6, Math.round(st.dmg) + (pel > 1 ? `×${pel}` : ''))}
-        ${bar('Rate of Fire', st.rpm, B.rpm * 1.6, st.rpm)}
+        ${B.mode === 'draw' ? bar('Draw Time', A.draw.t * 1000, 1600, `${Math.round(A.draw.t * 1000)} ms`) : bar('Rate of Fire', st.rpm, B.rpm * 1.6, st.rpm)}
         ${bar('Magazine', st.mag, B.mag * 1.6, st.mag)}
         ${bar('Reload', 1 / st.reload, (1 / B.reload) * 1.6, `${st.reload.toFixed(1)}s`)}
         ${bar('Range', st.range, B.range * 1.6, `${st.range}m`)}

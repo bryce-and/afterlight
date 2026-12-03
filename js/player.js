@@ -3,7 +3,7 @@ import { G } from './state.js';
 import { CLASSES, WEAPON_SLOTS, ARMOR_SLOTS, ELEMENTS, EXOTIC_ARMOR_PERKS, DEFAULT_FALLOFF, ARCHETYPES } from './data.js';
 import { clamp, lerp, damp } from './util.js';
 import { moveBody, hasLOS, pointInColliders, rayGround, groundAt, floorBelow } from './physics.js';
-import { buildGunModel, buildSuperModel } from './models.js';
+import { buildGunModel, buildSuperModel, poseBow } from './models.js';
 import { sfx } from './audio.js';
 import { tracer, sparks, flashLight, ringFx, lightning, glowBurst, ember, beam, shockwave, pillar, flare, swirl, homingMote, afterimage, voidMote, VOID_FX } from './effects.js';
 import { weaponDamage, frameRatio, CONTROL } from './pvp.js';
@@ -20,6 +20,7 @@ import { deathOutcome, blightChance, BLIGHT } from './exotic-rules.js';
 import { imperialMethods } from './dungeon-perks.js';
 import { exoArmorMethods } from './exotic-armor-u31.js';
 import { weaponPerkMethods } from './weapon-perks-u31.js';
+import { bowMethods } from './bows.js';
 import { blightBombFx } from './mechanics.js';
 import { castFx } from './abilities.js';
 import { installDarkness } from './darkness.js';
@@ -78,7 +79,7 @@ function makeWeapon(item) {
   return {
     item, A, s: item.stats, has: (p) => perks.has(p), mag, ammo: mag, sight: sight.ret, adsSpeed: sight.ads,
     reserve: primary ? Infinity : A.sword ? 0 : Math.round(reserveBase * 0.7), maxReserve: primary ? Infinity : A.sword ? 0 : Math.round(reserveBase * 1.5), brick,
-    fireCd: 0, reloading: false, reloadT: 0, reloadMax: 1, burstLeft: 0, charge: 0, queued: 0, bloom: 0,
+    fireCd: 0, reloading: false, reloadT: 0, reloadMax: 1, burstLeft: 0, charge: 0, draw: 0, hold: 0, charges: 0, rodArmed: false, queued: 0, bloom: 0,
     energy: A.glaive ? 60 : 0, beamT: 0, revStacks: 0, hitCount: 0, precHits: 0, honed: 0, el: null, voltWin: 0, voltArm: false, reconT: 0, killclipWindow: 0, killclipArm: false, model: null,
   };
 }
@@ -89,7 +90,7 @@ const superDmg = (n) => n * SUPER_POWER * (G.mission?.hpMult ?? 1);
 const OVERSHIELD_MAX = 60;
 // Loot 2.0 perks (U10)
 const LOOT_PERKS = {
-  tremorHits: { auto: 12, smg: 14, pulse: 9, scout: 5, hand: 4 }, // Kinetic Tremors: hits on one target within 3s (others: 6)
+  tremorHits: { bow: 3, leviathan: 2, auto: 12, smg: 14, pulse: 9, scout: 5, hand: 4 }, // Kinetic Tremors: hits on one target within 3s (others: 6)
   tremorPulses: 3, tremorGap: 0.45, tremorRadius: 4.5, tremorDmg: 2, // pulse damage: x one full shot
   joltHits: 4, joltWindow: 2, joltT: 4, // Jolting Feedback
   repulsor: 30, // Repulsor Brace overshield
@@ -429,7 +430,8 @@ export class Player {
     const sin = Math.sin(this.yaw), cos = Math.cos(this.yaw);
     const wx = ix * cos + iz * sin, wz = -ix * sin + iz * cos;
     this.moveDir = { x: wx, z: wz, len };
-    const wantSprint = !!k.ShiftLeft && iz < 0 && this.adsT < 0.3 && G.time - this.lastFire > 0.35;
+    const wantSprint = !!k.ShiftLeft && iz < 0 && this.adsT < 0.3 && G.time - this.lastFire > 0.35
+      && !(this.weapon.A.mode === 'draw' && G.input.mouse.left); // U37: drawing a bow stops a sprint
     // holding sprint for SPRINT_CANCEL seconds cancels a reload (the magazine stays as it was)
     this.sprintHoldT = wantSprint && this.weapon.reloading ? (this.sprintHoldT || 0) + dt : 0;
     if (this.sprintHoldT >= SPRINT_CANCEL) { this.weapon.reloading = false; this.weapon.reloadT = 0; this.sprintHoldT = 0; }
@@ -573,7 +575,7 @@ export class Player {
 
     if (inp.pressed.KeyR) this.startReload(w);
     if (w.reloading) {
-      w.reloadT -= dt * (this.status.has('rift') ? 1.6 : 1) * (this.status.has('amplified') ? ASPECT_TUNE.amplitude.reload : 1) * (1 + MODS_TUNE.loader * (this.ap[LOADER_MOD[w.idx]] || 0) + this.art.loader(w)) * this.darkReload(); // U22: Chilled, Thread of Ascent
+      w.reloadT -= dt * (this.status.has('rift') ? 1.6 : 1) * (this.status.has('amplified') ? ASPECT_TUNE.amplitude.reload : 1) * (1 + MODS_TUNE.loader * (this.ap[LOADER_MOD[w.idx]] || 0) + this.art.loader(w)) * this.darkReload() * (G.time < (w.hasteT || 0) ? 1.2 : 1); // U22: Chilled, Thread of Ascent; U37: Warmind Focus nocks faster
       if (w.reloadT <= 0) this.finishReload(w);
     }
     if (inp.mouse.rightPressed && w.A.sword) { // Sword: a right-click is the heavy attack (after a short beat); a second click inside that beat, held, is the guard
@@ -600,18 +602,18 @@ export class Player {
     const A = w.A;
     const held = inp.mouse.left, pressed = inp.mouse.leftPressed;
     if (this.status.has('voidaxe') && !this.superActive) { // a Twilight Arsenal axe in hand: no guns, left-click throws it
-      w.charge = 0; w.burstLeft = 0;
+      w.charge = 0; w.burstLeft = 0; w.draw = 0;
       if (pressed) this.throwHeldAxe();
       return;
     }
     if (this.holdingLance) { // H24: a Diamond Lance in hand: no guns, left-click throws it (B still does too)
-      w.charge = 0; w.burstLeft = 0;
+      w.charge = 0; w.burstLeft = 0; w.draw = 0;
       if (pressed && this.meleeLock <= 0 && this.darkBasicMelee()) this.meleeLock = 0.5;
       return;
     }
     if (pressed) w.queued = 0.18;
     if (w.reloading && pressed && w.ammo > 0) w.reloading = false;
-    if (w.reloading || this.punchT > 0) { w.charge = 0; w.cburst = 0; w.beamT = 0; return; }
+    if (w.reloading || this.punchT > 0) { w.charge = 0; w.cburst = 0; w.beamT = 0; w.draw = 0; return; }
     if (A.mode === 'beam' && !held) this.beamIdle(w);
     // Aggressive Frame linear fusions: the rest of the burst follows the first bolt on the same round
     if (w.cburst > 0) {
@@ -620,12 +622,13 @@ export class Player {
     }
     if (w.ammo <= 0 && !(A.shotMag && w.burstLeft > 0)) { // a Rocket-Assisted burst finishes even when its shot was the last in the magazine
       w.charge = 0; w.burstLeft = 0;
-      if (pressed) sfx.empty();
+      if (pressed && !(A.mode === 'draw' && w.reserve > 0)) sfx.empty();
       if (w.reserve > 0 && w.fireCd <= 0 && !this.sprinting) this.startReload(w); // a sprint that cancelled the reload waits
       return;
     }
     if (A.mode === 'sword') this.updateSword(w, dt, held, pressed);
     else if (A.mode === 'beam') { if (held) this.beamHold(w, dt); }
+    else if (A.mode === 'draw') this.updateDraw(w, dt, held); // U37 bows
     else if (A.mode === 'auto') { if (held && w.fireCd <= 0) this.fire(w); }
     else if (A.mode === 'semi') {
       const auto = G.save.settings.fullAuto && held; // Full Auto setting: holding fires at the weapon's own rate
@@ -644,7 +647,7 @@ export class Player {
   switchTo(i) {
     if (i === this.cur || this.superActive) return;
     const w = this.weapon;
-    w.reloading = false; w.charge = 0; w.burstLeft = 0;
+    w.reloading = false; w.charge = 0; w.burstLeft = 0; w.draw = 0;
     const peace = this.exo.has('peacekeepers');
     if (peace && w.item.arch === 'smg') this.instantReload(w); // Peacekeepers: a stowed SMG reloads itself
     this.cur = i;
@@ -660,6 +663,7 @@ export class Player {
   }
 
   startReload(w) {
+    w.draw = 0; // U37: a reload lets the string down
     if (w.has('fundamentals') && w.ammo >= w.mag) { // Dead Messenger: reload on a full magazine cycles the element
       w.el = VOLATILE_CYCLE[(VOLATILE_CYCLE.indexOf(wEl(w)) + 1) % VOLATILE_CYCLE.length];
       sfx.reloadDone(w.A.id);
@@ -858,7 +862,8 @@ export class Player {
     const spread = this.getSpread(w) * (w.openShot ? 0.4 : 1) * (w.tapShot ? 0.5 : 1);
     const muzzle = this.muzzlePos(new THREE.Vector3());
     const el = ELEMENTS[wEl(w)];
-    if (A.projectile) {
+    if (A.mode === 'draw') this.looseArrows(w, fwd, spread, applySpread); // U37 bows
+    else if (A.projectile) {
       const n = A.grenades || 1; // Double-Fire Frame: a short spread of grenades
       for (let gi = 0; gi < n; gi++) {
         const dir = applySpread(fwd.clone(), spread + (n > 1 ? 0.012 : 0));
@@ -909,6 +914,7 @@ export class Player {
       this.yaw += (Math.random() - 0.5) * rec * 0.5;
       this.kick = Math.min(1, this.kick + 0.35 + rec * 6);
     }
+    if (A.mode === 'draw') { sfx.shot(this.shot?.perfect ? 'bowquiet' : A.id, null, el.id); return; } // U37: no muzzle flash; a perfect release is quiet
     w.model.userData.flash.visible = true;
     w.model.userData.flash.rotation.z = Math.random() * Math.PI;
     flashLight(muzzle, el.id === 'kinetic' ? 0xffc870 : el.hex, 6, 7, 0.05);
@@ -1091,7 +1097,7 @@ export class Player {
   /** U25: this weapon's PvP damage on a Guardian: the archetype's PvP row, scaled by the frame, with falloff from the muzzle. */
   pvpHit(w, e, crit, point, o) {
     const dist = this.eye.distanceTo(point);
-    const r = weaponDamage(w.A.id, { crit, dist, range: w.s.range, ratio: frameRatio(w.s.dmg, w.A.dmg) });
+    const r = weaponDamage(w.A.id, { crit, dist, range: w.s.range, ratio: frameRatio(w.s.dmg, w.A.dmg), power: o.arrow?.power, full: o.arrow?.full });
     const res = dealDamage(e, r.dmg, { pvpFinal: true, pvpOneHit: r.oneHit, crit, pos: point, source: 'weapon', weapon: w });
     w.hitCount++;
     return res;
@@ -1694,6 +1700,7 @@ export class Player {
     }
     if (e.blightT > G.time && this.blightW) this.blightZone(e.pos.clone(), this.blightW, 0.6); // blighted enemies leave blight behind
     if (o.blightDepth) this.blightRoll(e, false, o.blightDepth, o.blightDmg); // killed by a blight bomb: it may chain
+    this.bowOnKill(e, o, chain); // U37 bows
     const w = o.weapon;
     if (!w) return;
     if (w.has('blightharvest')) this.blightRoll(e, !!o.crit, 0, w.s.dmg * (w.A.pellets || 1) * 0.9); // Blight Edge
@@ -3709,9 +3716,11 @@ export class Player {
           if (ins >= 0) ud.shell.position.set(ud.shellHome.x + 0.06 * (1 - ins), ud.shellHome.y - 0.2 * (1 - ins), ud.shellHome.z);
           rx += r * 0.35; vm.position.y -= r * 0.04; rz += r * 0.9; ry += r * 0.25; vm.position.x -= r * 0.05;
           if (prog > 0.8 && prog < 0.86) this.kick = Math.max(this.kick, 0.08); // snap shut
-        } else { rx -= r * 0.6; vm.position.y -= r * 0.08; rz += r * 0.4; }
+        } else if (ud.bow) { vm.position.y -= r * 0.025; rx -= r * 0.08; } // U37: nocking is a small dip
+        else { rx -= r * 0.6; vm.position.y -= r * 0.08; rz += r * 0.4; }
       } else if (ud.barrel) { ud.barrel.rotation.x = 0; ud.shell.visible = false; }
       if (this.switchT > 0) vm.position.y -= (this.switchT / this.switchMax) * 0.35;
+      if (ud.bow) rz += poseBow(ud.bow, w, vm, a);
       if (w.A.mode === 'charge' && w.charge > 0) { vm.position.x += (Math.random() - 0.5) * 0.006 * w.charge; vm.position.y += (Math.random() - 0.5) * 0.006 * w.charge; }
     }
     ry += this.sprintT * 0.5; rx -= this.sprintT * 0.15; vm.position.x -= this.sprintT * 0.04;
@@ -3752,7 +3761,7 @@ installDarkness(Player); // U22: Stasis and Strand behavior (darkness.js)
 installPrismatic(Player); // U27: Transcendence and the Prismatic subclass (prismatic.js)
 
 // U23: the dungeon's exclusive perks, its exotic and the Imperial set bonus (js/dungeon-perks.js)
-Object.assign(Player.prototype, imperialMethods, exoArmorMethods, weaponPerkMethods); // U31: exotic armor hooks (exotic-armor-u31.js)
+Object.assign(Player.prototype, imperialMethods, exoArmorMethods, weaponPerkMethods, bowMethods); // U31: exotic armor hooks (exotic-armor-u31.js)
 
 /** U24: while a fall's body is still dropping, the camera keeps watching it; otherwise it looks at the orbit target. */
 function fellBodyTarget(D, P, fallback) {

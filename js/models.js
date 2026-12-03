@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { ELEMENTS, EXOTIC_WEAPONS } from './data.js';
 import { FRAMES } from './frames.js';
 import { sightFor } from './sights.js';
+import { BOW } from './bow-rules.js';
 import { hashStr } from './util.js';
 import { mat } from './world.js';
 import { IMPERIAL_LOOK } from './dungeon-loot.js';
@@ -304,6 +305,130 @@ export function buildGunModel(item) {
 }
 
 // ---------------------------------------------------------------------------
+// U37 Combat Bows. The riser stands right of the sight line with the sight on its left side, reaching to x = 0 (so aiming looks through it). The
+// bow is held on its side from the hip and rolls upright to aim (poseBow). String, arrow and limbs hang in `userData.bow`. One 3D sight per frame and per exotic.
+// ---------------------------------------------------------------------------
+const BOW_X = 0.052, BOW_CANT = 1.25; // riser offset from the sight line; roll from the hip (radians)
+function bowModel(item, { k, g, body, mid, dark, steel, gripM, glow, fc }) {
+  const { B, P, add } = k;
+  const style = sightFor(item).id, big = item.arch === 'leviathan';
+  const S = 0.085, X = BOW_X;
+  const reach = big ? 0.46 : style === 'ring' ? 0.33 : style === 'gate' ? 0.41 : 0.37; // limb length above and below the grip
+  const w = big ? 0.045 : style === 'gate' ? 0.034 : 0.026;
+  const F = 0.06; // the riser sits this far forward of the grip
+  // riser: grip, arrow shelf and the two limb pockets
+  B(0.034, 0.12, 0.045, X, -0.045, F, gripM);
+  B(0.03, 0.15, 0.03, X + 0.006, 0.085, F, body);
+  P([[F - 0.03, 0.02], [F + 0.035, 0.02], [F + 0.02, -0.0], [F - 0.02, -0.0]], 0.05, dark, X - 0.012);
+  for (const y of [0.17, -0.12]) B(0.04, 0.035, 0.05, X, y, F, mid);
+  B(0.036, 0.012, 0.047, X, -0.1, F, glow);
+  // limbs: two angled segments each, tips swept toward the target
+  const limbs = [], tips = [], trims = [];
+  for (const up of [1, -1]) {
+    const L = new THREE.Group(); L.position.set(X, up > 0 ? 0.18 : -0.13, -F); g.add(L);
+    const a = new THREE.Mesh(new THREE.BoxGeometry(w, reach * 0.6, 0.02), body); a.position.set(0, up * reach * 0.3, 0.012); a.rotation.x = up * 0.12; L.add(a);
+    const b = new THREE.Mesh(new THREE.BoxGeometry(w * 0.7, reach * 0.45, 0.014), mid); b.position.set(0, up * reach * 0.77, 0.012); b.rotation.x = -up * 0.42; L.add(b);
+    const e = new THREE.Mesh(new THREE.BoxGeometry(w * 0.45, reach * 0.42, 0.006), glow); e.position.set(-w * 0.35, up * reach * 0.34, 0.012); e.rotation.x = up * 0.12; L.add(e); trims.push(e);
+    const tip = new THREE.Object3D(); tip.position.set(0, up * reach * 0.96, 0.058); L.add(tip);
+    limbs.push(L); tips.push(tip);
+    if (big) { const barb = new THREE.Mesh(new THREE.ConeGeometry(0.022, 0.11, 4), steel); barb.position.set(0, up * reach, -0.015); barb.rotation.x = -up * 1.0; L.add(barb); }
+    if (style === 'crescent') { const wing = new THREE.Mesh(new THREE.BoxGeometry(0.006, 0.12, 0.05), glow); wing.position.set(0.01, up * reach * 0.6, -0.025); wing.rotation.x = up * 0.5; L.add(wing); }
+    if (style === 'fork') for (let i = 0; i < 3; i++) { const t = new THREE.Mesh(new THREE.ConeGeometry(0.007, 0.05, 4), glow); t.position.set(0.012, up * reach * (0.3 + i * 0.22), -0.02); t.rotation.x = -up * 1.2; L.add(t); }
+    if (style === 'hex') { const h = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.02, 6).rotateZ(Math.PI / 2), dark); h.position.set(0, up * reach * 0.45, 0.012); L.add(h); }
+  }
+  // string halves (posed each frame) and the nocked arrow
+  const strM = new THREE.MeshBasicMaterial({ color: 0xcfd6e0 });
+  const strings = [0, 1].map(() => { const s = new THREE.Mesh(new THREE.BoxGeometry(0.0035, 1, 0.0035), strM); g.add(s); return s; });
+  const arrow = new THREE.Group(); g.add(arrow);
+  const al = big ? 0.56 : 0.44, ar = big ? 1.8 : 1;
+  const shaft = new THREE.Mesh(new THREE.BoxGeometry(0.007 * ar, 0.007 * ar, al), steel); shaft.position.z = -al / 2; arrow.add(shaft);
+  const head = new THREE.Mesh(new THREE.ConeGeometry(0.014 * ar, 0.05 * ar, 4).rotateX(-Math.PI / 2), glow); head.position.z = -al - 0.02; arrow.add(head);
+  for (const [dx, dy] of [[1, 0], [0, 1]]) { const f = new THREE.Mesh(new THREE.BoxGeometry(0.004 + dx * 0.03, 0.004 + dy * 0.03, 0.06), mid); f.position.z = -0.05; arrow.add(f); }
+  // the sight on the riser, 6 cm ahead of it, centred on the sight line
+  const sf = F + 0.04, lit = new THREE.MeshBasicMaterial({ color: fc }), pips = [];
+  const at = (geo, m, x, y, rz = 0) => { const o = add(geo, m, x, y, sf); o.rotation.z = rz; return o; };
+  B(X - 0.014, 0.006, 0.01, X / 2 + 0.002, S - 0.034, sf, dark); // sight arm, out from the riser's left side
+  const dot = (y, r = 0.0022) => at(new THREE.SphereGeometry(r, 6, 4), lit, 0, y);
+  if (style === 'ring') { at(new THREE.TorusGeometry(0.024, 0.0022, 4, 24), dark, 0, S); dot(S); B(0.003, 0.012, 0.004, 0, S - 0.03, sf, dark); }
+  else if (style === 'pin') {
+    at(new THREE.TorusGeometry(0.03, 0.0018, 4, 28, Math.PI * 1.35), dark, 0, S, -Math.PI * 0.17);
+    for (const [i, y] of [S, S - 0.012, S - 0.022].entries()) { dot(y, i ? 0.0016 : 0.0024); B(X - 0.014, 0.0012, 0.0012, X / 2 - 0.003, y, sf, steel); } // each pin's line runs right, into the riser
+  } else if (style === 'gate') {
+    for (const [x, y, ww, hh] of [[0, S + 0.026, 0.056, 0.004], [0, S - 0.028, 0.056, 0.004], [-0.027, S, 0.004, 0.056], [0.027, S, 0.004, 0.056]]) B(ww, hh, 0.006, x, y, sf, dark);
+    dot(S);
+    for (const x of [-0.015, 0.015]) B(0.012, 0.002, 0.002, x, S, sf, lit);
+  } else if (style === 'yoke') { // a harpoon yoke: two heavy barbed prongs and a bead between them
+    for (const x of [-1, 1]) { B(0.007, 0.05, 0.012, x * 0.028, S - 0.008, sf, steel); at(new THREE.ConeGeometry(0.008, 0.02, 4), lit, x * 0.022, S + 0.022, x * 0.7); }
+    B(0.06, 0.007, 0.012, 0, S - 0.033, sf, steel); dot(S, 0.0028);
+  } else if (style === 'fork') { // three prongs showing the split
+    for (const [x, rz] of [[-0.024, 0.35], [0, 0], [0.024, -0.35]]) B(0.0035, 0.024, 0.004, x, S - 0.022, sf, dark).rotation.z = rz;
+    for (const x of [-0.028, 0, 0.028]) at(new THREE.SphereGeometry(x ? 0.002 : 0.0026, 6, 4), lit, x, x ? S - 0.006 : S);
+  } else if (style === 'crescent') { // a winged crescent under the bead
+    at(new THREE.TorusGeometry(0.028, 0.003, 4, 24, Math.PI), glow, 0, S, Math.PI);
+    for (const x of [-1, 1]) B(0.018, 0.0025, 0.004, x * 0.035, S + 0.005, sf, glow).rotation.z = x * 0.5;
+    dot(S);
+  } else { // hex: the Warmind sight
+    at(new THREE.TorusGeometry(0.03, 0.0022, 4, 6), dark, 0, S);
+    at(new THREE.TorusGeometry(0.012, 0.0012, 4, 6), lit, 0, S, Math.PI / 6); dot(S, 0.0018);
+    for (const x of [-0.012, 0, 0.012]) pips.push(at(new THREE.OctahedronGeometry(0.0042, 0), new THREE.MeshBasicMaterial({ color: 0x4a2c1a }), x, S - 0.042)); // Guidance Ring charges
+  }
+  const out = finish(g, { muzzleF: 0.4, muzzleY: 0.025, S, hip: [0.16, -0.235, -0.72], ads: 0.62, flash: fc, gripF: 0.04 });
+  for (const o of out.children) if (o.userData.hand) o.position.x += X; // the bow hand holds the riser, left of the sight line
+  // the draw arm: glove on the string, forearm running back to the elbow (marked as hands, so icons and third person hide it)
+  const hand = new THREE.Group(); out.add(hand);
+  const piece = (w, h, d, x, y, z, color) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat(color)); m.position.set(x, y, z); m.userData.hand = true; m.castShadow = m.receiveShadow = false; hand.add(m); };
+  piece(0.05, 0.062, 0.06, 0.012, -0.006, 0.03, 0x24272c);                       // palm
+  for (const y of [0.018, -0.006, -0.03]) piece(0.036, 0.018, 0.028, -0.006, y, -0.004, 0x2e3238); // fingers hooked on the string
+  piece(0.082, 0.082, 0.07, 0.016, -0.012, 0.09, 0x8a93a3);                      // cuff
+  piece(0.09, 0.09, 0.46, 0.018, -0.016, 0.35, 0x565e6c);                        // forearm
+  piece(0.05, 0.018, 0.24, 0.018, 0.036, 0.27, 0x8a93a3);                       // vambrace plate
+  out.userData.bow = { tips, limbs, strings, arrow, hand, trims, roll: 0, aim: 0, F, lit, base: fc, pips, travel: big ? 0.24 : 0.19 };
+  poseString(out.userData.bow, 0);
+  out.rotation.z = 0;
+  return out;
+}
+const _a = new THREE.Vector3(), _n = new THREE.Vector3(), _d = new THREE.Vector3(), _Y = new THREE.Vector3(0, 1, 0), _Z = new THREE.Vector3(0, 0, 1);
+/** Pulls the string back by draw share `d`: limbs flex, both string halves run from their tip to the nock, the arrow rides back. */
+function poseString(bow, d) {
+  const { tips, limbs, strings, arrow, F, travel } = bow;
+  limbs[0].rotation.x = 0.13 * d; limbs[1].rotation.x = -0.13 * d;
+  const nockZ = -F + 0.07 + travel * d;
+  _n.set(BOW_X - 0.022, 0.025, nockZ);
+  for (let i = 0; i < 2; i++) {
+    const L = limbs[i];
+    _a.copy(tips[i].position).applyEuler(L.rotation).add(L.position);
+    _d.copy(_n).sub(_a);
+    strings[i].position.copy(_a).addScaledVector(_d, 0.5);
+    strings[i].scale.y = _d.length();
+    strings[i].quaternion.setFromUnitVectors(_Y, _d.normalize());
+  }
+  arrow.position.copy(_n);
+  // the elbow stays low and to the right on screen, whatever the bow's roll
+  const c = Math.cos(-bow.roll), s = Math.sin(-bow.roll), ex = 0.78, ey = -0.34;
+  bow.hand.position.copy(_n);
+  bow.hand.quaternion.setFromUnitVectors(_Z, _d.set(ex * c - ey * s, ex * s + ey * c, 0.6).normalize());
+  // aiming, the string and the draw arm are out of view, as in Destiny 2: only the bow, its sight and the arrow remain
+  bow.hand.visible = strings[0].visible = strings[1].visible = bow.aim < 0.5;
+  for (const t of bow.trims) t.visible = bow.aim < 0.5; // the limb's bright edge reads as a string down the middle of the view
+}
+/** Per frame: pose a held bow from the weapon's draw. The arrow is gone while the next one nocks; a failing hold shakes the bow.
+ * Returns the roll to add: on its side (sight up) from the hip, upright as `aim` reaches 1. */
+export function poseBow(bow, w, vm, aim) {
+  const d = Math.min(1, w.draw || 0), roll = -BOW_CANT * (1 - Math.min(1, aim));
+  bow.roll = roll; bow.aim = Math.min(1, aim);
+  poseString(bow, d);
+  bow.arrow.visible = w.ammo > 0 && !w.reloading;
+  if (!bow.arrow.visible) { bow.hand.position.x += 0.1; bow.hand.position.y -= 0.14; bow.hand.position.z += 0.1; } // reaching back for the next arrow
+  const warn = (w.draw || 0) >= 1 ? Math.max(0, 1 - (w.A.draw.hold - (w.hold || 0)) / BOW.warn) : 0;
+  // the sight's lights: gold at full draw, red as the hold gives out, green in the poison window, Arc blue while Lightning Rod is armed
+  const poison = w.has('poisonarrow') && d >= BOW.forgive && (w.hold || 0) <= BOW.monarque.window;
+  bow.lit.color.setHex(warn > 0 ? 0xff4a30 : poison ? 0x5cff6a : d >= 1 ? 0xffe9a8 : w.rodArmed ? 0x8ff0ff : bow.base);
+  bow.pips.forEach((p, i) => p.material.color.setHex(i < (w.charges || 0) ? 0xffa040 : 0x4a2c1a));
+  if (warn > 0) { vm.position.x += (Math.random() - 0.5) * 0.012 * warn; vm.position.y += (Math.random() - 0.5) * 0.012 * warn; }
+  return roll;
+}
+
+// ---------------------------------------------------------------------------
 // H22: exotics with a model of their own (look.model). Same conventions as buildBaseGun: f is forward of the grip,
 // S the sight line (the reticle sits exactly on it, so aiming down sights looks through it), finish() adds hands and muzzle.
 // ---------------------------------------------------------------------------
@@ -603,6 +728,9 @@ function buildBaseGun(item, look) {
       B(0.018, 0.022, 0.6, 0, 0.0, 0.42, dark); // fuller
       return finish(g, { muzzleF: 1.02, muzzleY: 0, S, hip: [0.2, -0.2, -0.42], ads: 0.36, flash: fc, gripF: -0.06 });
     }
+    case 'bow':
+    case 'leviathan':
+      return bowModel(item, { k, g, body, mid, dark, steel, gripM, glow, el, fc });
     case 'glaive': {
       S = 0.07;
       B(0.026, 0.026, 1.0, 0, 0, 0.28, mid); // haft

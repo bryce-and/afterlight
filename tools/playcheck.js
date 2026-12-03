@@ -12,7 +12,7 @@ const mod = (name) => import(new URL(map[`./js/${name}.js`], document.baseURI).h
 const ZONE_CAP = { base: 150, legendary: 300, ultimate: 300 }; // simulated seconds per zone before the bot gives up on it
 const STALL = 6; // seconds without hurting the target before the bot steps toward it
 
-export async function playcheck(li, mi, { tier = 'base', loadout = 'meta', exotic = null, cls = 'vanguard', sub = '', rot = 0, artifact = '' } = {}) {
+export async function playcheck(li, mi, { tier = 'base', loadout = 'meta', primary = '', exotic = null, cls = 'vanguard', sub = '', rot = 0, artifact = '' } = {}) {
   const [{ G }, S, g, L, PG, Ph, D, C] = await Promise.all([mod('state'), mod('save'), mod('game'), mod('loot'), mod('progression'), mod('physics'), mod('data'), mod('campaign')]);
   const errs = [];
   const onErr = (e) => errs.push(e.message || String(e.reason));
@@ -45,7 +45,7 @@ export async function playcheck(li, mi, { tier = 'base', loadout = 'meta', exoti
     }
     let kit = 'starter kit';
     if (loadout === 'meta') {
-      const items = [L.makeWeapon('primary', light, 3), L.makeWeapon('heavy', light, 3)];
+      const items = [L.makeWeapon('primary', light, 3, primary || undefined), L.makeWeapon('heavy', light, 3)];
       const ex = exotic ? L.makeExotic(exotic, light) : L.makeWeapon('special', light, 4);
       items.push(ex.slot === 'special' ? null : L.makeWeapon('special', light, 3), ex);
       for (const slot of ['helmet', 'arms', 'chest', 'legs']) items.push(L.makeArmor(slot, light, 3, null, G.save.classId));
@@ -80,9 +80,9 @@ export async function playcheck(li, mi, { tier = 'base', loadout = 'meta', exoti
           target = live.sort((a, b) => a.pos.distanceToSquared(P.pos) - b.pos.distanceToSquared(P.pos))[0] || null;
         }
         if (target) {
-          aim(P, target);
           pickWeapon(P, target);
-          inp.mouse.left = true; inp.mouse.leftPressed = f % 8 === 0;
+          aim(P, target);
+          trigger(P, inp, f);
           const hp = target.hp + (target.shield || 0);
           if (hp < lastHp || target !== lastTarget) idle = 0; else idle++;
           lastHp = hp; lastTarget = target;
@@ -177,8 +177,8 @@ export async function hordecheck(waves = 6, { light = 250, allBoons = false, act
       if (M.phase === 'move' || M.phase === 'inter' || M.phase === 'boon') { for (let i = 0; i < 5; i++) step(); f += 5; inp.mouse.left = false; continue; }
       if (!target?.alive) target = G.enemies.filter((e) => e.alive).sort((a, b) => a.pos.distanceToSquared(P.pos) - b.pos.distanceToSquared(P.pos))[0] || null;
       if (target) {
-        aim(P, target); pickWeapon(P, target);
-        inp.mouse.left = true; inp.mouse.leftPressed = f % 8 === 0;
+        pickWeapon(P, target); aim(P, target);
+        trigger(P, inp, f);
         const hp = target.hp + (target.shield || 0);
         if (hp < lastHp || target !== lastT) idle = 0; else idle++;
         lastHp = hp; lastT = target;
@@ -210,11 +210,22 @@ export async function hordecheck(waves = 6, { light = 250, allBoons = false, act
   }
 }
 
+// U37: a bow is held to full draw and let go (never over-held); every other weapon holds the trigger and taps it.
+function trigger(P, inp, f) {
+  const w = P.weapon;
+  if (w.A.mode === 'draw') { inp.mouse.left = !(w.draw >= 1); inp.mouse.leftPressed = inp.mouse.left && !(w.draw > 0); return; }
+  inp.mouse.left = true; inp.mouse.leftPressed = f % 8 === 0;
+}
+
 function aim(P, e) {
   const t = e.center({ x: 0, y: 0, z: 0, set(x, y, z) { this.x = x; this.y = y; this.z = z; return this; } });
+  const arrow = P.weapon.A.arrow;
+  if (arrow && e.fly && e.model?.torso) { const m = e.model.torso.matrixWorld.elements; t.set(m[12], m[13], m[14]); } // a hovering unit's body hangs above center(); an arrow aimed there slips under it
   const dx = t.x - P.pos.x, dz = t.z - P.pos.z, dy = t.y - (P.pos.y + P.eyeH);
   P.yaw = Math.atan2(-dx, -dz); // getForward: (-sin yaw, sin pitch, -cos yaw)
-  P.pitch = Math.atan2(dy, Math.hypot(dx, dz));
+  const flat = Math.hypot(dx, dz);
+  const drop = arrow ? 0.5 * arrow.gravity * (flat / arrow.speed) ** 2 : 0; // hold over by the arrow's drop
+  P.pitch = Math.atan2(dy + drop, flat);
 }
 
 // Bosses get heavy, then special; everything else gets the primary (infinite reserve). Swords stay out of the bot's hands.

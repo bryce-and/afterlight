@@ -1015,7 +1015,7 @@ kbd { font-family: var(--head); font-weight: 700; font-size: 11px; padding: 1px 
 #range-hud .rg-sub { font-size: 13px; color: #cfd6df; margin-top: 4px; }
 #range-hud .rg-hint { font-size: 11px; color: var(--muted); margin-top: 6px; }
 /* the Tower holsters everything: only health, level and prompts show until you step into the Range */
-#hud.tower-social #crosshair, #hud.tower-social #abilities, #hud.tower-social #super, #hud.tower-social #weapons, #hud.tower-social #revives,
+#hud.tower-social #bowret, #hud.tower-social #crosshair, #hud.tower-social #abilities, #hud.tower-social #super, #hud.tower-social #weapons, #hud.tower-social #revives,
 #hud.tower-social #objective, #hud.tower-social #bossbar, #hud.tower-social #reload-hint, #hud.tower-social #waypoint { display: none; }
 
 /* ---- U16b Director star map ---- */
@@ -1374,3 +1374,61 @@ body.cutscene-on #hud, body.cutscene-on .screen, body.cutscene-on #lock-hint { v
 .lo-notes { margin: 0 0 10px; padding: 6px 12px; border: 1px solid #6b5a2a; background: rgba(120,90,20,0.18); border-radius: 6px; font-size: 12px; color: #f0d58a; } .lo-notes ul { margin: 0 0 0 16px; padding: 0; }
 @media (max-width: 900px) { .art-wrap { grid-template-columns: 1fr; gap: 12px; } .art-side { flex-direction: row; flex-wrap: wrap; justify-content: center; } .art-view { width: 150px; } .art-tab span { display: none; } .art-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; } .art-mod { flex-direction: column; justify-content: center; text-align: center; min-height: 64px; padding: 4px 2px; font-size: 10px; gap: 3px; } .art-mod i { width: 22px; height: 22px; font-size: 12px; } .cs-pane { padding: 58px 10px 20px; } .cs-views { top: 8px; } .lo-btns .btn { padding: 6px 8px; } }
 .kb-warn { color: #f0b28a; } .kb-row.warn > span:first-child { color: #f0b28a; }
+
+/* U37: bow sights. --d is the draw (0 to 1), --f the Trinity fork's width. The centre stays clear. */
+#bowret { position: absolute; left: 50%; top: 50%; width: 0; height: 0; pointer-events: none; --c: rgba(255,255,255,0.92); --d: 0; --gap: calc(15px + (1 - var(--d)) * 44px); }
+#bowret.hidden { display: none; }
+#bowret i, #bowret .pips { position: absolute; display: block; }
+#bowret.nock { opacity: 0.4; }
+#bowret .bk { top: -14px; width: 10px; height: 28px; border: 2px solid var(--c); opacity: 0.85; filter: drop-shadow(0 0 2px rgba(0,0,0,0.8)); }
+#bowret .bk.l { right: var(--gap); border-right: 0; }
+#bowret .bk.r { left: var(--gap); border-left: 0; }
+#bowret .pin { left: -1.5px; top: -1.5px; width: 3px; height: 3px; border-radius: 50%; background: var(--c); box-shadow: 0 0 3px #000; }
+#bowret .frame { box-sizing: border-box; }
+#bowret.aim { visibility: hidden; } /* aiming: the whole hip-fire reticle goes, only the sight on the bow is left (its lights carry the draw state) */
+#bowret.full { --gap: 11px; }
+#bowret.full .bk { border-color: #ffe9a8; opacity: 1; }
+#bowret.perfect .bk { filter: drop-shadow(0 0 6px #ffe9a8); }
+#bowret.failing .bk { border-color: #ff6a4a; animation: bowshake 0.07s linear infinite; }
+@keyframes bowshake { 0% { transform: translate(-2px, 1px); } 33% { transform: translate(2px, -2px); } 66% { transform: translate(-1px, -1px); } 100% { transform: translate(2px, 2px); } }
+/* Ring (Lightweight): an open circle, arcs closing on it */
+#bowret.bow-ring .frame { left: -13px; top: -13px; width: 26px; height: 26px; border-radius: 50%; border: 1.5px solid var(--c); border-top-color: transparent; opacity: 0.7; }
+#bowret.bow-ring .bk { height: 36px; top: -18px; width: 11px; }
+#bowret.bow-ring .bk.l { border-radius: 100% 0 0 100% / 50% 0 0 50%; }
+#bowret.bow-ring .bk.r { border-radius: 0 100% 100% 0 / 0 50% 50% 0; }
+/* Pin (Precision): stacked pins with drop marks, closing chevrons */
+#bowret.bow-pin .bk { width: 11px; height: 11px; top: -6px; border: 0; border-top: 2px solid var(--c); border-right: 2px solid var(--c); }
+#bowret.bow-pin .bk.l { transform: rotate(45deg); }
+#bowret.bow-pin .bk.r { transform: rotate(-135deg); }
+#bowret.bow-pin .pin::after, #bowret.bow-pin .pin::before { content: ''; position: absolute; left: -2.5px; width: 8px; height: 1.5px; background: var(--c); }
+#bowret.bow-pin .pin::before { top: 9px; } #bowret.bow-pin .pin::after { top: 17px; left: -1px; width: 5px; }
+#bowret.bow-pin.failing .bk { border-color: #ff6a4a; animation: none; }
+/* Gate (Heavyweight): a square window and side brackets */
+#bowret.bow-gate .frame { left: -12px; top: -12px; width: 24px; height: 24px; border: 1.5px solid var(--c); opacity: 0.65; }
+#bowret.bow-gate .bk { width: 7px; height: 34px; top: -17px; border-width: 3px; }
+/* Harpoon yoke (Leviathan's Breath) */
+#bowret.bow-yoke { --c: rgba(215,190,255,0.95); }
+#bowret.bow-yoke .bk { width: 16px; height: 52px; top: -26px; border-width: 5px; border-radius: 3px; }
+#bowret.bow-yoke .frame { left: -18px; top: 12px; width: 36px; height: 9px; border: 3px solid var(--c); border-top: 0; }
+/* Trident fork (Trinity Ghoul): the side prongs sit where the split arrows go */
+#bowret.bow-fork { --c: rgba(190,235,255,0.95); }
+#bowret.bow-fork .frame { left: calc(-1 * var(--f)); width: calc(2 * var(--f)); top: 7px; height: 12px; border: 1.5px solid var(--c); border-top: 0; opacity: 0.8; }
+#bowret.bow-fork .frame::before, #bowret.bow-fork .frame::after { content: ''; position: absolute; top: -9px; width: 1.5px; height: 9px; background: var(--c); }
+#bowret.bow-fork .frame::before { left: -1.5px; } #bowret.bow-fork .frame::after { right: -1.5px; }
+#bowret.bow-fork.armed { --c: #5fd3ff; filter: drop-shadow(0 0 5px #5fd3ff); }
+/* Winged crescent (Le Monarque): green while a release would poison */
+#bowret.bow-crescent { --c: rgba(230,220,255,0.95); }
+#bowret.bow-crescent .frame { left: -16px; top: -16px; width: 32px; height: 32px; border-radius: 50%; border: 2px solid transparent; border-bottom-color: var(--c); }
+#bowret.bow-crescent .bk { height: 14px; top: -10px; width: 16px; border: 0; border-top: 2px solid var(--c); }
+#bowret.bow-crescent .bk.l { transform: skewY(24deg); } #bowret.bow-crescent .bk.r { transform: skewY(-24deg); }
+#bowret.bow-crescent.poison { --c: #7dff8e; }
+#bowret.bow-crescent.poison .bk, #bowret.bow-crescent.poison .frame { border-color: transparent; border-top-color: #7dff8e; filter: drop-shadow(0 0 5px #4cff6a); }
+#bowret.bow-crescent.poison .frame { border-top-color: transparent; border-bottom-color: #7dff8e; }
+/* Warmind hex (Hierarchy of Needs): ring charge pips below */
+#bowret.bow-hex { --c: rgba(255,185,110,0.95); }
+#bowret.bow-hex .frame { left: -15px; top: -13px; width: 30px; height: 26px; background: var(--c); opacity: 0.75; clip-path: polygon(25% 0, 75% 0, 100% 50%, 75% 100%, 25% 100%, 0 50%, 4% 50%, 27% 96%, 73% 96%, 96% 50%, 73% 4%, 27% 4%, 4% 50%, 0 50%); }
+#bowret .pips { display: none; top: 24px; left: -22px; width: 44px; justify-content: space-between; }
+#bowret.bow-hex .pips { display: flex; }
+#bowret .pips b { width: 9px; height: 9px; transform: rotate(45deg); border: 1.5px solid var(--c); box-shadow: 0 0 2px #000; }
+#bowret .pips b.on { background: #ffa040; box-shadow: 0 0 6px #ffa040; }
+#bowret.ringup .pips b { border-color: #ffa040; background: rgba(255,160,64,0.35); }

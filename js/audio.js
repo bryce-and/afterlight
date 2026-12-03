@@ -223,6 +223,10 @@ export const SHOT_RECIPES = {
   mg: { send: 0.04, layers: [click(0.22), crack(0.06, 2600, 1000, 0.7), thump(0.1, 380, 110, 1.7)] },
   glauncher: { send: 0.04, layers: [click(0.35), crack(0.05, 1500, 600, 0.6), thump(0.2, 300, 70, 2.0)] },
   sidearm: { send: 0.04, layers: [click(0.18), crack(0.05, 3200, 1500, 0.55), thump(0.09, 450, 150, 1.2)] },
+  // U37 bows: a string twang and the arrow's whisper; a perfect release is quiet
+  bow: { send: 0.04, layers: [crack(0.05, 1400, 600, 0.5), thump(0.12, 260, 90, 1.1), { n: { dur: 0.18, freq: 3200, freqEnd: 1200, type: 'bandpass', q: 1.2, gain: 0.18, attack: 0.01 } }] },
+  leviathan: { send: 0.04, layers: [crack(0.09, 900, 300, 0.8), thump(0.4, 200, 40, 2.4), { n: { dur: 0.35, freq: 2000, freqEnd: 500, type: 'bandpass', q: 0.9, gain: 0.3, attack: 0.01 } }] },
+  bowquiet: { send: 0.02, layers: [thump(0.07, 240, 110, 0.5), { n: { dur: 0.12, freq: 3000, freqEnd: 1500, type: 'bandpass', q: 1.6, gain: 0.09, attack: 0.01 } }] },
   glaive: { send: 0.04, layers: [zapSweep(0.1, 5000, 1500, 0.4), thump(0.14, 300, 80, 1.3)] },
   trace: { send: 0.04, layers: [{ n: { dur: 0.12, freq: 4200, freqEnd: 3200, type: 'bandpass', q: 1.2, gain: 0.2 } }] },
   forerunner: { send: 0.04, layers: [click(0.2), crack(0.07, 2800, 1000, 0.55), thump(0.14, 300, 90, 1.4)] },
@@ -273,6 +277,11 @@ export const sfx = {
     const r = SHOT_RECIPES[arch] || SHOT_DEFAULT;
     play('weapons', el && el !== 'kinetic' ? r.layers.concat(tint(el)) : r.layers, { at, send: r.send });
   },
+  // U37 bows: the string creaks as it draws, ticks at full, snaps loose when the grip gives out; the Guidance Ring hums
+  bowDraw() { play('weapons', [{ n: { dur: 0.35, freq: 500, freqEnd: 900, type: 'bandpass', q: 6, gain: 0.12, attack: 0.08 } }], { send: 0.05 }); },
+  bowFull() { play('weapons', [{ t: { freq: 1500, dur: 0.04, type: 'triangle', gain: 0.045 } }], { vary: 0 }); },
+  bowFail() { play('weapons', [{ n: { dur: 0.2, freq: 700, freqEnd: 200, type: 'bandpass', q: 3, gain: 0.35, crunch: 2 } }, { t: { freq: 300, freqEnd: 110, dur: 0.18, type: 'sawtooth', gain: 0.07 } }], { send: 0.1 }); },
+  bowRing() { play('weapons', [{ t: { freq: 330, freqEnd: 660, dur: 0.5, type: 'triangle', gain: 0.09 } }, { n: { dur: 0.4, freq: 5000, type: 'bandpass', q: 4, gain: 0.1 } }], { send: 0.4 }); },
   charge() { play('weapons', [{ t: { freq: 200, freqEnd: 1200, dur: 0.6, type: 'sawtooth', gain: 0.06 } }], { send: 0.3 }); },
   enemyShot(at, faction) {
     if (throttled('es', 60)) return;
@@ -319,6 +328,7 @@ export const sfx = {
     ], { vary: 0.04 });
   },
   reloadDone(arch) {
+    if (arch === 'bow' || arch === 'leviathan') { play('weapons', [{ n: { dur: 0.05, freq: 2600, type: 'bandpass', q: 5, gain: 0.16 } }], { vary: 0.06 }); return; } // U37: the nock
     const heavy = ['rocket', 'mg', 'xenophage', 'sniper', 'linear', 'shotgun', 'glauncher'].includes(arch);
     play('weapons', [{ n: { dur: 0.07, freq: 1800, type: 'bandpass', q: 3, gain: 0.35 } }, { t: { freq: heavy ? 100 : 170, freqEnd: 55, dur: 0.1, type: 'sine', gain: heavy ? 0.4 : 0.22 } }], { vary: 0.04 });
   },

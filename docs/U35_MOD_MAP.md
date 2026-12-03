@@ -6,7 +6,7 @@ Checked 2026-11-28 against `js/data.js` (ARCHETYPES), `js/status.js`, `js/subcla
 | Mod needs | In code | Result |
 |---|---|---|
 | Hand Cannon, SMG, Auto Rifle, Scout, Sniper, Fusion, Rocket, Grenade Launcher, Sidearm, Machine Gun | `hand`, `smg`, `auto`, `scout`, `sniper`, `fusion`, `rocket`, `glauncher`, `sidearm`, `mg` | Real. |
-| **Bow** | **No `bow` archetype exists.** | **Stand-in:** every "Bow" mod applies to Scout Rifles and Pulse Rifles' precision-style kin: Scout Rifle for Gate Lord's Eye and Acolyte's Staff, Sidearm for Queensfoil. Mod names keep "Arrowheads" only where the effect is a status on hit; the text says Scout Rifle. A real Bow is its own update. |
+| Bow | `bow`, plus Leviathan's Breath's `leviathan` family (U37) | Real since U37. `e_ld_scout`, `e_arrow`, `e_ld2_scout` (Eye), `s_tg_scout` (Staff) and `c_tg_side` (Censer) target bows again; ids unchanged so saved picks carry over. Bows are also on the `s_origin`, `s_origin2`, `s_semi`, `s_ranger` and `c_rays` lists. `c_tg_scout` stays Scout Rifle Targeting. |
 
 ## Statuses and systems
 | Needs | In code | Result |
@@ -20,4 +20,4 @@ Checked 2026-11-28 against `js/data.js` (ARCHETYPES), `js/status.js`, `js/subcla
 | Champions | none, by rule | Already replaced by break-shield / weaken / stagger perks. |
 
 ## Open stand-in list (everything marked ✱ in the proposal)
-Bow mods (all three artifacts), Origin Specialization I and II, Concussive Hand Cannon and Concussive Melee (use the new Concussed), Disrupting Rounds/Arrowheads/Grenades (use Weaken), Diviner's Discount (cheaper orb mods become faster orb generation: mods cost no energy here).
+Origin Specialization I and II, Concussive Hand Cannon and Concussive Melee (use the new Concussed), Disrupting Rounds/Arrowheads/Grenades (use Weaken), Diviner's Discount (cheaper orb mods become faster orb generation: mods cost no energy here).

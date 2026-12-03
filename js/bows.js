@@ -1,0 +1,232 @@
+// U37 "Bows": the draw, the arrow in flight and the bow perks. Methods are mixed into Player. Rules and numbers: js/bow-rules.js.
+import * as THREE from 'three';
+import { G } from './state.js';
+import { ELEMENTS } from './data.js';
+import { dealDamage, explode, enemiesNear, getHitTargets, addTicker, spawnPlayerProjectile } from './game.js';
+import { rayGround } from './physics.js';
+import { sparks, lightning, ringFx } from './effects.js';
+import { fxTracer } from './coop.js';
+import { sfx } from './audio.js';
+import { BOW, drawRate, drawStep, releaseShot, forkAngle, seekMult, addCharge, canPlaceRing, rapidKill } from './bow-rules.js';
+
+const wEl = (w) => w.el || w.item.element;
+const UP = new THREE.Vector3(0, 1, 0);
+const ray = new THREE.Raycaster();
+const v3 = () => new THREE.Vector3();
+
+/** The first thing a segment of an arrow's flight meets: an enemy (with its precision flag), the world, or nothing. */
+export function sweepArrow(from, to, team) {
+  const dir = to.clone().sub(from), len = dir.length();
+  if (len < 1e-6) return null;
+  dir.divideScalar(len);
+  ray.set(from, dir); ray.far = len;
+  const groundT = rayGround(from, dir, len);
+  for (const h of ray.intersectObjects(getHitTargets(), false)) {
+    if (h.distance > groundT) break;
+    if (h.object.userData.barricade && h.object.userData.barricade === team) continue; // your team's barricade lets your arrows through
+    const e = h.object.userData.enemy;
+    if (e) { if (!e.alive) continue; return { how: 'enemy', enemy: e, crit: !!h.object.userData.crit, point: h.point.clone() }; }
+    return { how: 'wall', enemy: null, point: h.point.clone(), object: h.object };
+  }
+  if (groundT < len) return { how: 'ground', enemy: null, point: from.clone().addScaledVector(dir, groundT) };
+  return null;
+}
+
+export const bowMethods = {
+  /** Per frame with a bow in hand: hold to draw, release to loose; hold too long and the grip gives out. */
+  updateDraw(w, dt, held) {
+    if (G.time - (w.drawStamp ?? G.time) > 0.25) this.cancelDraw(w); // a super, a menu or a stun interrupted the draw
+    w.drawStamp = G.time;
+    if (G.input.pressed.KeyR && held) { this.cancelDraw(w); w.drawLock = true; } // reload lets the string down until the trigger is let go
+    if (!held) w.drawLock = false;
+    if (held && !w.drawLock && w.fireCd <= 0) {
+      if (!(w.draw > 0)) { w.draw = 0; w.hold = 0; sfx.bowDraw(); }
+      const A = w.A, was = w.draw;
+      const failed = drawStep(w, dt, this.bowRate(w), A.draw.t, A.draw.hold);
+      if (was < 1 && w.draw >= 1) sfx.bowFull();
+      if (failed) this.loose(w, releaseShot(1, w.hold, true));
+    } else if (!held && w.draw > 0) {
+      const shot = releaseShot(w.draw, w.hold);
+      if (shot) this.loose(w, shot); else this.cancelDraw(w);
+    }
+  },
+
+  cancelDraw(w) { w.draw = 0; w.hold = 0; },
+
+  bowRate(w) {
+    return drawRate({ adsT: this.adsT, tempo: G.time < (w.tempoT || 0), warm: G.time < (w.warmT || 0) ? w.warm || 0 : 0, haste: G.time < (w.hasteT || 0) });
+  },
+
+  loose(w, shot) {
+    shot.ads = this.adsT; shot.draw = w.draw;
+    this.shot = shot;
+    this.fire(w);
+    this.shot = null;
+    this.cancelDraw(w);
+    w.fireCd = BOW.nockGap;
+    w.looseT = G.time;
+    if (shot.failed) { this.shake = Math.max(this.shake, BOW.failShake); sfx.bowFail(); }
+  },
+
+  /** Called by fire(): the arrows leave the string. */
+  looseArrows(w, fwd, spread, applySpread) {
+    const A = w.A, shot = this.shot || releaseShot(1, 0);
+    const eye = this.eye, el = ELEMENTS[wEl(w)];
+    const aim = applySpread(fwd.clone(), spread + shot.spread);
+    if (w.has('guidancering') && canPlaceRing(w.charges || 0, shot, shot.ads, this.ringUp())) { w.charges = 0; this.placeRing(eye, fwd); }
+    const volley = { rod: false, hitFoes: new Set(), charged: false, chained: false };
+    if (w.has('forkedrod') && w.rodArmed) { volley.rod = true; w.rodArmed = false; }
+    const sides = w.has('splitelectron') ? [-1, 1, 0] : [0]; // the centre arrow is spawned last, so it resolves first
+    for (const side of sides) {
+      const dir = aim.clone();
+      if (side) dir.applyAxisAngle(UP, side * forkAngle(shot.ads, shot.draw ?? 1)).normalize();
+      const start = eye.clone().addScaledVector(dir, 0.35).add(new THREE.Vector3(0, -0.06, 0));
+      // drawn from the bow, not the eye: the mesh starts at the arrow rest and slides onto the true flight path
+      const right = v3().crossVectors(fwd, UP).normalize(), a1 = Math.min(1, shot.ads || 0);
+      const vis = right.multiplyScalar(0.14 - 0.11 * a1).add(v3().set(0, -0.12 + 0.06 * a1, 0));
+      spawnPlayerProjectile({
+        kind: 'arrow', vis, pos: start.clone(), vel: dir.multiplyScalar(A.arrow.speed * shot.speed), gravity: A.arrow.gravity * shot.grav,
+        size: A.arrow.size, color: volley.rod ? ELEMENTS.arc.hex : wEl(w) === 'kinetic' ? 0xffe3a0 : el.hex, life: 4,
+        arrow: { origin: eye.clone(), shot, volley, mult: side ? BOW.trinity.side : 1, seek: null },
+        sweep: (p, from, to) => this.arrowStep(w, p, from, to),
+        onHit: (point, enemy, how, p) => this.arrowHit(w, p, point, enemy, how),
+      });
+    }
+  },
+
+  /** One frame of flight: the Guidance Ring may turn the arrow into a seeker, then whatever it meets. */
+  arrowStep(w, p, from, to) {
+    const a = p.arrow, R = this.ring;
+    if (!a.seek && this.ringUp()) {
+      const d0 = from.clone().sub(R.pos).dot(R.normal), d1 = to.clone().sub(R.pos).dot(R.normal);
+      if (d0 <= 0 && d1 > 0) {
+        const x = from.clone().lerp(to, d0 / (d0 - d1));
+        if (x.distanceTo(R.pos) <= BOW.hierarchy.ringR) { this.makeSeeker(w, p, x); to.copy(x); p.pos.copy(x); } // the seeker turns from the ring, slow enough to see
+      }
+    }
+    const h = sweepArrow(from, to, this.team);
+    return h;
+  },
+
+  makeSeeker(w, p, at) {
+    const a = p.arrow, dir = p.vel.clone().normalize(), c = v3(), to = v3();
+    a.seek = at.clone();
+    p.gravity = 0; p.color = 0xff9a3a; p.turn = BOW.hierarchy.turn; p.life += 1; p.vel.setLength(BOW.hierarchy.seekSpeed);
+    let best = null, bd = Infinity;
+    for (const e of G.enemies) {
+      if (!e.alive || (e.isGuardian && e.team === this.team)) continue;
+      to.copy(e.center(c)).sub(at);
+      const d = to.length();
+      if (d < 70 && to.normalize().dot(dir) > 0.5 && d < bd) { bd = d; best = e; }
+    }
+    p.target = best;
+    sparks(at, 0xff9a3a, 8, 4, 0.06, 0.3);
+    this.ringHaste(w);
+  },
+
+  ringHaste(w) { if (w.has('ringcat')) w.hasteT = G.time + BOW.hierarchy.hasteT; },
+
+  ringUp() { return !!this.ring && G.time < this.ring.until; },
+
+  placeRing(eye, fwd) {
+    let d = BOW.hierarchy.ringDist;
+    const h = sweepArrow(eye, eye.clone().addScaledVector(fwd, d + 0.5), this.team);
+    if (h && !h.enemy) d = Math.max(1, eye.distanceTo(h.point) - 0.5);
+    const normal = fwd.clone().normalize(), pos = eye.clone().addScaledVector(normal, d);
+    this.dropRing();
+    const mesh = new THREE.Group();
+    const m = new THREE.MeshBasicMaterial({ color: 0xff9a3a, transparent: true, opacity: 0.75, blending: THREE.AdditiveBlending, depthWrite: false });
+    mesh.add(new THREE.Mesh(new THREE.TorusGeometry(BOW.hierarchy.ringR, 0.035, 6, 6), m));
+    mesh.add(new THREE.Mesh(new THREE.TorusGeometry(BOW.hierarchy.ringR * 0.82, 0.014, 4, 32), m));
+    mesh.position.copy(pos); mesh.lookAt(pos.clone().add(normal));
+    G.scene.add(mesh);
+    const ring = this.ring = { pos, normal, until: G.time + BOW.hierarchy.ringT, mesh };
+    addTicker({ update: (dt) => { mesh.rotation.z += dt * 0.5; if (this.ring !== ring || G.time >= ring.until) { G.scene.remove(mesh); return false; } return true; } });
+    sfx.bowRing();
+  },
+
+  dropRing() { if (this.ring) { G.scene.remove(this.ring.mesh); this.ring = null; } },
+
+  /** An arrow lands (or its flight times out). */
+  arrowHit(w, p, point, enemy, how) {
+    if (how === 'timeout') return;
+    const a = p.arrow, shot = a.shot, V = a.volley, pvp = !!G.mission?.pvp;
+    if (!enemy) {
+      sparks(point, how === 'ground' ? 0xd8c8a0 : 0xffe0a0, 4, 3, 0.05, 0.25);
+      p.hitObject?.userData.mechShot?.(point); // U21: an Attuned eye or a blight in an exotic mission
+      if (w.has('leviathansigh')) this.sigh(w, point, shot);
+      return;
+    }
+    if (!enemy.alive) return;
+    if (enemy.isGuardian) { // U25: PvP numbers only; a split volley hits one Guardian once
+      if (V.hitFoes.has(enemy)) return;
+      V.hitFoes.add(enemy);
+    }
+    const seek = a.seek ? seekMult(a.seek.distanceTo(point)) : 1;
+    const dmg = w.s.dmg * a.mult * shot.power * (enemy.isGuardian ? 1 : seek) * this.falloffFor(w, a.origin.distanceTo(point));
+    const deal = {};
+    if (w.has('biggame') && !(enemy.shield > 0)) deal.concuss = 1;
+    const crit = !!p.crit;
+    // Arming happens before the damage: a kill hook may need the arrow that just landed
+    if (!enemy.isGuardian) {
+      if (crit && (w.has('archerstempo') || w.has('leviathancat'))) w.tempoT = G.time + BOW.tempo.t;
+      if (w.has('guidancering') && !V.charged) { V.charged = true; w.charges = addCharge(w.charges || 0, this.ringUp()); }
+      if (a.seek) this.ringHaste(w);
+    }
+    this.applyHit(w, enemy, dmg, crit, point, { hit: enemy, deal, arrow: { power: shot.power, full: shot.full } });
+    if (enemy.isGuardian) { if (w.has('leviathansigh') && shot.full) this.sigh(w, point, shot); return; }
+    if (crit && w.has('forkedrod') && !enemy.alive) w.rodArmed = true; // Lightning Rod: a precision kill arms the next shot
+    if (V.rod && !V.chained) { V.chained = true; this.rodChain(w, enemy, point); }
+    if (enemy.alive && w.A.arrow.flinch && !enemy.isBoss && !(enemy.shield > 0) && !enemy.remote) enemy.stagger?.(w.A.arrow.flinch);
+    if (w.has('poisonarrow') && shot.poison) this.poisonArrow(w, enemy, crit);
+    if (w.has('explosivehead')) explode(point, BOW.head.r, w.s.dmg * BOW.head.mult * this.weaponDmgMult(w, false), wEl(w), { source: 'perk', small: true });
+    if (w.has('leviathansigh')) this.sigh(w, point, shot);
+  },
+
+  rodChain(w, from, point) {
+    const T = BOW.trinity, dmg = w.s.dmg * T.chainMult * this.weaponDmgMult(w, false);
+    for (const x of enemiesNear(from.pos, T.chainR, T.chain, from)) {
+      const c = x.center(v3());
+      lightning(point, c, ELEMENTS.arc.hex, 0.06); fxTracer(point, c, ELEMENTS.arc.hex);
+      dealDamage(x, dmg, { element: 'arc', source: 'perk', pos: c, jolted: true });
+    }
+    sfx.zap();
+  },
+
+  poisonArrow(w, e, crit) {
+    const M = BOW.monarque, tick = w.s.dmg * M.tick * this.weaponDmgMult(w, false), hex = ELEMENTS.void.hex;
+    const foes = [e, ...(crit ? enemiesNear(e.pos, M.spreadR, M.spreadN, e) : [])];
+    for (const x of foes) if (x.alive) this.dot(x, tick, M.ticks, 'void', hex);
+    if (crit) ringFx(e.pos.clone(), M.spreadR, hex, 0.4);
+  },
+
+  /** Leviathan's Sigh: every bolt bursts for area damage; a full draw bursts wider and harder and throws nearby enemies back. */
+  sigh(w, point, shot) {
+    const L = BOW.leviathan;
+    if (G.mission?.pvp) { if (shot.full) explode(point, L.earlyR, L.pvpBlast, 'void', { source: 'perk' }); return; } // Crucible: a modest splash on a full draw only
+    if (shot.full) for (const x of enemiesNear(point, L.blastR, 12)) if (!x.isBoss && !x.remote) x.knock?.add(x.center(v3()).sub(point).setY(0).normalize().multiplyScalar(L.knock));
+    const dmg = w.s.dmg * (shot.full ? L.blast : L.early * shot.power) * this.weaponDmgMult(w, false);
+    explode(point, shot.full ? L.blastR : L.earlyR, dmg, 'void', { source: 'perk' });
+  },
+
+  /** Kill hooks for bows: Forked Lightning (any Arc final blow), Successful Warm-Up, Unrelenting. */
+  bowOnKill(e, o, chain) {
+    if (o.element === 'arc' && !chain) for (const w of this.weapons) if (w.has('forkedrod')) w.rodArmed = true;
+    const w = o.weapon;
+    if (!w || w.A.mode !== 'draw') return;
+    if (w.has('warmup')) { w.warm = Math.min(BOW.warmup.max, (G.time < (w.warmT || 0) ? w.warm || 0 : 0) + 1); w.warmT = G.time + BOW.warmup.t; }
+    if (w.has('unrelenting')) {
+      const r = rapidKill(w.killTimes || [], G.time);
+      w.killTimes = r.times;
+      if (r.regen) this.bowRegen();
+    }
+  },
+
+  bowRegen() {
+    const M = BOW.monarque;
+    let t = M.regenT;
+    this.regenUntil = G.time + M.regenT;
+    const id = this.regenId = (this.regenId || 0) + 1; // a new trigger replaces the running one
+    addTicker({ update: (dt) => { t -= dt; if (id !== this.regenId || this.dead) return false; this.healPct((M.regen / M.regenT) * dt); return t > 0; } });
+  },
+};

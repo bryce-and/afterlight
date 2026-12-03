@@ -1167,6 +1167,16 @@ export function projectileMesh(o) {
     const glow = new THREE.Mesh(new THREE.IcosahedronGeometry(0.08, 0), basicMat(0xffc070, true));
     glow.position.z = -0.18;
     g.add(body, tip, glow);
+  } else if (o.kind === 'arrow') {
+    // U37: a thin shaft (+z along the flight), an element-coloured head and two fletches
+    const s = o.size / 0.045;
+    const shaft = new THREE.Mesh(new THREE.BoxGeometry(0.022 * s, 0.022 * s, 0.8 * s), mat(0xb89a6a, { emissive: 0x4a3c28 }));
+    const head = new THREE.Mesh(new THREE.ConeGeometry(0.04 * s, 0.13 * s, 4).rotateX(Math.PI / 2), mat(o.color, { emissive: o.color, emissiveIntensity: 2 }));
+    head.position.z = 0.45 * s;
+    const streak = new THREE.Mesh(new THREE.BoxGeometry(0.03 * s, 0.03 * s, 0.9 * s), basicMat(o.color, true));
+    streak.position.z = -0.85 * s; streak.scale.set(0.5, 0.5, 1); // a short wake behind the shaft
+    g.add(shaft, head, streak);
+    for (const r of [0, Math.PI / 2]) { const f = new THREE.Mesh(new THREE.BoxGeometry(0.09 * s, 0.004, 0.14 * s), mat(0xd8d4c8)); f.position.z = -0.34 * s; f.rotation.z = r; g.add(f); }
   } else if (o.kind === 'glaivebolt') {
     // Glaive bolt: a white-hot streak inside an element-coloured glow
     const core = new THREE.Mesh(new THREE.IcosahedronGeometry(o.size, 0), basicMat(0xffffff));
@@ -1238,6 +1248,7 @@ function assistSteer(p, dt, tmp) {
   p.vel.lerp(to.multiplyScalar(speed), Math.min(1, dt * p.assist.turn)).setLength(speed);
 }
 
+const _pfrom = new THREE.Vector3();
 function updateProjectiles(dt) {
   const tmp = _pt;
   for (let i = G.projectiles.length - 1; i >= 0; i--) {
@@ -1264,8 +1275,15 @@ function updateProjectiles(dt) {
       if (best) p.vel.lerp(best.multiplyScalar(speed), Math.min(1, dt * 3.5)).setLength(speed);
     }
     if (p.assist && !G.mission?.pvp) assistSteer(p, dt, tmp); // U36: thrown melees curve gently toward targets near the crosshair (PvE only)
-    const steps = Math.max(1, Math.ceil((p.vel.length() * dt) / 0.35));
     let hit = null, hitEnemy = null;
+    if (p.sweep) { // U37 arrows: one ray along this frame's flight, so precision hits count like bullets
+      const from = _pfrom.copy(p.pos);
+      p.vel.y -= p.gravity * dt;
+      p.pos.addScaledVector(p.vel, dt);
+      const h = p.sweep(p, from, p.pos);
+      if (h) { hit = h.how; hitEnemy = h.enemy; p.crit = !!h.crit; p.hitObject = h.object || null; p.pos.copy(h.point); }
+    }
+    const steps = p.sweep ? 0 : Math.max(1, Math.ceil((p.vel.length() * dt) / 0.35));
     for (let s = 0; s < steps && !hit; s++) {
       p.vel.y -= (p.gravity * dt) / steps;
       p.pos.addScaledVector(p.vel, dt / steps);
@@ -1282,15 +1300,17 @@ function updateProjectiles(dt) {
     if (hit) {
       G.scene.remove(p.mesh);
       G.projectiles.splice(i, 1);
-      p.onHit(p.pos.clone(), hitEnemy, hit);
+      p.onHit(p.pos.clone(), hitEnemy, hit, p);
       continue;
     }
     p.mesh.position.copy(p.pos);
+    if (p.vis) p.mesh.position.addScaledVector(p.vis, Math.max(0, 1 - p.age * p.vel.length() / 12)); // U37: bow arrows leave from the bow
     if (p.kind === 'hammer' || p.kind === 'axe') p.mesh.rotation.x -= dt * 18;
     else if (p.kind === 'nova') { p.mesh.rotation.y += dt * 4; p.mesh.scale.setScalar(1 + Math.sin(p.age * 30) * 0.08); }
     else { p.mesh.lookAt(tmp.copy(p.pos).add(p.vel)); if (p.kind === 'knife') p.mesh.rotateX(p.age * 28); }
     // trails
     if (p.kind === 'rocketround') { ember(p.pos, 0xffb060, 0.07, 0.18); if (Math.random() < 0.5) sparks(p.pos, 0x9a9a9a, 1, 0.3, 0.08, 0.3); }
+    else if (p.kind === 'arrow') ember(p.pos, p.color, 0.035, 0.14, 0.1);
     else if (p.kind === 'glaivebolt') { ember(p.pos, p.color, 0.06, 0.18, 0.2); if (Math.random() < 0.4) ember(p.pos, 0xffffff, 0.03, 0.1, 0.1); }
     else if (p.kind === 'rocket') { sparks(p.pos, 0x9a9a9a, 1, 0.5, 0.14, 0.5); ember(p.pos, 0xffb060, 0.1, 0.2); }
     else if (p.kind === 'grenade' || p.kind === 'glauncher') ember(p.pos, p.color, 0.07, 0.3);

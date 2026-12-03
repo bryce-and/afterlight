@@ -11,21 +11,21 @@
 //   gren   {el,d}   grenade hits apply debuff d       melee {el,d}  melee hits apply debuff d
 //   orbpick {...}   what picking up an Orb of Power also does   blast {t,v}  explosion radius +v
 //   foe    {fac,v}  +v damage to a faction's enemies
-// Weapon types use archetype ids (data.js ARCHETYPES). Bows do not exist in Afterlight: see docs/U35_MOD_MAP.md.
+// Weapon types use archetype ids (data.js ARCHETYPES). Bows are `bow` plus Leviathan's Breath's own `leviathan` family (U37).
 
 export const GATES = [0, 1, 4, 7, 10]; // picks needed before column 1..5 opens
 export const MAX_PICKS = 12;
 export const COL5_MAX = 2;
 export const ARTIFACT_IDS = ['eye', 'staff', 'censer'];
 
-const HC = ['hand'], SMG = ['smg'], AR = ['auto'], SCOUT = ['scout'], FUS = ['fusion'], PULSE = ['pulse'], SNI = ['sniper'], MG = ['mg'], ROCK = ['rocket'], GL = ['glauncher'], SIDE = ['sidearm'];
-const PRIMARY_TYPES = ['auto', 'hand', 'pulse', 'scout', 'smg', 'sidearm'];
+const HC = ['hand'], SMG = ['smg'], AR = ['auto'], SCOUT = ['scout'], FUS = ['fusion'], PULSE = ['pulse'], SNI = ['sniper'], MG = ['mg'], ROCK = ['rocket'], GL = ['glauncher'], SIDE = ['sidearm'], BOW = ['bow', 'leviathan'];
+const PRIMARY_TYPES = ['auto', 'hand', 'pulse', 'scout', 'smg', 'sidearm', 'bow'];
 const loader = (name, t, v = 0.15) => ({ name, desc: `${pct(v)} faster reload for ${typeNames(t)}.`, fx: [{ k: 'loader', t, v }] });
 const targeting = (name, t, v = 0.15) => ({ name, desc: `${typeNames(t)}: ${pct(v)} tighter aimed spread and faster aim-in.`, fx: [{ k: 'target', t, v }] });
 const reserves = (name, t, v = 0.25) => ({ name, desc: `+${pct(v)} reserve ammo for ${typeNames(t)}.`, fx: [{ k: 'reserve', t, v }] });
 function pct(x) { return `${Math.round(x * 100)}%`; }
-const TYPE_NAME = { auto: 'Auto Rifles', hand: 'Hand Cannons', smg: 'Submachine Guns', scout: 'Scout Rifles', pulse: 'Pulse Rifles', fusion: 'Fusion Rifles', sniper: 'Sniper Rifles', mg: 'Machine Guns', rocket: 'Rocket Launchers', glauncher: 'Grenade Launchers', sidearm: 'Sidearms' };
-function typeNames(t) { return t.map((x) => TYPE_NAME[x] || x).join(', ').replace(/, ([^,]*)$/, ' and $1'); }
+const TYPE_NAME = { auto: 'Auto Rifles', hand: 'Hand Cannons', smg: 'Submachine Guns', scout: 'Scout Rifles', pulse: 'Pulse Rifles', fusion: 'Fusion Rifles', sniper: 'Sniper Rifles', mg: 'Machine Guns', rocket: 'Rocket Launchers', glauncher: 'Grenade Launchers', sidearm: 'Sidearms', bow: 'Combat Bows' };
+function typeNames(t) { return t.filter((x) => x !== 'leviathan').map((x) => TYPE_NAME[x] || x).join(', ').replace(/, ([^,]*)$/, ' and $1'); }
 
 /** The three artifacts. Each mod: id (the key), name, col (1-5, set below), desc, fx. */
 const RAW = {
@@ -34,18 +34,18 @@ const RAW = {
     mods: [
       // column 1: loaders (D2's column 1 was Glimmer farming)
       ['e_ld_hc', loader('Hand Cannon Loader', HC)], ['e_ld_smg', loader('Submachine Gun Loader', SMG)], ['e_ld_ar', loader('Auto Rifle Loader', AR)],
-      ['e_ld_scout', loader('Scout Rifle Loader', SCOUT)], ['e_ld_fus', loader('Fusion Rifle Loader', FUS)],
+      ['e_ld_scout', loader('Bow Loader', BOW)], ['e_ld_fus', loader('Fusion Rifle Loader', FUS)],
       // column 2: weakening and shield-breaking
       ['e_pierce_ar', { name: 'Shield-Piercing Rounds', desc: 'Auto Rifles and SMGs deal 30% more damage to shields.', fx: [{ k: 'dmg', t: [...AR, ...SMG], v: 0.3, c: 'shield' }] }],
       ['e_pierce_hc', { name: 'Shield-Piercing Hand Cannon', desc: 'Hand Cannons deal 30% more damage to shields.', fx: [{ k: 'dmg', t: HC, v: 0.3, c: 'shield' }] }],
       ['e_disrupt', { name: 'Disrupting Rounds', desc: 'Every 10th Auto Rifle or SMG hit weakens the target.', fx: [{ k: 'hit', t: [...AR, ...SMG], d: 'weaken', every: 10 }] }],
-      ['e_arrow', { name: 'Disrupting Arrowheads', desc: 'Scout Rifle precision hits weaken the target.', fx: [{ k: 'hit', t: SCOUT, d: 'weaken', crit: true }] }],
+      ['e_arrow', { name: 'Disrupting Arrowheads', desc: 'Combat Bow precision hits weaken the target.', fx: [{ k: 'hit', t: BOW, d: 'weaken', crit: true }] }],
       ['e_conc_hc', { name: 'Concussive Hand Cannon', desc: 'Hand Cannon precision hits concuss the target: it staggers for a moment (bosses only flinch).', fx: [{ k: 'hit', t: HC, d: 'concuss', crit: true }] }],
       // column 3: enhanced loaders
       ['e_ld2_hc', { ...loader('Enhanced Hand Cannon Loader', HC, 0.25), fx: [{ k: 'loader', t: HC, v: 0.25 }, { k: 'target', t: HC, v: 0.1 }] }],
       ['e_ld2_smg', { ...loader('Enhanced SMG Loader', SMG, 0.25), fx: [{ k: 'loader', t: SMG, v: 0.25 }, { k: 'target', t: SMG, v: 0.1 }] }],
       ['e_ld2_ar', { ...loader('Enhanced Auto Rifle Loader', AR, 0.25), fx: [{ k: 'loader', t: AR, v: 0.25 }, { k: 'target', t: AR, v: 0.1 }] }],
-      ['e_ld2_scout', { ...loader('Enhanced Scout Rifle Loader', SCOUT, 0.25), fx: [{ k: 'loader', t: SCOUT, v: 0.25 }, { k: 'target', t: SCOUT, v: 0.1 }] }],
+      ['e_ld2_scout', { ...loader('Enhanced Bow Loader', BOW, 0.25), fx: [{ k: 'loader', t: BOW, v: 0.25 }, { k: 'target', t: BOW, v: 0.1 }] }],
       ['e_ld2_fus', { ...loader('Enhanced Fusion Rifle Loader', FUS, 0.25), fx: [{ k: 'loader', t: FUS, v: 0.25 }, { k: 'target', t: FUS, v: 0.1 }] }],
       // column 4
       ['e_breach', { name: 'Breach Refractor', desc: 'Void weapon kills burst for 45 Void damage and weaken enemies nearby (once per 4s).', fx: [{ k: 'kill', w: 'void', a: 'burst', el: 'void', dmg: 45, r: 5, d: 'weaken', gap: 4 }] }],
@@ -64,25 +64,25 @@ const RAW = {
   staff: {
     name: "Acolyte's Staff", season: 'Season of the Witch', blurb: 'Strand and elemental Orbs. Pulse Rifles, Scouts, Snipers, Auto Rifles, Machine Guns.', element: 'strand',
     mods: [
-      ['s_tg_pulse', targeting('Pulse Rifle Targeting', PULSE)], ['s_tg_scout', targeting('Scout Rifle Targeting', SCOUT)], ['s_res_sni', reserves('Sniper Rifle Reserves', SNI)],
+      ['s_tg_pulse', targeting('Pulse Rifle Targeting', PULSE)], ['s_tg_scout', targeting('Bow Targeting', BOW)], ['s_res_sni', reserves('Sniper Rifle Reserves', SNI)],
       ['s_tg_ar', targeting('Auto Rifle Targeting', AR)], ['s_tg_mg', targeting('Machine Gun Targeting', MG)],
       ['s_sip_arc', { name: 'Arc/Strand Siphon', desc: 'Arc weapon kills while a Strand Super is equipped spawn a Threadling and arc 30 damage to enemies nearby.', fx: [{ k: 'kill', w: 'arc', s: 'strand', a: 'thread', n: 1, gap: 1.5 }, { k: 'kill', w: 'arc', s: 'strand', a: 'burst', el: 'arc', dmg: 30, r: 5, gap: 1.5 }] }],
       ['s_sip_sol', { name: 'Solar/Strand Siphon', desc: 'Solar weapon kills while a Strand Super is equipped spawn a Threadling and scorch enemies nearby.', fx: [{ k: 'kill', w: 'solar', s: 'strand', a: 'thread', n: 1, gap: 1.5 }, { k: 'kill', w: 'solar', s: 'strand', a: 'burst', el: 'solar', dmg: 0, r: 5, d: 'burn', gap: 1.5 }] }],
       ['s_sip_void', { name: 'Void/Strand Siphon', desc: 'Void weapon kills while a Strand Super is equipped spawn a Threadling and weaken enemies nearby.', fx: [{ k: 'kill', w: 'void', s: 'strand', a: 'thread', n: 1, gap: 1.5 }, { k: 'kill', w: 'void', s: 'strand', a: 'burst', el: 'void', dmg: 0, r: 5, d: 'weaken', gap: 1.5 }] }],
       ['s_discount', { name: "Diviner's Discount", desc: 'Picking up an Orb of Power gives 8% grenade, melee and class ability energy.', fx: [{ k: 'orbpick', cd: 0.08 }] }],
-      ['s_origin', { name: 'Origin Specialization', desc: 'Scout, Pulse, Sniper and Auto Rifles deal 8% more damage.', fx: [{ k: 'dmg', t: ['scout', 'pulse', 'sniper', 'auto'], v: 0.08 }] }],
+      ['s_origin', { name: 'Origin Specialization', desc: 'Scout, Pulse, Sniper and Auto Rifles and Combat Bows deal 8% more damage.', fx: [{ k: 'dmg', t: ['scout', 'pulse', 'sniper', 'auto', ...BOW], v: 0.08 }] }],
       ['s_thanatotic', { name: 'Thanatotic Tangles', desc: 'Weapon kills spawn a Threadling (once per 4s).', fx: [{ k: 'kill', a: 'thread', n: 1, gap: 4 }] }],
       ['s_orb_void', { name: 'Void Elemental Orbs', desc: 'Void weapon kills create an Orb of Power (once per 10s).', fx: [{ k: 'kill', w: 'void', a: 'orb', gap: 10 }] }],
       ['s_orb_arc', { name: 'Arc Elemental Orbs', desc: 'Arc weapon kills create an Orb of Power (once per 10s).', fx: [{ k: 'kill', w: 'arc', a: 'orb', gap: 10 }] }],
       ['s_orb_sol', { name: 'Solar Elemental Orbs', desc: 'Solar weapon kills create an Orb of Power (once per 10s).', fx: [{ k: 'kill', w: 'solar', a: 'orb', gap: 10 }] }],
-      ['s_origin2', { name: 'Origin Specialization II', desc: 'Scout, Pulse, Sniper and Auto Rifles deal 12% more damage.', fx: [{ k: 'dmg', t: ['scout', 'pulse', 'sniper', 'auto'], v: 0.12 }] }],
+      ['s_origin2', { name: 'Origin Specialization II', desc: 'Scout, Pulse, Sniper and Auto Rifles and Combat Bows deal 12% more damage.', fx: [{ k: 'dmg', t: ['scout', 'pulse', 'sniper', 'auto', ...BOW], v: 0.12 }] }],
       ['s_fury', { name: 'Elemental Fury', desc: 'Arc, Solar, Void, Stasis and Strand weapons deal 15% more damage to bosses.', fx: [{ k: 'dmg', v: 0.15, c: 'boss', elem: true }] }],
       ['s_communal', { name: 'Communal Pickups', desc: 'Picking up an Orb of Power also refills 15% of your Special and Heavy reserves.', fx: [{ k: 'orbpick', ammo: 0.15 }] }],
       ['s_refresh', { name: 'Refreshing Pickups', desc: 'Picking up an Orb of Power restores 20% health and recharges your shield.', fx: [{ k: 'orbpick', heal: 0.2, shield: true }] }],
-      ['s_semi', { name: 'Semi-Auto Striker', desc: 'Semi-automatic Primaries deal 10% more damage, 20% against bosses.', fx: [{ k: 'dmg', t: ['hand', 'scout', 'sidearm', 'pulse'], v: 0.1 }, { k: 'dmg', t: ['hand', 'scout', 'sidearm', 'pulse'], v: 0.1, c: 'boss' }] }],
+      ['s_semi', { name: 'Semi-Auto Striker', desc: 'Semi-automatic Primaries and Combat Bows deal 10% more damage, 20% against bosses.', fx: [{ k: 'dmg', t: ['hand', 'scout', 'sidearm', 'pulse', 'bow'], v: 0.1 }, { k: 'dmg', t: ['hand', 'scout', 'sidearm', 'pulse', 'bow'], v: 0.1, c: 'boss' }] }],
       ['s_mg_res', reserves('Machine Gun Reserves', MG, 0.3)],
       ['s_mono', { name: 'Monochromatic Maestro', desc: 'While all three weapons share the element of your Super: +45% damage.', fx: [{ k: 'dmg', v: 0.45, c: 'mono' }] }],
-      ['s_ranger', { name: 'Rapid-Fire Ranger', desc: 'Scout, Pulse and Sniper Rifles: +25% damage, 35% faster reload and 20% tighter aimed spread.', fx: [{ k: 'dmg', t: ['scout', 'pulse', 'sniper'], v: 0.25 }, { k: 'loader', t: ['scout', 'pulse', 'sniper'], v: 0.35 }, { k: 'target', t: ['scout', 'pulse', 'sniper'], v: 0.2 }] }],
+      ['s_ranger', { name: 'Rapid-Fire Ranger', desc: 'Scout, Pulse and Sniper Rifles and Combat Bows: +25% damage, 35% faster reload and 20% tighter aimed spread.', fx: [{ k: 'dmg', t: ['scout', 'pulse', 'sniper', ...BOW], v: 0.25 }, { k: 'loader', t: ['scout', 'pulse', 'sniper', ...BOW], v: 0.35 }, { k: 'target', t: ['scout', 'pulse', 'sniper', ...BOW], v: 0.2 }] }],
       ['s_embrace', { name: 'Elemental Embrace', desc: 'Elemental weapon kills restore 20% health, give 15% grenade energy and refill part of a Special brick (once per 3s).', fx: [{ k: 'kill', a: 'heal', v: 0.2, elem: true }, { k: 'kill', a: 'grenade', v: 0.15, elem: true }, { k: 'kill', a: 'ammo', give: 1, frac: 0.5, elem: true, gap: 3 }] }],
       ['s_munitions', { name: 'Elemental Munitions', desc: '+50% Special and Heavy reserves. Elemental kills refill half a Special brick (once per 3s) and a Heavy brick (once per 6s).', fx: [{ k: 'reserve', slots: [1, 2], v: 0.5 }, { k: 'kill', a: 'ammo', give: 1, frac: 0.5, elem: true, gap: 3 }, { k: 'kill', a: 'ammo', give: 2, frac: 1, elem: true, gap: 6 }] }],
       ['s_frenzy', { name: 'Frenzied Stacks', desc: 'Kills stack +8% weapon damage (up to 8 stacks, 64%) for 8s.', fx: [{ k: 'kill', a: 'stack', v: 0.08, max: 8, tm: 8 }] }],
@@ -91,7 +91,7 @@ const RAW = {
   censer: {
     name: 'Queensfoil Censer', season: 'Season of the Wish', blurb: 'Solar, Stasis and Strand. Rocket and Grenade Launchers.', element: 'solar',
     mods: [
-      ['c_tg_rocket', targeting('Rocket Launcher Targeting', ROCK)], ['c_tg_gl', targeting('Grenade Launcher Targeting', GL)], ['c_tg_side', targeting('Sidearm Targeting', SIDE)],
+      ['c_tg_rocket', targeting('Rocket Launcher Targeting', ROCK)], ['c_tg_gl', targeting('Grenade Launcher Targeting', GL)], ['c_tg_side', targeting('Combat Bow Targeting', BOW)],
       ['c_tg_hc', targeting('Hand Cannon Targeting', HC)], ['c_tg_scout', targeting('Scout Rifle Targeting ', SCOUT)],
       ['c_fff', { name: 'Flame, Fibre, and Freeze', desc: 'Every 6th hit from a Solar weapon scorches, Strand severs, Stasis slows.', fx: [{ k: 'hit', w: 'solar', d: 'burn', every: 6 }, { k: 'hit', w: 'strand', d: 'sever', every: 6 }, { k: 'hit', w: 'stasis', d: 'slow', every: 6 }] }],
       ['c_kindling', { name: 'Kindling Trigger', desc: 'Solar weapon kills: 30% faster reload for 6s.', fx: [{ k: 'kill', w: 'solar', a: 'buff', rl: 0.3, tm: 6 }] }],
@@ -110,7 +110,7 @@ const RAW = {
       ['c_rkt_res', { ...reserves('Rocket Reserves', [...ROCK, ...GL], 0.3) }],
       ['c_horde', { name: 'Horde Shuttle', desc: 'With 3 or more enemies within 8m: +40% weapon damage.', fx: [{ k: 'dmg', v: 0.4, c: 'nearby' }] }],
       ['c_storm', { name: 'Hail the Storm', desc: 'Rocket and Grenade Launcher kills call an Arc storm: 150 damage in 9m, and jolt (once per 2s).', fx: [{ k: 'kill', t: [...ROCK, ...GL], a: 'burst', el: 'arc', dmg: 150, r: 9, d: 'jolt', gap: 2 }] }],
-      ['c_rays', { name: 'Rays of Precision', desc: 'Precision hits from Hand Cannons, Scouts, Pulse Rifles and Snipers deal 45% more damage.', fx: [{ k: 'dmg', t: ['hand', 'scout', 'pulse', 'sniper'], v: 0.45, c: 'crit' }] }],
+      ['c_rays', { name: 'Rays of Precision', desc: 'Precision hits from Hand Cannons, Scouts, Pulse Rifles, Snipers and Combat Bows deal 45% more damage.', fx: [{ k: 'dmg', t: ['hand', 'scout', 'pulse', 'sniper', ...BOW], v: 0.45, c: 'crit' }] }],
       ['c_solo', { name: 'Solo Operative', desc: 'With no fireteam members, +50% weapon damage and 25% less damage taken.', fx: [{ k: 'dmg', v: 0.5, c: 'solo' }, { k: 'resist', v: 0.25, c: 'solo' }] }],
       ['c_argent', { name: 'Argent Ordinance', desc: 'Heavy weapons deal 30% more damage. Heavy kills refill a full brick of Heavy ammo (once per 2s) and create an Orb of Power (once per 8s).', fx: [{ k: 'dmg', slots: [2], v: 0.3 }, { k: 'kill', slot: 2, a: 'ammo', frac: 1, gap: 2 }, { k: 'kill', slot: 2, a: 'orb', gap: 8 }] }],
     ],

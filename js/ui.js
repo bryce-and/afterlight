@@ -1,3 +1,4 @@
+import { BOW, forkAngle } from './bow-rules.js';
 import * as THREE from 'three';
 import { DARK_ELEMENTS, DARK_UNLOCK } from './darkness-rules.js';
 import { G, lockPointer, unlockPointer } from './state.js';
@@ -1104,7 +1105,7 @@ export function tipHTML(it, side) { // U27: the Postmaster (tower-ui.js) shows t
     body += '<div class="tt-stats">';
     const B = ARCHETYPES[it.arch], bp = B.pellets || 1, pel = A.pellets || 1; // bars scale to the family, not the archetype
     body += row('Impact', st.dmg * pel, B.dmg * bp * 1.6, Math.round(st.dmg) + (pel > 1 ? `×${pel}` : ''), cs && cs.dmg * (weaponHandling(cmp).pellets || 1));
-    body += row('Rate of Fire', st.rpm, B.rpm * 1.6, `${st.rpm}`, cs && cs.rpm);
+    body += B.mode === 'draw' ? row('Draw Time', Math.round(A.draw.t * 1000), 1600, `${Math.round(A.draw.t * 1000)} ms`) : row('Rate of Fire', st.rpm, B.rpm * 1.6, `${st.rpm}`, cs && cs.rpm);
     body += row('Magazine', st.mag, B.mag * 1.6, st.mag, cs && cs.mag);
     body += row('Reload', 1 / st.reload, (1 / B.reload) * 1.6, `${st.reload.toFixed(1)}s`, cs && 1 / cs.reload);
     body += row('Range', st.range, B.range * 1.6, `${st.range}m`, cs && cs.range);
@@ -1591,13 +1592,15 @@ export function updateHUD(dt) {
     }
   });
   const w = P.weapon;
-  setClass(hud.reload, 'rl', 'show', !S && !w.reloading && w.ammo <= Math.ceil(w.mag * 0.25) && w.reserve > 0);
+  const bowW = !S && w.A.mode === 'draw';
+  setClass(hud.reload, 'rl', 'show', !S && !bowW && !w.reloading && w.ammo <= Math.ceil(w.mag * 0.25) && w.reserve > 0);
   setText(hud.reload, 'rlt', w.ammo === 0 && w.reserve === 0 ? 'NO AMMO' : `RELOAD [${keyName('reload')}]`);
   // crosshair
   const spread = S ? 0.004 : P.getSpread(w);
   const px = (spread / Math.tan((cam.fov * Math.PI) / 360)) * (innerHeight / 2);
   setStyle(hud.cross, 'chg', '--gap', `${Math.round(5 + px)}px`);
-  setClass(hud.cross, 'chads', 'ads', P.adsT > 0.5 && !S && !w.A.glaive);
+  setClass(hud.cross, 'chads', 'ads', bowW || (P.adsT > 0.5 && !S && !w.A.glaive));
+  updateBowSight(P, w, bowW);
   { const sr = $('#sightret'); const k = ''; if (sr && sr.dataset.k !== k) { sr.dataset.k = k; sr.className = k ? `ret-${k}` : 'hidden'; } } // U31: red dot, holo ring or reflex while aimed
   // Glaive shield energy under the crosshair
   hud.gbar ??= $('#glaive-bar');
@@ -2295,3 +2298,29 @@ export function refreshInstall() {
 
 /** H27: the live bind table (the save's, once one is loaded). */
 function liveBinds() { syncLive(G.save?.settings.keybinds); return liveKeybinds().binds; }
+
+// U37: the bow sight readout. The brackets close as the draw fills, snap shut at full and shake as the hold gives out.
+function updateBowSight(P, w, on) {
+  hud.bow ??= $('#bowret');
+  const el = hud.bow;
+  const key = on ? `${w.sight}` : 'hidden';
+  if (el.dataset.k !== key) { el.dataset.k = key; el.className = key; el.dataset.s = ''; }
+  if (!on) return;
+  const d = Math.min(1, w.draw || 0), left = w.A.draw.hold - (w.hold || 0);
+  const state = [
+    d >= 1 ? 'full' : d > 0 ? 'drawing' : '',
+    d >= 1 && (w.hold || 0) <= BOW.perfect ? 'perfect' : '',
+    d >= 1 && left < BOW.warn ? 'failing' : '',
+    w.rodArmed ? 'armed' : '',
+    w.has('poisonarrow') && d >= BOW.forgive && (w.hold || 0) <= BOW.monarque.window ? 'poison' : '',
+    P.ringUp() ? 'ringup' : '',
+    P.adsT > 0.5 ? 'aim' : '',
+    w.reloading || w.ammo <= 0 ? 'nock' : '',
+  ].filter(Boolean).join(' ');
+  if (el.dataset.s !== state) { el.dataset.s = state; el.className = `${key} ${state}`; }
+  el.style.setProperty('--d', d.toFixed(3));
+  el.style.setProperty('--f', `${Math.round(8 + 40 * forkAngle(P.adsT, d) / BOW.trinity.hip)}px`);
+  const pips = el.querySelector('.pips');
+  const n = w.has('guidancering') ? w.charges || 0 : -1;
+  if (pips.dataset.n !== String(n)) { pips.dataset.n = String(n); [...pips.children].forEach((b, i) => { b.className = i < n ? 'on' : ''; }); }
+}

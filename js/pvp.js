@@ -40,6 +40,10 @@ export const PVP_WEAPONS = {
   trace: { dmg: 4, prec: 1.3 },
   glaive: { dmg: 40, prec: 1.4 },
   forerunner: { dmg: 62, prec: 1.7 },
+  // U37 bows: two full-draw arrows kill a Guardian at base health when at least one is a precision hit; two body shots do not.
+  // `fixed`: frames differ by draw time only, never by this rule. `oneHit: 'draw'`: a full draw kills outright (Leviathan's Breath).
+  bow: { dmg: 75, prec: 1.6, fixed: true },
+  leviathan: { dmg: 100, prec: 1.3, oneHit: 'draw', fixed: true },
   // heavies: PvP direct hits (rockets and grenades also splash through the explosion rules below)
   linear: { dmg: 170, prec: 1.4 },
   rocket: { dmg: 140, prec: 1.0 },
@@ -64,7 +68,7 @@ export const frameRatio = (frameDmg, archDmg) => (archDmg > 0 && frameDmg > 0 ? 
 export function weaponDamage(arch, o = {}) {
   const W = PVP_WEAPONS[arch];
   if (!W) throw new Error(`pvp: no PvP numbers for weapon ${arch}`);
-  const A = ARCHETYPES[arch], dist = o.dist ?? 0, ratio = o.ratio ?? 1;
+  const A = ARCHETYPES[arch], dist = o.dist ?? 0, ratio = W.fixed ? 1 : o.ratio ?? 1, power = o.power ?? 1;
   const range = o.range ?? A.range;
   const fall = falloffMult(A.falloff || DEFAULT_FALLOFF, dist, range);
   if (W.oneHit === 'crit') return { dmg: o.crit ? PVP_MAX_POOL : W.dmg * ratio * fall, oneHit: !!o.crit };
@@ -73,7 +77,8 @@ export function weaponDamage(arch, o = {}) {
     const k = Math.max(0.1, 1 - (dist - W.range) / W.range); // past it, the numbers fall away fast and the volley cannot kill
     return { dmg: W.dmg * ratio * fall * k * 0.5, oneHit: false };
   }
-  return { dmg: W.dmg * ratio * fall * (o.crit ? W.prec : 1), oneHit: false };
+  if (W.oneHit === 'draw' && o.full) return { dmg: PVP_MAX_POOL, oneHit: true };
+  return { dmg: W.dmg * ratio * fall * power * (o.crit ? W.prec : 1), oneHit: false };
 }
 /** Damage that kills a pool of `pool` (health plus shield) in one hit. */
 export const killDamage = (pool) => Math.max(pool, PVP_MAX_POOL);

@@ -2,6 +2,7 @@
 // Open tools/tests.html on the running dev server. Uses an in-memory store, so the real save is never touched.
 import { SLOTS, ARMOR_SLOTS, slotName, WEAPON_SLOTS as WEAPON_SLOTS_T, CLASSES, LOCATIONS, ARCHETYPES, EXOTIC_WEAPONS, RARITIES, ELEMENTS, EXOTIC_ARMOR, EXOTIC_ARMOR_PERKS, exoticArmorFor, exoticArmorLevel } from '../js/data.js';
 import { LEVEL_CAP, LIGHT_CAP, XP, xpToNext, xpForLevel, levelInfo, rewardAt, rarityWeights, rollRarity, subclassLevel, subclassesUnlockedAt, RARITY_CURVE } from '../js/progression.js';
+import { makeExotic as makeExoticB } from '../js/loot.js';
 import { rollItem, exoticWeights, pickExotic, EXOTIC_REPEAT_WEIGHT } from '../js/loot.js';
 import * as S from '../js/save.js';
 import * as MOB from '../js/mobile.js';
@@ -662,7 +663,7 @@ test('lower rarities roll an archetype once and their stats follow it exactly', 
 test('archetypes keep damage per second within 15% of each other in a family (Compressed Wave excepted)', () => {
   const dps = (item) => {
     const A = weaponHandling(item), s = weaponStats(item), shot = s.dmg * (A.pellets || 1) * (A.chargeBurst || 1) * (A.grenades || 1);
-    const cycle = A.mode === 'burst' ? ((A.burst - 1) * 60 / s.rpm + A.burstDelay) / A.burst : A.mode === 'charge' ? A.charge + 60 / s.rpm : 60 / s.rpm;
+    const cycle = A.mode === 'draw' ? A.draw.t + s.reload : A.mode === 'burst' ? ((A.burst - 1) * 60 / s.rpm + A.burstDelay) / A.burst : A.mode === 'charge' ? A.charge + 60 / s.rpm : 60 / s.rpm;
     return shot / cycle;
   };
   for (const arch of Object.keys(ARCHETYPES).filter((id) => !ARCHETYPES[id].exoticOnly)) {
@@ -1499,7 +1500,7 @@ test('U11: the 14 new exotics are real Destiny 2 exotics with a signature perk e
     'Worldline Zero': 'sword', Heartshadow: 'sword', 'The Lament': 'sword', 'Buried Bloodline': 'sidearm', Forerunner: 'forerunner', Witherhoard: 'glauncher', 'Dead Messenger': 'glauncher',
     'Edge of Concurrence': 'glaive', 'Edge of Action': 'glaive', 'Edge of Intent': 'glaive', Coldheart: 'trace', 'Prometheus Lens': 'trace', Wavesplitter: 'trace', Divinity: 'trace',
   };
-  eq(EXOTIC_WEAPONS.length, 24 + 14 + 1 + 1 + 1, "24 before U11, 14 added, U21 adds Blight Edge, U23 adds Sovereign's Gaze, U36 adds Anarchy");
+  eq(EXOTIC_WEAPONS.length, 24 + 14 + 1 + 1 + 1 + 4, "24 before U11, 14 added, U21 adds Blight Edge, U23 adds Sovereign's Gaze, U36 adds Anarchy, U37 adds four bows");
   for (const [name, arch] of Object.entries(real)) {
     const e = EXOTIC_WEAPONS.find((x) => x.name === name);
     ok(e, name); eq(e.arch, arch, `${name} family`);
@@ -3112,7 +3113,7 @@ test('U21 Blight Edge never comes from a random exotic pool (drops, tier exotics
     const b = RW.rollTierExotic(s, 100, 'io'); ok(b.name !== 'Blight Edge', 'rollTierExotic');
   }
   for (let i = 0; i < 40; i++) ok(!RW.rollMenu(s, 'ultimate').weapons.some((w) => w.name === 'Blight Edge'), 'reward menu');
-  ok(EXOTIC_WEAPONS.filter((e) => !e.dungeon).length === 24 + 14 + 1 + 1, 'the exotic list grew by one (U23 dungeon exotics aside)');
+  ok(EXOTIC_WEAPONS.filter((e) => !e.dungeon).length === 24 + 14 + 1 + 1 + 4, 'mission and bow exotics included (U23 dungeon exotics aside)');
 });
 test('U21 glyph puzzles: correct order solves, a wrong eye resets the set, repeats are ignored, any-order mode', () => {
   const rnd = mulberry32(5);
@@ -3463,7 +3464,7 @@ test('H23: Roll Tracker covers every weapon, searches by perk and name, and give
   const F = await import('../js/frames.js');
   const D = await import('../js/data.js');
   const all = RT.trackerEntries();
-  eq(all.length, F.NAMED_WEAPONS.length + F.LEGENDARY_WEAPONS.length + D.EXOTIC_WEAPONS.length + 7, 'one entry per weapon (plus the 7 Crucible weapons, U25c)');
+  eq(all.length, F.NAMED_WEAPONS.length + F.LEGENDARY_WEAPONS.length + D.EXOTIC_WEAPONS.length + 8, 'one entry per weapon (plus the 8 Crucible weapons, U25c)');
   for (const e of all) ok(e.sources.length > 0 && e.sources.every((x) => x && !/[\u2013\u2014]/.test(x)), `${e.name} has a source`);
   const hits = RT.searchTracker('incandescent');
   ok(hits.length > 0, 'incandescent is on some weapons');
@@ -4343,11 +4344,11 @@ test('U25b the crucible net handlers all start from the pvp:true switch', async 
 
 // ---------- U25 Crucible loot pool (chunk C) ----------
 import * as CL from '../js/crucible-loot.js';
-test('U25c Crucible pool: seven legendaries kept out of every pool, covering four elements, with the look flag', () => {
+test('U25c Crucible pool: eight legendaries kept out of every pool, covering four elements, with the look flag', () => {
   const names = CL.CRUCIBLE_WEAPONS.map((w) => w.name);
-  eq(names, ['Trust', "Redrix's Broadsword", 'Recluse', "Randy's Throwing Knife", 'Revoker', 'Riptide', 'The Mountaintop']);
+  eq(names, ['Trust', "Redrix's Broadsword", 'Recluse', "Randy's Throwing Knife", 'Revoker', 'Riptide', 'The Mountaintop', 'Point of the Stag']);
   ok(!LEGENDARY_WEAPONS.some((l) => l.crucible) && !NAMED_WEAPONS.some((l) => l.crucible || names.includes(l.name)), 'no Crucible entry in any named pool');
-  eq(new Set(CL.CRUCIBLE_WEAPONS.map((w) => w.arch)).size, 7, 'seven archetypes');
+  eq(new Set(CL.CRUCIBLE_WEAPONS.map((w) => w.arch)).size, 8, 'eight archetypes');
   eq([...new Set(CL.CRUCIBLE_WEAPONS.map((w) => w.element))].sort(), ['arc', 'kinetic', 'solar', 'void']);
   for (const w of CL.CRUCIBLE_WEAPONS) {
     const it = CL.makeCrucibleWeapon(100, Math.random, w);
@@ -4389,7 +4390,7 @@ test('U25c the match reward: one Crucible item per finished match through the Cr
   ok(/makeCrucibleDrop\(/.test(src) && !/rollItem\(/.test(src), 'the reward comes from the Crucible pool, not a random roll');
   const RT2 = await import('../js/rolltracker.js');
   const cr = RT2.trackerEntries().filter((e) => e.crucible);
-  eq(cr.length, 7); ok(cr.every((e) => e.sources.length === 1 && /Crucible/.test(e.sources[0])), 'Crucible sources');
+  eq(cr.length, 8); ok(cr.every((e) => e.sources.length === 1 && /Crucible/.test(e.sources[0])), 'Crucible sources');
 });
 
 // ---------- U24 Roguelike Horde: boons ----------
@@ -5507,6 +5508,89 @@ test('H47 Anarchy: more damage, and the field Jolts bosses, majors and minibosse
   for (const e of [{ isBoss: true }, { cls: 'heavy' }, { cls: 'captain' }, { tier: 'major' }, { tier: 'mini' }, { miniBoss: true }]) ok(AN.isTough(e), JSON.stringify(e) + ' is Jolted');
   for (const e of [{ cls: 'grunt' }, { cls: 'rusher' }, { cls: 'suicide' }, {}, null]) ok(!AN.isTough(e), JSON.stringify(e) + ' is not');
   ok(AN.ANARCHY.joltTime >= AN.ANARCHY.tick * 4, 'the Jolt outlasts the tick, so a link keeps them Jolted');
+});
+
+// ---------- U37 Bows ----------
+import * as BR from '../js/bow-rules.js';
+import * as PVPB from '../js/pvp.js';
+import { sightFor as sightForB } from '../js/sights.js';
+import { EXOTIC_RANDOM_WEAPONS as RANDOM_B } from '../js/data.js';
+const BOW_EXOTICS = ["Leviathan's Breath", 'Trinity Ghoul', 'Le Monarque', 'Hierarchy of Needs'];
+test('U37 draw: a tap looses nothing, early is weaker, slower and drops more, full is full, just under still counts', () => {
+  eq(BR.releaseShot(0.1), null);
+  const early = BR.releaseShot(0.5), full = BR.releaseShot(1, 0.05), under = BR.releaseShot(0.94);
+  ok(early.power < 0.7 && early.speed < 1 && early.grav > 1 && early.spread > 0 && !early.full && !early.poison, 'early');
+  ok(full.full && full.perfect && full.power === 1 && full.speed === 1 && full.spread === 0, 'full');
+  ok(under.full && under.perfect, 'the forgiveness window');
+  ok(!BR.releaseShot(1, BR.BOW.perfect + 0.05).perfect && BR.releaseShot(1, BR.BOW.perfect + 0.05).full, 'the perfect window closes, the shot stays full');
+});
+test('U37 draw: fills in the frame time, holds, then gives out and auto-fires wide; aiming slows it, tempo and warm-up speed it', () => {
+  const st = { draw: 0, hold: 0 };
+  let t = 0, out = false;
+  while (!out && t < 5) { out = BR.drawStep(st, 0.01, 1, 0.68, 1.5); t += 0.01; if (st.draw < 1) ok(t < 0.69, 'full by the draw time'); }
+  ok(out && Math.abs(t - 2.18) < 0.03, `gave out at ${t}`);
+  const f = BR.releaseShot(1, st.hold, true);
+  ok(f.failed && f.full && f.spread > 0.02 && !f.perfect && !f.poison, 'a failed hold');
+  ok(BR.drawRate({ adsT: 1 }) < 1 && BR.drawRate({ tempo: true }) > 1.2 && BR.drawRate({ warm: 3 }) > BR.drawRate({ warm: 1 }) && BR.drawRate({ warm: 9 }) === BR.drawRate({ warm: 3 }), 'rate');
+});
+test('U37 frames: three primary bow frames with their draw times, heavyweight hits hardest and drops most; Leviathan is a heavy exotic family', () => {
+  const h = (frame) => weaponHandling({ arch: 'bow', frame }), s = (frame) => weaponStats({ arch: 'bow', frame, rarity: 'legendary', slot: 'primary' });
+  eq(['lightweight', 'precision', 'heavyweight'].map((f) => h(f).draw.t), [0.55, 0.68, 0.85]);
+  ok(s('lightweight').dmg < s('precision').dmg && s('precision').dmg < s('heavyweight').dmg, 'damage order');
+  ok(h('heavyweight').arrow.gravity > h('precision').arrow.gravity && h('lightweight').move > 1 && h('heavyweight').arrow.flinch > 0, 'arc, mobility, flinch');
+  for (const f of ['lightweight', 'precision', 'heavyweight']) eq(LEGENDARY_WEAPONS.filter((l) => l.arch === 'bow' && l.frame === f).length, 2, `two named ${f} bows`);
+  eq([ARCHETYPES.leviathan.slot, ARCHETYPES.leviathan.draw.t, ARCHETYPES.leviathan.exoticOnly], ['heavy', 1.33, true]);
+  eq([sightForB({ arch: 'bow', frame: 'lightweight' }).id, sightForB({ arch: 'bow', frame: 'precision' }).id, sightForB({ arch: 'bow', frame: 'heavyweight' }).id], ['ring', 'pin', 'gate']);
+  eq(BOW_EXOTICS.map((n) => sightForB({ arch: 'bow', name: n }).id), ['yoke', 'fork', 'crescent', 'hex']);
+});
+test('U37 exotics: all four are in the random pool with their slot, element and signature perks, and keep the base draw', () => {
+  eq(BOW_EXOTICS.map((n) => { const e = RANDOM_B.find((x) => x.name === n); return e && [e.arch, e.element]; }), [['leviathan', 'void'], ['bow', 'arc'], ['bow', 'void'], ['bow', 'solar']]);
+  for (const n of BOW_EXOTICS) {
+    const it = makeExoticB(n, 100);
+    eq([it.rarity, it.slot, it.stats.mag], ['exotic', n === "Leviathan's Breath" ? 'heavy' : 'primary', 1], n);
+    for (const p of it.exoticPerks) ok(EXOTIC_PERKS[p], `${n} ${p}`);
+  }
+});
+test('U37 exotic rules: the fork tightens, seekers ramp with distance, three charges place one ring, the poison window, rapid kills', () => {
+  ok(BR.forkAngle(1, 1) < BR.forkAngle(0, 1) && BR.forkAngle(1, 0.3) > BR.forkAngle(1, 1), 'fork');
+  ok(BR.seekMult(0) === 1 && BR.seekMult(20) > 1.3 && BR.seekMult(400) === 1 + BR.BOW.hierarchy.seekRamp, 'ramp');
+  eq([BR.addCharge(0, false), BR.addCharge(3, false), BR.addCharge(1, true)], [1, 3, 1]);
+  eq(BR.BOW.hierarchy.ringT, 20);
+  const full = BR.releaseShot(1, 0);
+  ok(BR.canPlaceRing(3, full, 0, false) && !BR.canPlaceRing(2, full, 0, false) && !BR.canPlaceRing(3, full, 1, false) && !BR.canPlaceRing(3, BR.releaseShot(0.5), 0, false) && !BR.canPlaceRing(3, full, 0, true), 'ring');
+  ok(BR.releaseShot(1, 0.3).poison && !BR.releaseShot(1, 0.6).poison, 'poison window');
+  const a = BR.rapidKill([], 10), b = BR.rapidKill(a.times, 12), c = BR.rapidKill(a.times, 20);
+  ok(!a.regen && b.regen && !c.regen, 'rapid kills');
+});
+test('U37 Crucible: two full-draw arrows kill with a precision hit, two body shots do not, for every frame; a full Leviathan arrow kills outright', () => {
+  for (const frame of ['lightweight', 'precision', 'heavyweight']) {
+    const A = ARCHETYPES.bow, ratio = PVPB.frameRatio(weaponStats({ arch: 'bow', frame, rarity: 'legendary', slot: 'primary' }).dmg, A.dmg);
+    const hit = (crit) => PVPB.weaponDamage('bow', { crit, dist: 20, range: A.range, ratio, full: true, power: 1 }).dmg;
+    for (const pool of [PVPB.pvpPool(0), PVPB.PVP_REF_POOL]) {
+      ok(hit(false) * 2 < pool, `${frame}: two body shots leave them standing (${pool})`);
+      ok(hit(false) + hit(true) >= pool, `${frame}: head and body kill (${pool})`);
+    }
+  }
+  const lev = PVPB.weaponDamage('leviathan', { crit: false, dist: 30, range: 90, full: true, power: 1 });
+  ok(lev.oneHit && lev.dmg >= PVPB.PVP_MAX_POOL, 'one hit');
+  ok(!PVPB.weaponDamage('leviathan', { dist: 30, range: 90, full: false, power: 0.5 }).oneHit, 'an early release does not');
+  eq(PVPB.spawnAmmo('leviathan', 'heavy'), 0, 'heavy ammo starts empty');
+  for (const id of ['bow', 'leviathan']) ok(PVPB.PVP_WEAPONS[id], `${id} has PvP numbers`);
+});
+test('U37 artifacts: the Bow mods act on bows, not on Scouts or Sidearms, and precision lists include bows', () => {
+  for (const id of ['e_ld_scout', 'e_arrow', 'e_ld2_scout', 's_tg_scout', 'c_tg_side']) {
+    const m = ART.MOD_BY_ID[id];
+    ok(/Bow|Arrowhead/.test(m.name) && !/Scout|Sidearm/.test(m.name + m.desc), `${id}: ${m.name}`);
+    for (const fx of m.fx) eq(fx.t, ['bow', 'leviathan'], id);
+  }
+  for (const id of ['s_origin', 's_origin2', 's_semi', 's_ranger', 'c_rays']) ok(ART.MOD_BY_ID[id].fx.every((fx) => fx.t.includes('bow')) && /Bow/.test(ART.MOD_BY_ID[id].desc), id);
+});
+test('U37 perks: the bow perks roll only on bows, and magazine-only perks never roll on them', () => {
+  for (const p of ['archerstempo', 'explosivehead', 'warmup']) {
+    ok(['mag', 'damage', 'effect'].some((c) => eligiblePerks(c, 'bow', 'kinetic', 'precision').includes(p)), `${p} on bows`);
+    ok(!['mag', 'damage', 'effect'].some((c) => eligiblePerks(c, 'scout', 'kinetic', 'precision').includes(p)), `${p} not on scouts`);
+  }
+  for (const c of ['mag', 'damage', 'effect']) for (const p of eligiblePerks(c, 'bow', 'kinetic', 'precision')) ok(!ARCHETYPES.bow.noPerks.includes(p), p);
 });
 
 for (const t of tests) {

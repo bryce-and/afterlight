@@ -13,9 +13,10 @@ export async function setup() {
 
 const FAMILIES = [
   ['Sidearm', 'primary', 'sidearm'], ['Sword', 'heavy', 'sword'], ['Glaive', 'special', 'glaive'], ['Trace Rifle', 'special', 'trace'],
+  ['Lightweight Bow', 'primary', 'bow', 'lightweight'], ['Precision Bow', 'primary', 'bow', 'precision'], ['Heavyweight Bow', 'primary', 'bow', 'heavyweight'],
   ['Rocket Pulse', 'special', 'pulse', 'rocket'], ['Rocket Sidearm', 'special', 'sidearm', 'rocket'], ['Special GL', 'special', 'glauncher', 'lite'], ['Double GL', 'special', 'glauncher', 'double'],
 ];
-const EXOTICS = ['Worldline Zero', 'Heartshadow', 'The Lament', 'Buried Bloodline', 'Forerunner', 'Witherhoard', 'Dead Messenger', 'Edge of Concurrence', 'Edge of Action', 'Edge of Intent', 'Coldheart', 'Prometheus Lens', 'Wavesplitter', 'Divinity'];
+const EXOTICS = ['Worldline Zero', 'Heartshadow', 'The Lament', 'Buried Bloodline', 'Forerunner', 'Witherhoard', 'Dead Messenger', 'Edge of Concurrence', 'Edge of Action', 'Edge of Intent', 'Coldheart', 'Prometheus Lens', 'Wavesplitter', 'Divinity', "Leviathan's Breath", 'Trinity Ghoul', 'Le Monarque', 'Hierarchy of Needs'];
 
 export async function one(ctx, label, make) {
   const { G, S, g, L, PG } = ctx;
@@ -32,7 +33,7 @@ export async function one(ctx, label, make) {
     const step = (n) => { for (let i = 0; i < n; i++) { G.scene.updateMatrixWorld(); g.updateGame(1 / 60); } };
     step(30);
     const P = G.player, w = P.weapons.find((x) => x.item.id === it.id);
-    P.cur = w.idx; P.switchT = 0;
+    P.cur = w.idx; P.switchT = 0; P.showModel(); // without this the first weapon's model stays drawn too
     // walk into the first zone so its enemies spawn, then pin one grunt 5 m ahead and keep it alive
     const z = G.mission.zones[0], dir = G.level.spawn.clone().sub(z.center).setY(0);
     if (dir.lengthSq() < 1) dir.set(0, 0, 1);
@@ -88,12 +89,14 @@ export async function env(make, dist = 5) {
   const step = (n) => { for (let i = 0; i < n; i++) { G.scene.updateMatrixWorld(); g.updateGame(1 / 60); } };
   step(30);
   const P = G.player, w = P.weapons.find((x) => x.item.id === it.id);
-  P.cur = w.idx; P.switchT = 0;
+  P.cur = w.idx; P.switchT = 0; P.showModel(); // without this the first weapon's model stays drawn too
   const z = G.mission.zones[0], dir = G.level.spawn.clone().sub(z.center).setY(0);
   if (dir.lengthSq() < 1) dir.set(0, 0, 1);
   P.pos.copy(z.center).addScaledVector(dir.normalize(), 20).setY(0);
   step(120);
+  for (let i = 0; i < 40 && !G.enemies.some((e) => e.alive); i++) { P.pos.copy(z.center); P.health = P.maxHealth; step(30); } // arrivals can take a while
   const target = G.enemies.find((e) => e.alive);
+  if (!target) throw new Error('arsenaltest: no enemy spawned');
   for (const e of G.enemies) if (e !== target) e.alive = false;
   target.update = function () { this.model.group.position.copy(this.pos); return true; };
   P.yaw = 0; P.pitch = 0;

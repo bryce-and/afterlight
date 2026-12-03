@@ -68,6 +68,9 @@ export const ARCHETYPES = {
   glaive: { id: 'glaive', name: 'Glaive', slot: 'special', dmg: 110, rpm: 160, mode: 'auto', mag: 6, reserve: 28, brick: 6, reload: 1.8, spread: 0.02, ads: 0.004, zoom: 1.12, prec: 1.5, range: 28, recoil: 0.01, glaive: { block: 0.9, drain: 9, gain: 20, meleeDmg: 5.5, meleeCd: 1.6, thrust: 6, bolt: { speed: 135, size: 0.07, life: 1.6 } }, noPerks: ['tremors', 'jolting', 'reconstruction'] },
   xenophage: { id: 'xenophage', name: 'Machine Gun', slot: 'heavy', exoticOnly: true, dmg: 185, rpm: 144, mode: 'auto', mag: 12, reserve: 44, brick: 11, reload: 3.0, spread: 0.032, ads: 0.0072, zoom: 1.35, prec: 1.5, range: 45, recoil: 0.012, bloom: 0.002, laser: true, noPerks: ['spinup'] }, // Xenophage's own family: a Heavy hitscan machine gun whose rounds streak as a brief solar laser and burst where they land
   forerunner: { id: 'forerunner', name: 'Sidearm', slot: 'special', exoticOnly: true, dmg: 62, rpm: 190, mode: 'semi', mag: 12, reserve: 40, brick: 6, reload: 1.6, spread: 0.014, ads: 0.0014, zoom: 1.25, prec: 1.8, range: 26, recoil: 0.016, noPerks: ['tremors', 'jolting'] }, // the Forerunner's own family: a heavy-hitting Special sidearm
+  // U37 Bows: `mode: 'draw'`. Hold to draw, release to loose. `draw`: full draw and hold times (s); `arrow`: flight. `reload` is the nock time, `rpm` is for display only.
+  bow: { id: 'bow', name: 'Combat Bow', slot: 'primary', dmg: 150, rpm: 80, mode: 'draw', mag: 1, reload: 0.6, spread: 0.012, ads: 0.0006, zoom: 1.45, prec: 2.0, range: 55, recoil: 0.012, draw: { t: 0.68, hold: 1.5 }, arrow: { speed: 150, gravity: 3.5, size: 0.045 }, falloff: { close: 0, bonus: 1, min: 0.75, span: 1.5 }, noPerks: ['extmag', 'alloymag', 'highcal', 'lastround', 'killclip', 'reconstruction', 'subsistence', 'envious', 'overflow', 'spinup', 'hotstart', 'silkreload'] },
+  leviathan: { id: 'leviathan', name: 'Combat Bow', slot: 'heavy', exoticOnly: true, dmg: 900, rpm: 42, mode: 'draw', mag: 1, reserve: 19, brick: 4, reload: 0.9, spread: 0.012, ads: 0.0006, zoom: 1.4, prec: 1.5, range: 90, recoil: 0.04, draw: { t: 1.33, hold: 1.6 }, arrow: { speed: 100, gravity: 4.5, size: 0.08 }, falloff: { close: 0, bonus: 1, min: 0.8, span: 1.5 }, noPerks: ['tremors', 'jolting', 'reconstruction'] }, // Leviathan's Breath: its own heavy bow family
   trace: { id: 'trace', name: 'Trace Rifle', slot: 'special', dmg: 15, rpm: 1020, mode: 'beam', mag: 140, reserve: 280, brick: 70, reload: 2.0, spread: 0.006, ads: 0.002, zoom: 1.4, prec: 1.4, range: 30, recoil: 0.0025, noPerks: ['tremors', 'jolting', 'rapidhit', 'adrenaline', 'reconstruction', 'envious', 'feeding'] },
 };
 
@@ -84,6 +87,10 @@ export const PERKS = {
   royalguard: { name: 'Royal Guard', exclusive: 'shadow', desc: 'While this weapon is drawn, take 25% less damage standing on a plate or dais.' },
   psionicecho: { name: 'Psionic Echo', exclusive: 'shadow', desc: 'Every 5th hit sends out a psionic pulse that hits nearby enemies for 30% of the damage.' },
   banquetrush: { name: 'Banquet Rush', exclusive: 'shadow', desc: 'Kills make your reloads 40% faster for 5s.' },
+  // U37 Bows
+  archerstempo: { name: "Archer's Tempo", desc: 'Precision hits make your next draws 25% faster for 4s.' },
+  explosivehead: { name: 'Explosive Head', desc: 'Arrows burst on the target they hit for extra splash damage.' },
+  warmup: { name: 'Successful Warm-Up', desc: 'Kills make draws 8% faster for 6s, up to 3 stacks.' },
   rampage: { name: 'Rampage', desc: 'Kills grant stacking +12% damage (x3) for 5s.' },
   killclip: { name: 'Kill Clip', desc: 'Reloading within 3s of a kill grants +30% damage for 5s.' },
   outlaw: { name: 'Outlaw', desc: 'Precision kills greatly increase reload speed for 6s.' },
@@ -194,6 +201,16 @@ export const EXOTIC_PERKS = {
   blightharvest: { name: 'Blight Harvest', desc: 'Kills have a 50% chance (100% on a precision kill) to leave a blight bomb that detonates after 1.2s: a 4m Void blast that weakens survivors for 4s. Bomb kills have a 25% chance to leave another, up to 3 bombs deep. Never hurts you.' },
   sleeper: { name: 'Refraction', desc: 'Each bolt refracts into up to 2 more enemies within 15m for 80% damage.' },
   reign: { name: 'Reign Havoc', desc: 'Every 8th hit calls down a lightning strike on the target.' },
+  // U37 Bows
+  biggame: { name: 'Big-Game Hunter', desc: 'A heavy bolt that staggers enemies without a shield.' },
+  leviathansigh: { name: "Leviathan's Sigh", desc: 'Every bolt bursts for Void area damage. A fully drawn one bursts wider and harder and throws nearby enemies back.' },
+  leviathancat: { name: "Leviathan's Catalyst", desc: 'Carries 5 more arrows. Precision hits make your next draws 25% faster for 4s.' },
+  splitelectron: { name: 'Split Electron', desc: 'The arrow splits in three. Aiming and a full draw tighten the spread.' },
+  forkedrod: { name: 'Forked Lightning', desc: 'A precision kill with this bow, or any Arc final blow, arms the next shot to chain lightning through enemies within 8m.' },
+  poisonarrow: { name: 'Poison Arrows', desc: 'Release just after a full draw to loose a poison arrow. Precision hits spread the poison to enemies nearby.' },
+  unrelenting: { name: 'Unrelenting', desc: 'Rapid kills with this bow start health regeneration.' },
+  guidancering: { name: 'Guidance Ring', desc: 'Hits build 3 charges. Then a fully drawn hip-fire shot places a ring for 20s. Arrows through it become seekers that hit harder the farther they fly.' },
+  ringcat: { name: 'Warmind Focus', desc: 'Passing the ring and seeker hits speed up your draw and nocking for 5s.' },
   xeno: { name: 'Scorched Earth', desc: 'Every round is a solar explosion that leaves enemies burning for 3s.' },
   wolfpack: { name: 'Wolfpack Rounds', desc: 'Explosions release 4 wolfpack rounds that hunt down nearby enemies.' },
   truth: { name: "Hunter's Trace", desc: 'Rocket kills instantly reload the launcher from reserves.' },
@@ -229,9 +246,9 @@ export const DARK_SIGNATURE_PERKS = ['chillclip', 'headstone', 'hatchling', 'sli
 // Loot 2.0 (U10): three perk columns, Destiny 2 style. A perk goes by its payoff (docs/DECISIONS.md 2026-10-17).
 // Steady Hands and Snapshot Sights no longer roll (no column fits them); old weapons keep them.
 export const PERK_COLUMNS = {
-  mag: ['harvest', 'deepreserve', 'thrift', 'extmag', 'alloymag', 'highcal', 'overflow', 'outlaw', 'feeding', 'reconstruction', 'rapidhit', 'subsistence', 'envious', 'hotswap', 'scavenger', 'ammoreturn', 'hotstart', 'healer', 'shieldrounds', 'coldreload', 'silkreload'],
-  damage: ['relentless', 'crescendo', 'executioner', 'rampage', 'killclip', 'frenzy', 'surrounded', 'opening', 'precise', 'adrenaline', 'oneforall', 'baitswitch', 'lastround', 'ambush', 'closer', 'longshot', 'focusfire', 'finishing', 'hipfire', 'anchored', 'echochamber', 'permafrost', 'frayed', 'tautline'],
-  effect: ['eager', 'bloodletter', 'sweep', 'firefly', 'incandescent', 'voltshot', 'destabilizing', 'chainreaction', 'leech', 'demolitionist', 'killingwind', 'tremors', 'repulsor', 'jolting', 'chillclip', 'headstone', 'hatchling', 'slice', 'tenderize', 'winterbite', 'frostburst', 'crystalline', 'glacialguard', 'coldfront', 'brittle', 'unravelrounds', 'tangle', 'weaver', 'severing', 'spindle'],
+  mag: ['harvest', 'deepreserve', 'thrift', 'extmag', 'alloymag', 'highcal', 'overflow', 'outlaw', 'feeding', 'reconstruction', 'rapidhit', 'subsistence', 'envious', 'hotswap', 'scavenger', 'ammoreturn', 'hotstart', 'healer', 'shieldrounds', 'coldreload', 'silkreload', 'archerstempo'],
+  damage: ['relentless', 'crescendo', 'executioner', 'rampage', 'killclip', 'frenzy', 'surrounded', 'opening', 'precise', 'adrenaline', 'oneforall', 'baitswitch', 'lastround', 'ambush', 'closer', 'longshot', 'focusfire', 'finishing', 'hipfire', 'anchored', 'echochamber', 'permafrost', 'frayed', 'tautline', 'warmup'],
+  effect: ['eager', 'bloodletter', 'sweep', 'firefly', 'incandescent', 'voltshot', 'destabilizing', 'chainreaction', 'leech', 'demolitionist', 'killingwind', 'tremors', 'repulsor', 'jolting', 'chillclip', 'headstone', 'hatchling', 'slice', 'tenderize', 'winterbite', 'frostburst', 'crystalline', 'glacialguard', 'coldfront', 'brittle', 'unravelrounds', 'tangle', 'weaver', 'severing', 'spindle', 'explosivehead'],
 };
 export const PERK_COLUMN_NAMES = { mag: 'Magazine or Reload', damage: 'Damage', effect: 'Effect' };
 /** The column a perk belongs to, or null (Steady Hands, Snapshot Sights). */
@@ -246,6 +263,7 @@ export function perksByColumn(perks = []) {
 // Perks that only roll on certain weapon families.
 // A perk listed here rolls only on those families, and swords roll only perks listed for them.
 export const PERK_ARCH = Object.fromEntries(['eager', 'harvest', 'deepreserve', 'thrift', 'relentless', 'crescendo', 'executioner', 'bloodletter', 'sweep'].map((p) => [p, ['sword']]));
+for (const p of ['archerstempo', 'explosivehead', 'warmup']) PERK_ARCH[p] = ['bow']; // U37: draw perks roll only on bows
 // Perks that only roll in some ammo slots (the rest roll everywhere).
 export const PERK_SLOTS = {
   scavenger: ['special', 'heavy'], overflow: ['special', 'heavy'], chainreaction: ['special', 'heavy'], envious: ['special', 'heavy'],
@@ -299,6 +317,11 @@ export const EXOTIC_WEAPONS = [
   { name: 'Prometheus Lens', arch: 'trace', element: 'solar', perks: ['inferno', 'retraction'], mods: { dmg: 0.9 }, look: { body: 0xb8742a, accent: 0xffc04a, parts: ['coils'] }, flavor: 'Steal fire. Keep stealing.' },
   { name: 'Wavesplitter', arch: 'trace', element: 'void', perks: ['harmonic', 'supercharged'], mods: { dmg: 0.85 }, look: { body: 0x2a2236, accent: 0xb07cff, parts: ['fins'] }, flavor: 'Every wave breaks eventually.' },
   { name: 'Divinity', arch: 'trace', element: 'arc', perks: ['judgment', 'penance'], mods: { dmg: 0.9 }, look: { body: 0xf2ecdc, accent: 0xffd27a, parts: ['crystal'] }, flavor: 'The verdict is the light.' },
+  // U37 Bows (D2 exotics; catalysts baked in)
+  { name: "Leviathan's Breath", arch: 'leviathan', element: 'void', perks: ['biggame', 'leviathansigh', 'leviathancat'], look: { body: 0x2c2438, accent: 0xb07cff, parts: [] }, flavor: 'Draw it, and the deep draws breath with you.' },
+  { name: 'Trinity Ghoul', arch: 'bow', element: 'arc', perks: ['splitelectron', 'forkedrod'], mods: { dmg: 0.95 }, look: { body: 0x23303a, accent: 0x5fd3ff, parts: [] }, flavor: 'One string. Three answers.' },
+  { name: 'Le Monarque', arch: 'bow', element: 'void', perks: ['poisonarrow', 'unrelenting'], look: { body: 0xd9d4c8, accent: 0x9a6cff, parts: [] }, flavor: 'Long live the queen.' },
+  { name: 'Hierarchy of Needs', arch: 'bow', element: 'solar', perks: ['guidancering', 'ringcat'], mods: { dmg: 1.1 }, look: { body: 0x7a3322, accent: 0xffa040, parts: [] }, flavor: 'The Warmind provides.' },
   // U21 Exotic Missions: earned only in the Whisper (mission), never from a random roll
   { name: 'Blight Edge', mission: 'whisper', arch: 'shotgun', element: 'void', slot: 'special', perks: ['blightharvest'], look: { body: 0x14141a, accent: 0xf2f2f2, parts: [], model: 'blightEdge' }, flavor: 'What the Taken touch, they keep.' },
   // U36 The Anarchy Protocol: earned only in that exotic mission, never from a random roll

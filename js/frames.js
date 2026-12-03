@@ -94,6 +94,12 @@ export const FRAMES = {
     caster: { name: 'Caster Frame', desc: 'Balanced swings. Heavy attack: throws a powerful energy wave far down range.', stats: {}, handling: { set: { sword: { pool: 50, reach: 3.6, cone: 0.55, combo: 3, lunge: 3.0, guard: 0.7, heavy: 2.2, heavyKind: 'wave' } } } },
     vortex: { name: 'Vortex Frame', desc: 'Balanced swings. Heavy attack: a spinning strike that hits everything around you.', stats: {}, handling: { set: { sword: { pool: 55, reach: 3.6, cone: 0.55, combo: 2, lunge: 3.0, guard: 0.65, heavy: 2.0, heavyKind: 'spin' } } } },
   },
+  bow: {
+    lightweight: { name: 'Lightweight Frame', desc: 'A quick draw, quick feet and quick hands. The lightest hit.', stats: { dmg: 0.89, rpm: 1.1 }, handling: { set: { draw: { t: 0.55, hold: 1.6 }, move: 1.07, arrow: { speed: 135, gravity: 4, size: 0.045 } }, mult: { spread: 0.9 } } },
+    precision: { name: 'Precision Frame', desc: 'A longer draw for more damage and a truer arrow.', stats: {}, handling: { set: { draw: { t: 0.68, hold: 1.5 }, arrow: { speed: 165, gravity: 3, size: 0.045 } }, mult: { spread: 0.7 } } },
+    heavyweight: { name: 'Heavyweight Frame', desc: 'The slowest draw and the hardest hit. A heavier arrow that drops more and makes targets flinch.', stats: { dmg: 1.18, rpm: 0.85 }, handling: { set: { draw: { t: 0.85, hold: 1.3 }, arrow: { speed: 115, gravity: 7, size: 0.055, flinch: 0.3 } } } },
+  },
+  leviathan: { adaptive: { name: 'Leviathan Frame', desc: 'A great bow: a very long draw and a very heavy bolt.', stats: {} } },
   xenophage: { adaptive: { name: 'Xenophage Frame', desc: 'A Heavy machine gun. Each round streaks out as a brief solar laser, bursts where it lands and leaves targets burning.', stats: {} } },
   forerunner: { adaptive: { name: 'Forerunner Frame', desc: 'A heavy-hitting Special sidearm: slow, precise and hard-hitting.', stats: {} } },
   glaive: {
@@ -248,6 +254,13 @@ export const LEGENDARY_WEAPONS = [
   { name: 'Hollow Chorus', arch: 'mg', frame: 'highimpact', element: 'void', orig: true },
   { name: 'Quiet Thunder', arch: 'glauncher', frame: 'wave', element: 'kinetic', orig: true },
   { name: 'Rustbelt Saint', arch: 'rocket', frame: 'adaptive', element: 'kinetic', orig: true },
+  // Combat Bows (U37): two per frame
+  { name: 'Under Your Skin', arch: 'bow', frame: 'lightweight', element: 'void' },
+  { name: 'Arsenic Bite-4b', arch: 'bow', frame: 'lightweight', element: 'kinetic' },
+  { name: 'Subtle Calamity', arch: 'bow', frame: 'precision', element: 'arc' },
+  { name: 'Tyranny of Heaven', arch: 'bow', frame: 'precision', element: 'solar' },
+  { name: 'Accrued Redemption', arch: 'bow', frame: 'heavyweight', element: 'kinetic' },
+  { name: 'Whispering Slab', arch: 'bow', frame: 'heavyweight', element: 'strand' },
 ];
 
 // Loot 2.0 (U10): named weapons below legendary. Like legendaries, a name fixes the archetype and element.
@@ -358,6 +371,12 @@ export const NAMED_WEAPONS = [
   { name: 'Cinder RP1', rarity: 'common', arch: 'pulse', frame: 'rocket', element: 'solar', orig: true },
   { name: 'Kiln RP2', rarity: 'uncommon', arch: 'pulse', frame: 'rocket', element: 'arc', orig: true },
   { name: 'Forge RPu', rarity: 'rare', arch: 'pulse', frame: 'rocket', element: 'void', orig: true },
+  // U37 Bows
+  { name: 'Ashwood Recurve', rarity: 'common', arch: 'bow', frame: 'precision', element: 'kinetic', orig: true },
+  { name: 'Dunmarrow Bow', rarity: 'uncommon', arch: 'bow', frame: 'lightweight', element: 'solar', orig: true },
+  { name: 'Hollow Reed', rarity: 'uncommon', arch: 'bow', frame: 'heavyweight', element: 'void', orig: true },
+  { name: 'Kestrel Longbow', rarity: 'rare', arch: 'bow', frame: 'heavyweight', element: 'arc', orig: true },
+  { name: 'Sable Flight', rarity: 'rare', arch: 'bow', frame: 'lightweight', element: 'void', orig: true },
 ];
 
 /** Named weapons of an archetype at a rarity below exotic (legendaries included). */
@@ -381,6 +400,7 @@ export const POOL_PER_COLUMN = 3;
 export const POOL_SEED = 'u31';
 /** Perks each family leans toward (3x as likely to be picked as a neutral perk). */
 export const PERK_FIT = {
+  bow: ['archerstempo', 'explosivehead', 'warmup', 'precise', 'opening', 'firefly', 'rampage', 'outlaw'],
   auto: ['rampage', 'focusfire', 'rapidhit', 'subsistence', 'adrenaline', 'extmag', 'killclip'],
   hand: ['precise', 'opening', 'finishing', 'ammoreturn', 'firefly', 'killclip', 'lastround', 'outlaw'],
   pulse: ['precise', 'rapidhit', 'firefly', 'killclip', 'ambush', 'outlaw', 'voltshot'],
@@ -430,7 +450,8 @@ let poolCache = null;
 function planAllPools() {
   poolCache = new Map();
   const used = {};
-  const all = [...LEGENDARY_WEAPONS.map((l) => ({ ...l, rarity: 'legendary' })), ...NAMED_WEAPONS];
+  const all = [...LEGENDARY_WEAPONS.map((l) => ({ ...l, rarity: 'legendary' })), ...NAMED_WEAPONS]
+    .sort((a, b) => (a.arch === 'bow') - (b.arch === 'bow')); // U37: bows are planned last, so no older weapon's pool moves
   for (const n of all) {
     const key = `${n.arch}:${n.name}`;
     if (!poolCache.has(key) && !n.pool) poolCache.set(key, planPool(n, used));
