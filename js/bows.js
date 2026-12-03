@@ -73,7 +73,7 @@ export const bowMethods = {
     const A = w.A, shot = this.shot || releaseShot(1, 0);
     const eye = this.eye, el = ELEMENTS[wEl(w)];
     const aim = applySpread(fwd.clone(), spread + shot.spread);
-    if (w.has('guidancering') && canPlaceRing(w.charges || 0, shot, shot.ads, this.ringUp())) { w.charges = 0; this.placeRing(eye, fwd); }
+    if (w.has('guidancering') && canPlaceRing(w.charges || 0, shot, shot.ads)) { w.charges = 0; this.placeRing(eye, fwd); }
     const volley = { rod: false, hitFoes: new Set(), charged: false, chained: false };
     if (w.has('forkedrod') && w.rodArmed) { volley.rod = true; w.rodArmed = false; }
     const sides = w.has('splitelectron') ? [-1, 1, 0] : [0]; // the centre arrow is spawned last, so it resolves first
@@ -96,16 +96,19 @@ export const bowMethods = {
 
   /** One frame of flight: the Guidance Ring may turn the arrow into a seeker, then whatever it meets. */
   arrowStep(w, p, from, to) {
-    const a = p.arrow, R = this.ring;
-    if (!a.seek && this.ringUp()) {
+    const a = p.arrow;
+    if (!a.seek) for (const R of this.liveRings()) {
       const d0 = from.clone().sub(R.pos).dot(R.normal), d1 = to.clone().sub(R.pos).dot(R.normal);
       if (d0 <= 0 && d1 > 0) {
         const x = from.clone().lerp(to, d0 / (d0 - d1));
-        if (x.distanceTo(R.pos) <= BOW.hierarchy.ringR) { this.makeSeeker(w, p, x); to.copy(x); p.pos.copy(x); } // the seeker turns from the ring, slow enough to see
+        if (x.distanceTo(R.pos) <= BOW.hierarchy.ringR) { this.makeSeeker(w, p, x); to.copy(x); p.pos.copy(x); break; } // the seeker turns from the ring, slow enough to see
       }
     }
     const h = sweepArrow(from, to, this.team);
-    return h;
+    if (h || !a.seek || !p.target?.alive) return h;
+    // a seeker flying at its target counts a near pass: some bodies (Shanks) hang a little above their aim point
+    const c = p.target.center(v3()), seg = new THREE.Line3(from, to), near = seg.closestPointToPoint(c, true, v3());
+    return near.distanceTo(c) <= Math.max(0.55, p.target.radius || 0) ? { how: 'enemy', enemy: p.target, crit: false, point: near } : null;
   },
 
   /** Through the ring, one arrow becomes three seekers: they fan out, then each hunts a target (sharing them when there are fewer). */
@@ -144,26 +147,29 @@ export const bowMethods = {
 
   ringHaste(w) { if (w.has('ringcat')) w.hasteT = G.time + BOW.hierarchy.hasteT; },
 
-  ringUp() { return !!this.ring && G.time < this.ring.until; },
+  liveRings() { return (this.rings || []).filter((r) => G.time < r.until); },
+  ringUp() { return this.liveRings().length > 0; },
 
   placeRing(eye, fwd) {
     let d = BOW.hierarchy.ringDist;
     const h = sweepArrow(eye, eye.clone().addScaledVector(fwd, d + 0.5), this.team);
     if (h && !h.enemy) d = Math.max(1, eye.distanceTo(h.point) - 0.5);
     const normal = fwd.clone().normalize(), pos = eye.clone().addScaledVector(normal, d);
-    this.dropRing();
+    this.rings = this.liveRings();
+    while (this.rings.length >= BOW.hierarchy.rings) this.dropRing(this.rings[0]); // the oldest ring makes way
     const mesh = new THREE.Group();
     const m = new THREE.MeshBasicMaterial({ color: 0xff9a3a, transparent: true, opacity: 0.75, blending: THREE.AdditiveBlending, depthWrite: false });
     mesh.add(new THREE.Mesh(new THREE.TorusGeometry(BOW.hierarchy.ringR, 0.035, 6, 6), m));
     mesh.add(new THREE.Mesh(new THREE.TorusGeometry(BOW.hierarchy.ringR * 0.82, 0.014, 4, 32), m));
     mesh.position.copy(pos); mesh.lookAt(pos.clone().add(normal));
     G.scene.add(mesh);
-    const ring = this.ring = { pos, normal, until: G.time + BOW.hierarchy.ringT, mesh };
-    addTicker({ update: (dt) => { mesh.rotation.z += dt * 0.5; if (this.ring !== ring || G.time >= ring.until) { G.scene.remove(mesh); return false; } return true; } });
+    const ring = { pos, normal, until: G.time + BOW.hierarchy.ringT, mesh };
+    this.rings.push(ring);
+    addTicker({ update: (dt) => { mesh.rotation.z += dt * 0.5; if (!this.rings.includes(ring) || G.time >= ring.until) { G.scene.remove(mesh); return false; } return true; } });
     sfx.bowRing();
   },
 
-  dropRing() { if (this.ring) { G.scene.remove(this.ring.mesh); this.ring = null; } },
+  dropRing(ring) { G.scene.remove(ring.mesh); this.rings = this.rings.filter((r) => r !== ring); },
 
   /** An arrow lands (or its flight times out). */
   arrowHit(w, p, point, enemy, how) {
@@ -190,7 +196,7 @@ export const bowMethods = {
     // Arming happens before the damage: a kill hook may need the arrow that just landed
     if (!enemy.isGuardian) {
       if (crit && (w.has('archerstempo') || w.has('leviathancat'))) w.tempoT = G.time + BOW.tempo.t;
-      if (w.has('guidancering') && !V.charged) { V.charged = true; w.charges = addCharge(w.charges || 0, this.ringUp()); }
+      if (w.has('guidancering') && !V.charged) { V.charged = true; w.charges = addCharge(w.charges || 0); }
       if (a.seek) this.ringHaste(w);
     }
     if (w.has('poisonarrow') && shot.poison && !enemy.isGuardian) deal.weaken = BOW.monarque.weaken; // the poison arrow weakens what it strikes

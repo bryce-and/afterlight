@@ -220,7 +220,7 @@ function trigger(P, inp, f) {
 function aim(P, e) {
   const t = e.center({ x: 0, y: 0, z: 0, set(x, y, z) { this.x = x; this.y = y; this.z = z; return this; } });
   const arrow = P.weapon.A.arrow;
-  if (arrow && e.fly && e.model?.torso) { const m = e.model.torso.matrixWorld.elements; t.set(m[12], m[13], m[14]); } // a hovering unit's body hangs above center(); an arrow aimed there slips under it
+  if (e.fly && e.model?.torso) { const m = e.model.torso.matrixWorld.elements; t.set(m[12], m[13], m[14]); } // a hovering unit's body hangs above center(); a shot aimed there slips under it
   const dx = t.x - P.pos.x, dz = t.z - P.pos.z, dy = t.y - (P.pos.y + P.eyeH);
   P.yaw = Math.atan2(-dx, -dz); // getForward: (-sin yaw, sin pitch, -cos yaw)
   const flat = Math.hypot(dx, dz);

@@ -1248,18 +1248,25 @@ function assistSteer(p, dt, tmp) {
   p.vel.lerp(to.multiplyScalar(speed), Math.min(1, dt * p.assist.turn)).setLength(speed);
 }
 
+// Homing (2026-12-03): every seeking shot turns harder the longer it flies and locks on at point blank, so it can't circle its target.
+// Particle swarms (SIVA, Wolfpack, Swarm and Axion grenades) also speed up, get longer to arrive, and pick a new target if theirs dies.
+const HOMING = { turn: 1.8, ramp: 2.5, lock: 2.5, swarmSpeed: 34, swarmAccel: 55, extraLife: 1.5, reacquire: 30, trackTurn: 8, trackCone: 0.25 };
 const _pfrom = new THREE.Vector3();
 function updateProjectiles(dt) {
   const tmp = _pt;
   for (let i = G.projectiles.length - 1; i >= 0; i--) {
     const p = G.projectiles[i];
     p.age += dt;
+    if (p.target && !p.target.alive) p.target = null;
+    if (!p.target && p.kind === 'swarm' && p.age > 0.15) { p.target = enemiesNear(p.pos, HOMING.reacquire, 1)[0] || null; if (p.target) p.gravity = 0; }
     if (p.target) {
-      if (p.target.alive) {
-        const speed = p.vel.length();
-        const to = p.target.center(tmp).sub(p.pos).normalize().multiplyScalar(speed);
-        p.vel.lerp(to, Math.min(1, dt * (p.turn ?? 6))).setLength(speed);
-      } else p.target = null;
+      let speed = p.vel.length();
+      if (p.kind === 'swarm') {
+        speed = Math.max(speed, Math.min(HOMING.swarmSpeed, speed + HOMING.swarmAccel * dt));
+        if (!p.extended) { p.extended = true; p.life += HOMING.extraLife; }
+      }
+      const to = p.target.center(tmp).sub(p.pos), near = to.length() < HOMING.lock;
+      p.vel.lerp(to.setLength(speed), near ? 1 : Math.min(1, dt * (p.turn ?? 6) * HOMING.turn * (1 + p.age * HOMING.ramp))).setLength(speed);
     }
     if (p.tracking) {
       const speed = p.vel.length();
@@ -1270,9 +1277,9 @@ function updateProjectiles(dt) {
         e.center(tmp);
         const to = _pto.copy(tmp).sub(p.pos);
         const d = to.length();
-        if (d < 70 && to.normalize().dot(dir) > 0.4 && d < bd) { bd = d; best = _pbest.copy(to); }
+        if (d < 70 && to.normalize().dot(dir) > HOMING.trackCone && d < bd) { bd = d; best = _pbest.copy(to); }
       }
-      if (best) p.vel.lerp(best.multiplyScalar(speed), Math.min(1, dt * 3.5)).setLength(speed);
+      if (best) p.vel.lerp(best.multiplyScalar(speed), Math.min(1, dt * HOMING.trackTurn)).setLength(speed);
     }
     if (p.assist && !G.mission?.pvp) assistSteer(p, dt, tmp); // U36: thrown melees curve gently toward targets near the crosshair (PvE only)
     let hit = null, hitEnemy = null;
@@ -1293,7 +1300,8 @@ function updateProjectiles(dt) {
       for (const e of G.enemies) {
         if (!e.alive) continue;
         const r = e.radius + (p.hitSize ?? p.size ?? 0.1);
-        if ((p.pos.x - e.pos.x) ** 2 + (p.pos.z - e.pos.z) ** 2 < r * r && p.pos.y >= e.pos.y && p.pos.y <= e.pos.y + e.height) { hit = 'enemy'; hitEnemy = e; break; }
+        const lift = (e.fly || 0) + (e.darkLift || 0); // a hovering unit's body is up where center() is, not on the floor under it
+        if ((p.pos.x - e.pos.x) ** 2 + (p.pos.z - e.pos.z) ** 2 < r * r && p.pos.y >= e.pos.y + Math.max(0, lift - 0.4) && p.pos.y <= e.pos.y + lift + e.height) { hit = 'enemy'; hitEnemy = e; break; }
       }
     }
     if (!hit && p.age > p.life) hit = 'timeout';

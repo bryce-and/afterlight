@@ -5556,10 +5556,10 @@ test('U37 exotics: all four are in the random pool with their slot, element and 
 test('U37 exotic rules: the fork tightens, seekers ramp with distance, three charges place one ring, the poison window, rapid kills', () => {
   ok(BR.forkAngle(1, 1) < BR.forkAngle(0, 1) && BR.forkAngle(1, 0.3) > BR.forkAngle(1, 1), 'fork');
   ok(BR.seekMult(0) === 1 && BR.seekMult(20) > 1.3 && BR.seekMult(400) === 1 + BR.BOW.hierarchy.seekRamp, 'ramp');
-  eq([BR.addCharge(0, false), BR.addCharge(3, false), BR.addCharge(1, true)], [1, 3, 1]);
+  eq([BR.addCharge(0), BR.addCharge(2), BR.addCharge(3)], [1, 3, 3]);
   eq(BR.BOW.hierarchy.ringT, 20);
   const full = BR.releaseShot(1, 0);
-  ok(BR.canPlaceRing(3, full, 0, false) && !BR.canPlaceRing(2, full, 0, false) && !BR.canPlaceRing(3, full, 1, false) && !BR.canPlaceRing(3, BR.releaseShot(0.5), 0, false) && !BR.canPlaceRing(3, full, 0, true), 'ring');
+  ok(BR.canPlaceRing(3, full, 0) && !BR.canPlaceRing(2, full, 0) && !BR.canPlaceRing(3, full, 1) && !BR.canPlaceRing(3, BR.releaseShot(0.5), 0) && BR.BOW.hierarchy.rings > 1, 'ring placement');
   ok(BR.releaseShot(1, 0.3).poison && !BR.releaseShot(1, 0.6).poison, 'poison window');
   const a = BR.rapidKill([], 10), b = BR.rapidKill(a.times, 12), c = BR.rapidKill(a.times, 20);
   ok(!a.regen && b.regen && !c.regen, 'rapid kills');

@@ -14,7 +14,7 @@ export const BOW = {
   head: { r: 2.4, mult: 0.25 },             // Explosive Head
   trinity: { hip: 0.055, ads: 0.011, side: 0.35, chain: 3, chainR: 8, chainMult: 0.9, shockR: 5, shock: 3, shockMult: 0.45, jolt: 4 },
   monarque: { window: 0.35, tick: 0.12, ticks: 4, spreadR: 5, pulses: 4, pulseGap: 0.6, kills: 2, within: 4, regen: 0.3, regenT: 3, weaken: 4 },
-  hierarchy: { charges: 3, ringT: 20, ringR: 1.5, ringDist: 4.5, seekRamp: 0.8, seekDist: 40, turn: 14, seekSpeed: 80, share: 0.6, fan: 0.4, blastR: 2.5, blast: 0.3, hasteT: 5, haste: 1.2 },
+  hierarchy: { charges: 3, rings: 3, ringT: 20, ringR: 1.5, ringDist: 4.5, seekRamp: 0.8, seekDist: 40, turn: 14, seekSpeed: 80, share: 0.6, fan: 0.4, blastR: 2.5, blast: 0.3, hasteT: 5, haste: 1.2 },
   leviathan: { blastR: 6, blast: 0.6, earlyR: 3.5, early: 0.3, knock: 9, pvpBlast: 250 }, // every bolt bursts; a full draw bursts bigger and throws
 };
 
@@ -53,10 +53,10 @@ export const forkAngle = (adsT, draw) => BOW.trinity.hip + (BOW.trinity.ads - BO
 /** Guidance Ring seekers: damage rises with the distance flown past the ring. */
 export const seekMult = (d) => 1 + BOW.hierarchy.seekRamp * Math.min(1, Math.max(0, d) / BOW.hierarchy.seekDist);
 
-/** Guidance Ring charge: any hit adds one, up to the cap; none while a ring stands. */
-export const addCharge = (n, ringUp) => (ringUp ? n : Math.min(BOW.hierarchy.charges, n + 1));
-/** A fully drawn hip-fire release with every charge places the ring. */
-export const canPlaceRing = (charges, shot, adsT, ringUp) => !ringUp && !!shot?.full && adsT < 0.3 && charges >= BOW.hierarchy.charges;
+/** Guidance Ring charge: any hit adds one, up to the cap. */
+export const addCharge = (n) => Math.min(BOW.hierarchy.charges, n + 1);
+/** A fully drawn hip-fire release with every charge places a ring; rings stack (BOW.hierarchy.rings at once). */
+export const canPlaceRing = (charges, shot, adsT) => !!shot?.full && adsT < 0.3 && charges >= BOW.hierarchy.charges;
 
 /** Unrelenting (Le Monarque catalyst): the kill times that count now, and whether regeneration starts. */
 export function rapidKill(times, now) {
