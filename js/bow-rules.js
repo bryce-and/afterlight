@@ -43,7 +43,8 @@ export function releaseShot(draw, hold = 0, failed = false) {
   if (draw < BOW.minDraw) return null;
   const full = draw >= BOW.forgive;
   if (full) return { full, perfect: hold <= BOW.perfect, failed: false, poison: hold <= BOW.monarque.window, power: 1, speed: 1, grav: 1, spread: 0 };
-  return { full, perfect: false, failed: false, poison: false, power: 0.2 + 0.6 * draw, speed: 0.1 + 0.8 * draw, grav: 1 + 6 * (1 - draw), spread: 0.02 * (1 - draw) };
+  const slack = 1 - draw; // an early release is slow and heavy, so it falls well short of a full draw
+  return { full, perfect: false, failed: false, poison: false, power: 0.2 + 0.6 * draw, speed: 0.1 + 0.6 * draw, grav: 1 + 30 * slack * slack, spread: 0.02 * slack };
 }
 
 /** Split Electron: the side arrows' angle (radians). Aiming and a full draw close the fork. */

@@ -5518,6 +5518,8 @@ import { EXOTIC_RANDOM_WEAPONS as RANDOM_B } from '../js/data.js';
 const BOW_EXOTICS = ["Leviathan's Breath", 'Trinity Ghoul', 'Le Monarque', 'Hierarchy of Needs'];
 test('U37 draw: a tap looses nothing, early is weaker, slower and drops more, full is full, just under still counts', () => {
   eq(BR.releaseShot(0.1), null);
+  const reach = (d) => { const r = BR.releaseShot(d); return r.speed / Math.sqrt(r.grav); }; // flat-shot distance, as a share of a full draw's
+  ok(reach(0.25) < 0.1 && reach(0.5) < 0.2 && reach(0.8) < 0.45 && reach(0.25) < reach(0.5) && reach(0.5) < reach(0.8), 'early releases fall short');
   const early = BR.releaseShot(0.5), full = BR.releaseShot(1, 0.05), under = BR.releaseShot(0.94);
   ok(early.power < 0.7 && early.speed < 1 && early.grav > 1 && early.spread > 0 && !early.full && !early.poison, 'early');
   ok(full.full && full.perfect && full.power === 1 && full.speed === 1 && full.spread === 0, 'full');
