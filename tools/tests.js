@@ -5003,6 +5003,19 @@ test('U38 new rare and exotic boons: trade-offs, culling and timed pulses', () =
   near(BN.pulseDamage('nova', 1000, false), 250); near(BN.pulseDamage('nova', 1000, true), 15); near(BN.pulseDamage('bolt', 1000, true), 10);
 });
 
+test('U38 bows: every swap pool holds a legendary bow and the exotic bows, and bows come up often', () => {
+  const pool = BRUN.weaponPool(200);
+  ok(pool.some((w) => w.bow && !w.exotic && w.item.arch === 'bow'), 'a legendary bow');
+  eq(pool.filter((w) => w.bow && w.exotic).map((w) => w.name).sort(), ['Hierarchy of Needs', 'Le Monarque', "Leviathan's Breath", 'Trinity Ghoul']);
+  const r = mulberry32(21), seen = new Set(); let bows = 0;
+  for (let i = 0; i < 4000; i++) {
+    const w = BN.rollOffer(r, pool).find((o) => o.kind === 'weapon');
+    const row = pool.find((x) => x.name === w.name && x.slot === w.slot);
+    if (row.bow) { bows++; seen.add(row.exotic); const it = BRUN.itemForOption(w, 200, pool); ok(it.arch === 'bow' || it.arch === 'leviathan', it.arch); }
+  }
+  const share = bows / 4000; ok(share > 0.22 && share < 0.36, `a bow in ${share} of swaps`); eq([...seen].sort(), [false, true], 'both rarities');
+});
+
 test('H30b scale-back: starting values are smaller, stacks still add linearly', () => {
   const run = BN.newBoonRun();
   BN.addBoon(run, 'overcharge'); eq(BN.boonTotals(run).killSuper, 1, 'one Overcharge = 1% super per kill');

@@ -9,6 +9,7 @@ Bryce asked for this and said to go with whatever design was needed, so it was b
 - 14 more rare boons (30 rare): trade-offs and mixes, plus new effects: weapon kills that explode (Volatile Rounds), precision hits that weaken (Shatterpoint), full reload on kill (Auto-Loader), melee shockwave, ability-kill cooldown refund.
 - 10 more exotic boons (16 exotic, 103 in all), including instant kills below 12% health (Reaper's Verdict, never bosses or shielded enemies), a timed solar nova (Dying Star) and timed lightning (Stormcaller's Crown).
 - Multishot is still capped at 4 stacks in total, so Multishot picks on top of two Hydra's Maws add nothing.
+- Weapon swaps: bows come up far more (`BOW_SHARE` 0.2 draws from bows alone) and every pool holds a legendary bow. All four exotic bows are in the exotic draw.
 - Stack caps: common 5 (`STACK_CAP`), rare 1-4, exotic 1-3. Boss orbs unchanged.
 - A suicide unit's own blast no longer uses up an orb.
 
