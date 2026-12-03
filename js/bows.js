@@ -4,7 +4,7 @@ import { G } from './state.js';
 import { ELEMENTS } from './data.js';
 import { dealDamage, explode, enemiesNear, getHitTargets, addTicker, spawnPlayerProjectile } from './game.js';
 import { rayGround } from './physics.js';
-import { sparks, lightning, ringFx } from './effects.js';
+import { sparks, lightning, ringFx, glowBurst } from './effects.js';
 import { fxTracer } from './coop.js';
 import { sfx } from './audio.js';
 import { BOW, drawRate, drawStep, releaseShot, forkAngle, seekMult, addCharge, canPlaceRing, rapidKill } from './bow-rules.js';
@@ -174,12 +174,17 @@ export const bowMethods = {
       if (w.has('guidancering') && !V.charged) { V.charged = true; w.charges = addCharge(w.charges || 0, this.ringUp()); }
       if (a.seek) this.ringHaste(w);
     }
+    if (w.has('poisonarrow') && shot.poison && !enemy.isGuardian) deal.weaken = BOW.monarque.weaken; // the poison arrow weakens what it strikes
     this.applyHit(w, enemy, dmg, crit, point, { hit: enemy, deal, arrow: { power: shot.power, full: shot.full } });
     if (enemy.isGuardian) { if (w.has('leviathansigh') && shot.full) this.sigh(w, point, shot); return; }
     if (crit && w.has('forkedrod') && !enemy.alive) w.rodArmed = true; // Lightning Rod: a precision kill arms the next shot
     if (V.rod && !V.chained) { V.chained = true; this.rodChain(w, enemy, point); }
     if (enemy.alive && w.A.arrow.flinch && !enemy.isBoss && !(enemy.shield > 0) && !enemy.remote) enemy.stagger?.(w.A.arrow.flinch);
-    if (w.has('poisonarrow') && shot.poison) this.poisonArrow(w, enemy, crit);
+    if (w.has('poisonarrow')) { // the poison arrow poisons what it strikes; any precision hit bursts into the cloud
+      const hit = new Set();
+      if (shot.poison && enemy.alive) { this.poison(w, enemy); hit.add(enemy); }
+      if (crit) this.poisonCloud(w, point, hit);
+    }
     if (w.has('explosivehead')) explode(point, BOW.head.r, w.s.dmg * BOW.head.mult * this.weaponDmgMult(w, false), wEl(w), { source: 'perk', small: true });
     if (w.has('leviathansigh')) this.sigh(w, point, shot);
   },
@@ -207,11 +212,41 @@ export const bowMethods = {
     if (near.length) sfx.zap();
   },
 
-  poisonArrow(w, e, crit) {
-    const M = BOW.monarque, tick = w.s.dmg * M.tick * this.weaponDmgMult(w, false), hex = ELEMENTS.void.hex;
-    const foes = [e, ...(crit ? enemiesNear(e.pos, M.spreadR, M.spreadN, e) : [])];
-    for (const x of foes) if (x.alive) this.dot(x, tick, M.ticks, 'void', hex);
-    if (crit) ringFx(e.pos.clone(), M.spreadR, hex, 0.4);
+  /** Le Monarque: void poison that weakens. The ticks carry the weaken to the host in co-op. */
+  poison(w, e) {
+    const M = BOW.monarque;
+    e.status.apply('weaken', { t: M.weaken });
+    this.dot(e, w.s.dmg * M.tick * this.weaponDmgMult(w, false), M.ticks, 'void', ELEMENTS.void.hex, true);
+  },
+
+  /** A precision hit leaves a pulsing void cloud: each pulse weakens everything inside, and poisons each of them once. */
+  poisonCloud(w, point, poisoned) {
+    const M = BOW.monarque, at = point.clone(), hex = ELEMENTS.void.hex;
+    let n = 0, t = 0, age = 0;
+    // the cloud: a clump of faint puffs that swells with each pulse and thins out at the end
+    const cloud = new THREE.Group(); cloud.position.copy(at); G.scene.add(cloud);
+    const fog = new THREE.MeshBasicMaterial({ color: hex, transparent: true, opacity: 0, depthWrite: false }), puff = new THREE.IcosahedronGeometry(1, 1);
+    for (let i = 0; i < 11; i++) {
+      const m = new THREE.Mesh(puff, fog), a = i * 2.4, r = i ? M.spreadR * (0.2 + 0.5 * ((i * 0.37) % 1)) : 0;
+      m.position.set(Math.cos(a) * r, ((i * 0.53) % 1) * 1.4 - 0.7, Math.sin(a) * r); m.scale.setScalar(i ? 0.7 + ((i * 0.71) % 1) * 0.7 : 1.5); cloud.add(m);
+    }
+    const life = M.pulses * M.pulseGap;
+    addTicker({ dispose: () => { G.scene.remove(cloud); fog.dispose(); puff.dispose(); }, update: (dt) => {
+      age += dt;
+      const beat = (age % M.pulseGap) / M.pulseGap;
+      cloud.scale.setScalar(0.75 + 0.35 * beat); cloud.rotation.y += dt * 0.8;
+      fog.opacity = 0.34 * (1 - 0.55 * beat) * Math.max(0, Math.min(1, (life - age) / 0.5));
+      if (n >= M.pulses) return age < life;
+      if ((t -= dt) > 0) return true;
+      t = M.pulseGap;
+      ringFx(at.clone(), M.spreadR, hex, 0.45); glowBurst(at, hex, 14, M.spreadR, 0.14, 0.6, 0.6, 0.2);
+      for (const x of enemiesNear(at, M.spreadR, 12)) {
+        if (x.isGuardian) continue;
+        if (!poisoned.has(x)) { poisoned.add(x); this.poison(w, x); } else x.status.apply('weaken', { t: M.weaken });
+      }
+      n++;
+      return true;
+    } });
   },
 
   /** Leviathan's Sigh: every bolt bursts for area damage; a full draw bursts wider and harder and throws nearby enemies back. */

@@ -1110,11 +1110,11 @@ export class Player {
   }
 
   /** Damage over time: n ticks, one per second. */
-  dot(e, tick, n, element, color) {
+  dot(e, tick, n, element, color, weaken = false) {
     let t = 1;
     const mark = element === 'solar' ? 'burn' : 'poison'; // shown on the enemy plate while it ticks
     if (e.alive) e.status.apply(mark, { t: n });
-    addTicker({ update(dt) { t -= dt; if (t <= 0) { t = 1; n--; if (e.alive) { dealDamage(e, tick, { element, source: 'perk', [mark]: n > 0 ? 1.1 : 0.1 }); sparks(e.center(new THREE.Vector3()), color, 3, 2, 0.06, 0.3); } } return n > 0 && e.alive; } });
+    addTicker({ update(dt) { t -= dt; if (t <= 0) { t = 1; n--; if (e.alive) { dealDamage(e, tick, { element, source: 'perk', [mark]: n > 0 ? 1.1 : 0.1, ...(weaken && { weaken: 1.1 }) }); sparks(e.center(new THREE.Vector3()), color, 3, 2, 0.06, 0.3); } } return n > 0 && e.alive; } });
   }
 
   weaponExplosion(w, p, enemy, dir = null) {

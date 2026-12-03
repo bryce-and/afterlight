@@ -207,7 +207,7 @@ export const EXOTIC_PERKS = {
   leviathancat: { name: "Leviathan's Catalyst", desc: 'Carries 5 more arrows. Precision hits make your next draws 25% faster for 4s.' },
   splitelectron: { name: 'Split Electron', desc: 'The arrow splits in three. Aiming and a full draw tighten the spread. An arrow that strikes anything but an enemy shocks and jolts enemies nearby.' },
   forkedrod: { name: 'Forked Lightning', desc: 'A precision kill with this bow, or any Arc final blow, arms the next shot to chain lightning through enemies within 8m.' },
-  poisonarrow: { name: 'Poison Arrows', desc: 'Release just after a full draw to loose a poison arrow. Precision hits spread the poison to enemies nearby.' },
+  poisonarrow: { name: 'Poison Arrows', desc: 'Release just after a full draw to loose a poison arrow that weakens. Precision hits burst into a pulsing void cloud that weakens and poisons enemies nearby.' },
   unrelenting: { name: 'Unrelenting', desc: 'Rapid kills with this bow start health regeneration.' },
   guidancering: { name: 'Guidance Ring', desc: 'Hits build 3 charges. Then a fully drawn hip-fire shot places a ring for 20s. Arrows through it become seekers that hit harder the farther they fly.' },
   ringcat: { name: 'Warmind Focus', desc: 'Passing the ring and seeker hits speed up your draw and nocking for 5s.' },
