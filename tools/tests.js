@@ -5016,6 +5016,19 @@ test('U38 bows: every swap pool holds a legendary bow and the exotic bows, and b
   const share = bows / 4000; ok(share > 0.22 && share < 0.36, `a bow in ${share} of swaps`); eq([...seen].sort(), [false, true], 'both rarities');
 });
 
+test('U38 earned weapons: swaps offer Crucible and dungeon legendaries and the mission and dungeon exotics', () => {
+  const names = new Set();
+  for (let i = 0; i < 400; i++) {
+    const pool = BRUN.weaponPool(200);
+    const c = pool.filter((w) => w.item?.crucible), d = pool.filter((w) => w.item?.dungeon);
+    eq([c.length, d.length], [1, 1], 'one of each in every pool');
+    for (const w of [...c, ...d]) { names.add(w.name); eq(w.item.slot, w.slot); BRUN.itemForOption({ name: w.name, slot: w.slot }, 200, pool); }
+  }
+  eq(names.size, 14, 'all eight Crucible and six dungeon weapons turn up');
+  const pool = BRUN.weaponPool(200);
+  for (const n of ['Blight Edge', 'Anarchy', "Sovereign's Gaze"]) { const w = pool.find((x) => x.name === n); ok(w?.exotic, n); eq(BRUN.itemForOption(w, 200, pool).slot, w.slot, n); }
+});
+
 test('H30b scale-back: starting values are smaller, stacks still add linearly', () => {
   const run = BN.newBoonRun();
   BN.addBoon(run, 'overcharge'); eq(BN.boonTotals(run).killSuper, 1, 'one Overcharge = 1% super per kill');

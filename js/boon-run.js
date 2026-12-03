@@ -4,7 +4,9 @@ import * as THREE from 'three';
 import { G } from './state.js';
 import { makeWeapon as makeItemWeapon, makeExotic } from './loot.js';
 import { lightning, sparks } from './effects.js';
-import { ELEMENTS, EXOTIC_RANDOM_WEAPONS, ARCHETYPES } from './data.js';
+import { ELEMENTS, EXOTIC_WEAPONS, ARCHETYPES } from './data.js';
+import { CRUCIBLE_WEAPONS, makeCrucibleWeapon } from './crucible-loot.js';
+import { DUNGEON_WEAPONS, makeDungeonWeapon } from './dungeon-loot.js';
 import {
   newBoonRun, resetBoonRun, boonTotals, damageMult, damageTakenMult, reloadTimeMult, magMult, shieldMult, speedMult, jumpMult, extraDrops, shotCount, MULTISHOT_EXTRA_DMG, reserveMult, abilityMult,
   chargeMult, specialDropMult, frostSlow, PULSES, pulseEvery, pulseDamage, cullable, BOON_CONST, BOONS, BOON_BY_ID, applyOption, rollOffer, addBoon,
@@ -43,7 +45,8 @@ export function endBoonRun(M) { if (M.boonRun) resetBoonRun(M.boonRun); }
 
 /** Combat Bows, and Leviathan's Breath (its own heavy bow family). */
 const isBow = (arch) => arch === 'bow' || arch === 'leviathan';
-/** The weapon pool a swap offer draws from: this Guardian's class-agnostic legendaries by archetype (always including a bow), plus the exotic weapons. */
+/** The weapon pool a swap offer draws from: random legendaries (always including a bow, a Crucible one and a dungeon one), plus every exotic,
+ * mission and dungeon rewards included: a swap lasts only for the run and grants nothing. */
 export function weaponPool(power) {
   const pool = [];
   const legendary = (slot, it) => pool.push({ slot, name: it.name, exotic: false, bow: isBow(it.arch), item: it });
@@ -53,7 +56,12 @@ export function weaponPool(power) {
     }
   }
   legendary('primary', makeItemWeapon('primary', power, 3, 'bow')); // U38: a legendary bow is always on the table
-  for (const e of EXOTIC_RANDOM_WEAPONS) pool.push({ slot: e.slot || ARCHETYPES[e.arch].slot, name: e.name, exotic: true, bow: isBow(e.arch) });
+  const earned = [[CRUCIBLE_WEAPONS, makeCrucibleWeapon], [DUNGEON_WEAPONS, makeDungeonWeapon]];
+  for (const [list, make] of earned) {
+    const it = make(power, Math.random, list[Math.floor(Math.random() * list.length)]);
+    legendary(it.slot, it);
+  }
+  for (const e of EXOTIC_WEAPONS) pool.push({ slot: e.slot || ARCHETYPES[e.arch].slot, name: e.name, exotic: true, bow: isBow(e.arch) });
   return pool;
 }
 /** Builds the actual item for a weapon option (legendary from the offer's own roll, or the named exotic). */
