@@ -1234,6 +1234,10 @@ kbd { font-family: var(--head); font-weight: 700; font-size: 11px; padding: 1px 
 .rw-ov.boon { background: radial-gradient(ellipse at 50% 20%, rgba(34,18,48,0.96), rgba(5,3,10,0.98) 75%); }
 .rw-ov.boon .rw-eyebrow { color: #c79bff; }
 .rw-ov.boon .rw-pick.on, .rw-ov.boon .rw-pick:hover { border-color: #c79bff; box-shadow: 0 0 22px rgba(199,155,255,0.5); }
+.rw-ov.boon.boon-rare { background: radial-gradient(ellipse at 50% 20%, rgba(14,40,66,0.96), rgba(3,7,12,0.98) 75%); }
+.rw-ov.boon.boon-rare .rw-eyebrow, .rw-ov.boon.boon-rare .bn-held { color: #4fb8ff; }
+.rw-ov.boon.boon-rare .rw-pick.on, .rw-ov.boon.boon-rare .rw-pick:hover { border-color: #4fb8ff; box-shadow: 0 0 22px rgba(79,184,255,0.5); }
+.rw-ov.boon.boon-rare .bn-bar i { background: #4fb8ff; }
 .bn-bar { height: 6px; background: rgba(255,255,255,0.12); margin: 0 0 18px; }
 .bn-bar i { display: block; height: 100%; width: 100%; background: #c79bff; }
 .bn-grid { grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); }

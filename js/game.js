@@ -54,7 +54,7 @@ import { freeScene } from './gpu-free.js';
 import { updateCrucible, cleanupCrucible, pvpDealDamage, pvpDamagePlayer, pvpExplodeHit } from './crucible.js';
 import { dropMult } from './boon-run.js';
 import { startBoonRun, endBoonRun, takeOption, weaponPool, itemForOption, newWave, beaconDrops } from './boon-run.js';
-import { BOON_BY_ID, HORDE_SCALE, ENDLESS_SCALE, waveScale, newDropPlan, shouldDropBoon, DROP_ELITE_WEIGHT, offerSeed, rollOrbOffer, isBossOrb, BOSS_ORB_SLOT, ORB_IDLE_SECONDS, enemySpotOk, playerSpotOk, pickFairSpot, nearestDist, ringCandidates, SPAWN_RULES } from './boons.js';
+import { BOON_BY_ID, HORDE_SCALE, ENDLESS_SCALE, waveScale, newDropPlan, shouldDropBoon, shouldDropRare, orbTier, RARE_ORB_SLOT, DROP_ELITE_WEIGHT, offerSeed, rollOrbOffer, BOSS_ORB_SLOT, ORB_IDLE_SECONDS, enemySpotOk, playerSpotOk, pickFairSpot, nearestDist, ringCandidates, SPAWN_RULES } from './boons.js';
 import { openBoonMenu, closeBoonMenu } from './rewards-ui.js';
 
 const _c = new THREE.Vector3();
@@ -1051,7 +1051,7 @@ export function killEnemy(e, o = {}) {
   e.killCrit = !!o.crit; e.killBy = o.by; // U18: the Incendior's tanks burst only on a precision kill
   e.onDeath();
   const M = G.mission;
-  const bd = boonDropFor(e); // U30: a roguelike kill may leave a boon orb; the host (or solo) decides and tells the fireteam
+  const bd = boonDropFor(e, o.self); // U30: a roguelike kill may leave a boon orb; the host (or solo) decides and tells the fireteam
   announceKill(e, { ...o, bd });
   if (o.self) { sfx.enemyDie(e.pos, e.faction); return; } // a suicide unit's own blast: no kill credit, XP or drops
   const mine = !o.by || o.by === net.myId;
@@ -1554,7 +1554,7 @@ function startWave() {
     newWave(); // Phoenix Rite saves refill
   }
   z.waves = activityWave(n);
-  if (M.act.roguelike) M.dropPlan = newDropPlan(z.waves.reduce((a, w) => a + w.length, 0), Math.random, beaconDrops(), n); // U31: a share of the round's enemies drop orbs, a larger share each wave
+  if (M.act.roguelike) M.dropPlan = newDropPlan(z.waves.reduce((a, w) => a + w.length, 0), beaconDrops(), n); // a flat number of orbs a round (boons.js ORB_BUDGET), plus a chance of a rare one
   z.waveIdx = 0;
   z.enemies = [];
   spawnWave(z, 0);
@@ -1636,23 +1636,30 @@ function activityWaveCleared() {
 
 // ---- U30 Boon drops: kills leave boon orbs on the ground (2 to 5 a round); walking up and pressing E opens the pick ----
 /** Solo or host: does this kill drop an orb? Returns the orb's id (1, 2, ...) or 0. Members never decide; they follow the host's `bd`. */
-function boonDropFor(e) {
+function boonDropFor(e, self = false) {
   const M = G.mission;
   if (!M?.act?.roguelike || !M.dropPlan || M.remote || e.noDrops) return 0;
   if (e.isBoss) return M.wave * 100 + BOSS_ORB_SLOT; // H30b: a boss kill always leaves a boss orb (three exotic boons and an exotic weapon)
+  if (self) { M.dropPlan.remaining = Math.max(0, M.dropPlan.remaining - 1); return 0; } // a suicide unit's own blast never uses up an orb
   const w = e.tier && e.tier !== 'minor' ? DROP_ELITE_WEIGHT : 1;
-  return shouldDropBoon(M.dropPlan, w) ? M.wave * 100 + M.dropPlan.seq : 0;
+  if (shouldDropBoon(M.dropPlan, w)) return M.wave * 100 + M.dropPlan.seq;
+  return shouldDropRare(M.dropPlan, w) ? M.wave * 100 + RARE_ORB_SLOT : 0;
 }
 const orbGeo = new THREE.OctahedronGeometry(0.34, 0);
+const ORB_COLORS = {
+  common: { hex: 0xc79bff, css: '#c79bff', label: 'Boon', feed: 'A boon orb dropped. Find it and open it.' },
+  rare: { hex: 0x4fb8ff, css: '#4fb8ff', label: 'Rare Boon', feed: 'A rare boon orb dropped!' },
+  exotic: { hex: 0xffb347, css: '#ffb347', label: 'Boss Boon', feed: 'A boss orb dropped: exotic boons.' },
+};
 /** Everyone: a boon orb at pos for this player alone (personal, like kill loot). `id` seeds its offer. */
 export function spawnBoonOrb(at, id) {
   const M = G.mission;
   if (!M?.act?.roguelike) return;
   M.orbs ||= [];
   if (M.orbs.some((o) => o.id === id)) return;
-  const boss = isBossOrb(id), col = boss ? 0xffb347 : 0xc79bff, g = new THREE.Group();
+  const tier = orbTier(id), boss = tier === 'exotic', col = ORB_COLORS[tier].hex, g = new THREE.Group();
   const core = new THREE.Mesh(orbGeo, mat(col, { emissive: col, emissiveIntensity: 1.8 }));
-  core.position.y = 0.9; if (boss) core.scale.setScalar(1.6);
+  core.position.y = 0.9; if (tier !== 'common') core.scale.setScalar(boss ? 1.6 : 1.3);
   const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.25, 24, 8, 1, true), basicMat(col, true));
   beam.position.y = 12; beam.material = beam.material.clone(); beam.material.opacity = 0.2;
   g.add(core, beam);
@@ -1663,7 +1670,7 @@ export function spawnBoonOrb(at, id) {
   g.position.copy(pos);
   G.scene.add(g);
   M.orbs.push({ id, group: g, core, pos, wave: M.wave });
-  ui.feed(boss ? 'A boss orb dropped: exotic boons.' : 'A boon orb dropped. Find it and open it.', boss ? '#ffb347' : '#c79bff');
+  ui.feed(ORB_COLORS[tier].feed, ORB_COLORS[tier].css);
 }
 export function clearBoonOrbs(M = G.mission) { for (const o of M?.orbs || []) G.scene.remove(o.group); if (M) M.orbs = []; }
 
@@ -1677,7 +1684,7 @@ function updateBoonOrbs(dt) {
     if (!P.dead && !M.boonMenuOpen && !P.stasis && P.pos.distanceTo(o.pos) < 3 && (!near || P.pos.distanceTo(o.pos) < P.pos.distanceTo(near.pos))) near = o;
   }
   if (M.boonMenuOpen) return;
-  if (near) { ui.prompt(`[${keyName('interact')}]  Open ${isBossOrb(near.id) ? 'Boss Boon' : 'Boon'}`); M.orbPrompt = true; if (G.input.pressed.KeyE) openBoonOrb(near); }
+  if (near) { ui.prompt(`[${keyName('interact')}]  Open ${ORB_COLORS[orbTier(near.id)].label}`); M.orbPrompt = true; if (G.input.pressed.KeyE) openBoonOrb(near); }
   else if (M.orbPrompt) { M.orbPrompt = false; ui.prompt(null); }
 }
 
@@ -1689,14 +1696,14 @@ export async function openBoonOrb(orb) {
   const coop = !!M.coop;
   const power = M.def.power, pool = weaponPool(power);
   const idx = Math.max(0, allPlayers().indexOf(P));
-  const boss = isBossOrb(orb.id), offer = rollOrbOffer(offerSeed(M.wave, orb.id, idx), pool.map(({ slot, name, exotic }) => ({ slot, name, exotic })), { held: M.boonRun.boons, boss });
+  const tier = orbTier(orb.id), boss = tier === 'exotic', offer = rollOrbOffer(offerSeed(M.wave, orb.id, idx), pool.map(({ slot, name, exotic }) => ({ slot, name, exotic })), { held: M.boonRun.boons, boss, rare: tier === 'rare' });
   const items = offer.map((o) => (o.kind === 'weapon' ? itemForOption(o, power, pool) : null));
   const current = Object.fromEntries(P.weapons.map((w) => [w.item.slot, w.item.name]));
   ui.prompt(null);
   const pausedHere = !coop && G.state === 'playing';
   if (pausedHere) G.state = 'paused'; // solo: the world freezes while you choose
   if (coop) P.stasis = true; // co-op: the world keeps running, so you cannot be hurt or targeted while you choose
-  const i = await openBoonMenu({ wave: M.wave, boss, offer, held: M.boonRun.boons, items, seconds: coop ? ORB_IDLE_SECONDS : 0, current });
+  const i = await openBoonMenu({ wave: M.wave, tier, offer, held: M.boonRun.boons, items, seconds: coop ? ORB_IDLE_SECONDS : 0, current });
   if (pausedHere && G.state === 'paused') G.state = 'playing';
   P.stasis = false;
   M.boonMenuOpen = false;

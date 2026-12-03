@@ -9,7 +9,7 @@ import { switchCharacter } from './save.js';
 import { sfx } from './audio.js';
 import { esc } from './util.js';
 import { itemCard, orbitNotice, showOrbit, tipHTML } from './ui.js';
-import { BOON_BY_ID } from './boons.js';
+import { BOON_BY_ID, boonMax } from './boons.js';
 import { lockPointer, unlockPointer } from './state.js';
 
 const UNLOCKS = {
@@ -185,26 +185,26 @@ export function openSkipConfirm(s, classId, onCancel) {
  * so one click takes it. `offer`: [{ kind: 'boon', id } | { kind: 'weapon', slot, name, exotic }]; `held`: { id: stacks }; `items`: weapon items by
  * option index (for the card). Counts down `seconds`; at 0 the first option is taken. Resolves with the index taken.
  */
-export function openBoonMenu({ wave, boss = false, offer, held = {}, items = [], seconds = 10, current = {} }) {
+export function openBoonMenu({ wave, tier = 'common', offer, held = {}, items = [], seconds = 10, current = {} }) {
   return new Promise((resolve) => {
     menuEl?.remove();
     const el = document.createElement('div');
-    el.className = 'rw-ov boon';
+    el.className = `rw-ov boon boon-${tier}`;
     menuEl = el;
     G.boonMenu = true;
     unlockPointer();
     const card = (o, i) => {
       if (o.kind === 'boon') {
-        const b = BOON_BY_ID[o.id], n = held[o.id] || 0;
-        return `<div class="rw-pick bn-card" data-i="${i}" role="button" tabindex="0"><div class="bn-key">${i + 1}</div><div class="bn-name">${esc(b.name)}</div><p class="bn-desc">${esc(b.desc)}</p><div class="bn-held">${n ? `Held x${n}  ·  taking it makes x${n + 1}` : 'New'}</div></div>`;
+        const b = BOON_BY_ID[o.id], n = held[o.id] || 0, max = boonMax(o.id);
+        return `<div class="rw-pick bn-card" data-i="${i}" role="button" tabindex="0"><div class="bn-key">${i + 1}</div><div class="bn-name">${esc(b.name)}</div><p class="bn-desc">${esc(b.desc)}</p><div class="bn-held">${n ? `Held x${n}  ·  taking it makes x${n + 1} of ${max}` : max === 1 ? 'New' : `New  ·  up to x${max}`}</div></div>`;
       }
       const it = items[i];
       return `<div class="rw-pick bn-card weapon${o.exotic ? ' exo' : ''}" data-i="${i}" role="button" tabindex="0"><div class="bn-key">${i + 1}</div><div class="bn-tag">${o.exotic ? 'Exotic weapon' : 'Legendary weapon'}  ·  replaces your ${esc(o.slot)} weapon</div>${it ? itemCard(it) : `<div class="bn-name">${esc(o.name)}</div>`}<div class="bn-ask">Replace ${esc(current[o.slot] || `your ${o.slot} weapon`)} for the rest of this run? Click again to confirm.</div></div>`;
     };
     el.innerHTML = `
       <div class="rw-wrap">
-        <div class="rw-eyebrow">Wave ${wave}  ·  ${boss ? 'Boss orb' : 'Boon orb'}</div>
-        <h1 class="rw-title">${boss ? 'Choose an exotic boon' : 'Choose a boon, or swap a weapon'}</h1>
+        <div class="rw-eyebrow">Wave ${wave}  ·  ${tier === 'exotic' ? 'Boss orb' : tier === 'rare' ? 'Rare orb' : 'Boon orb'}</div>
+        <h1 class="rw-title">${tier === 'exotic' ? 'Choose an exotic boon' : tier === 'rare' ? 'Choose a rare boon' : 'Choose a boon, or swap a weapon'}</h1>
         <p class="rw-sub">Boons last until this run ends. Esc closes it and the orb stays. <span id="bn-left"></span></p>
         <div class="bn-bar"${seconds > 0 ? '' : ' style="display:none"'}><i id="bn-fill"></i></div>
         <div class="rw-grid bn-grid">${offer.map(card).join('')}</div>

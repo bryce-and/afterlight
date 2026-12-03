@@ -4398,9 +4398,10 @@ const near = (a, b, tol = 1e-9, msg = '') => { if (Math.abs(a - b) > tol) throw 
 const seeded = (seed) => { let a = seed; return () => { a = (a * 1664525 + 1013904223) >>> 0; return a / 4294967296; }; };
 const WPOOL = [{ slot: 'kinetic', name: 'Legend A', exotic: false }, { slot: 'energy', name: 'Legend B', exotic: false }, { slot: 'heavy', name: 'Exo C', exotic: true }];
 
-test('U24 boons: 48 data rows (H30b: six exotic), unique ids, each with an effect', () => {
-  eq(BN.BOONS.length, 48);
-  eq(new Set(BN.BOONS.map((b) => b.id)).size, 48, 'unique ids');
+test('U38 boons: 52 data rows (30 common, 16 rare, 6 exotic), unique ids, each with an effect', () => {
+  eq(BN.BOONS.length, 52);
+  eq(['common', 'rare', 'exotic'].map((t) => BN.BOONS.filter((b) => BN.boonTier(b) === t).length), [30, 16, 6]);
+  eq(new Set(BN.BOONS.map((b) => b.id)).size, 52, 'unique ids');
   for (const b of BN.BOONS) { ok(b.name && b.desc, b.id); ok(Object.keys(b.fx).length > 0, `${b.id} has fx`); }
 });
 
@@ -4485,18 +4486,13 @@ test('U30 Multishot: +50% bullets per stack (at least +1), capped, and none with
   eq(BN.shotCount(BN.boonTotals(run), 1), { total: 5, extra: 4 }, 'four stacks at most');
 });
 
-test('U30/U31 boon drops: the budget is a share of the round that grows with the wave, a plan drops exactly that many, elites lean first, offers are seeded', () => {
+test('U38 boon drops: a flat number of orbs a round whatever the enemy count, elites lean first, offers are seeded', () => {
   const r = mulberry32(7);
-  ok(BN.dropRate(1) < BN.dropRate(10) && BN.dropRate(10) < BN.dropRate(25), 'the drop share rises with the wave');
-  eq(BN.dropRate(500), BN.DROP_RATE.max, 'the share is capped');
-  for (const count of [3, 8, 14, 40, 90]) for (const wave of [1, 10, 30]) for (let i = 0; i < 100; i++) { const n = BN.rollDropBudget(count, r, wave), want = count * BN.dropRate(wave); ok(n >= BN.DROPS_MIN && n <= Math.max(BN.DROPS_MIN, Math.ceil(want)), `budget ${n} for ${count} enemies on wave ${wave}`); }
-  const avg = (wave) => { let t = 0; for (let i = 0; i < 400; i++) t += BN.rollDropBudget(80, r, wave); return t / 400; };
-  ok(avg(20) > avg(1) * 1.8, 'wave 20 drops far more orbs than wave 1 for the same enemy count');
-  for (const count of [2, 5, 20, 60]) for (let t = 0; t < 100; t++) {
-    const plan = BN.newDropPlan(count, r, 0, 1 + (t % 30)), want = plan.left; let got = 0; const ids = [];
+  eq([1, 3, 4, 20, 30, 500].map((w) => BN.orbBudget(w)), [2, 2, 3, 3, 3, 3]);
+  for (const count of [5, 20, 60, 200]) for (let t = 0; t < 100; t++) {
+    const wave = 1 + (t % 40), plan = BN.newDropPlan(count, 0, wave), want = BN.orbBudget(wave); let got = 0; const ids = [];
     for (let k = 0; k < count; k++) if (BN.shouldDropBoon(plan, k % 4 === 0 ? BN.DROP_ELITE_WEIGHT : 1, r)) { got++; ids.push(plan.seq); }
-    eq(got, Math.min(want, count), `a round of ${count} kills drops its ${want} orbs`); eq(ids, ids.map((_, i) => i + 1), 'orb ids count up from 1');
-    ok(!BN.shouldDropBoon(plan, 1, r) || plan.left >= 0, 'never past the budget');
+    eq(got, want, `a round of ${count} kills drops ${want} orbs`); eq(ids, ids.map((_, i) => i + 1), 'orb ids count up from 1');
   }
   ok(!BN.shouldDropBoon(null), 'no plan, no drop');
   const sd = BN.offerSeed(5, 502, 1);
@@ -4911,7 +4907,7 @@ test('U31 /effect boons (was /give): names, counts, and the elemental rounds boo
   runCmd31('/effect toxic 500', ctx); eq(calls[2], ['toxic_rounds', 99], 'the count is capped at 99');
   ok(comp31('/effect cryo').some((l) => l.includes('cryo_rounds')), 'Tab completes boon ids');
   for (const id of ['cryo_rounds', 'burning_rounds', 'toxic_rounds', 'static_rounds', 'devouring_rounds', 'threadneedle_rounds', 'blast_rounds']) ok(BN.BOON_BY_ID[id], id);
-  const t = BN.boonTotals({ boons: { cryo_rounds: 2, burning_rounds: 1 } }); eq([t.cryo, t.burnDot], [2, 0.12]);
+  const t = BN.boonTotals({ boons: { cryo_rounds: 2, burning_rounds: 1 } }); eq([t.cryo, t.burnDot], [2, 0.18]);
 });
 test('U31 loot reshuffle: every perk lands in several pools, families lean toward their perks, pools stay stable', () => {
   const all = [...LEGENDARY_WEAPONS.map((l) => ({ ...l, rarity: 'legendary' })), ...NAMED_WEAPONS];
@@ -4947,9 +4943,10 @@ test('U31: Crucible supers one-shot in the core, ticks stay small, Well is soft'
 
 test('H30b offers: single-use and capped boons leave the pool, boss orbs are exotic, orb ids', () => {
   for (const id of ['static_rounds', 'devouring_rounds', 'threadneedle_rounds']) eq(BN.boonMax(id), 1, `${id} is single use`);
-  eq(BN.boonMax('multishot'), 4); eq(BN.boonMax('beacon'), 3); eq(BN.boonMax('marksman'), Infinity, 'plain stacking boons are unlimited');
-  const held = { static_rounds: 1, multishot: 4, marksman: 9 };
-  eq(BN.boonOpen({ boons: held }, 'static_rounds'), false); eq(BN.boonOpen({ boons: held }, 'multishot'), false); eq(BN.boonOpen({ boons: held }, 'marksman'), true);
+  eq(BN.boonMax('multishot'), 4); eq(BN.boonMax('beacon'), 1); eq(BN.boonMax('marksman'), BN.STACK_CAP, 'plain stacking boons stop at the cap');
+  const held = { static_rounds: 1, multishot: 4, marksman: 5 };
+  eq(BN.boonOpen({ boons: held }, 'static_rounds'), false); eq(BN.boonOpen({ boons: held }, 'multishot'), false); eq(BN.boonOpen({ boons: held }, 'marksman'), false);
+  eq(BN.boonOpen({ boons: { marksman: 4 } }, 'marksman'), true);
   for (let i = 1; i <= 300; i++) {
     const ids = BN.rollOffer(seeded(i), WPOOL, 3, { held }).filter((o) => o.kind === 'boon').map((o) => o.id);
     ok(!ids.includes('static_rounds') && !ids.includes('multishot'), 'a maxed boon is never offered again');
@@ -4963,6 +4960,23 @@ test('H30b offers: single-use and capped boons leave the pool, boss orbs are exo
   const all = Object.fromEntries(exoIds.map((id) => [id, 3]));
   ok(BN.rollOrbOffer(7, [], { boss: true, held: all }).every((o) => !BN.BOON_BY_ID[o.id].exotic), 'with every exotic maxed, a boss orb falls back to normal boons');
   ok(BN.isBossOrb(1299) && !BN.isBossOrb(1233) && !BN.isBossOrb(101), 'boss orb ids end in 99');
+});
+
+test('U38 rare orbs: any kill can leave one, once a round, and only they offer rare boons', () => {
+  const r = mulberry32(11);
+  const plan = BN.newDropPlan(50, 0, 1);
+  eq(BN.shouldDropRare(plan, 1, () => 0.999), false); eq(BN.shouldDropRare(plan, 1, () => 0), true); eq(BN.shouldDropRare(plan, 1, () => 0), false, 'one a round');
+  ok(!BN.shouldDropRare(null), 'no plan, no drop');
+  let rounds = 0;
+  for (let i = 0; i < 4000; i++) { const p = BN.newDropPlan(60, 0, 15); for (let k = 0; k < 60; k++) if (BN.shouldDropRare(p, 1, r)) rounds++; }
+  const share = rounds / 4000; ok(share > 0.3 && share < 0.46, `rare orb in ${share} of 60-kill rounds`);
+  eq([101, 1590, 1099].map((id) => BN.orbTier(id)), ['common', 'rare', 'exotic']);
+  for (let i = 1; i <= 200; i++) {
+    const tiers = (opts) => BN.rollOrbOffer(i * 17, WPOOL, opts).filter((o) => o.kind === 'boon').map((o) => BN.boonTier(BN.BOON_BY_ID[o.id]));
+    eq(tiers({}), ['common', 'common', 'common']); eq(tiers({ rare: true }), ['rare', 'rare', 'rare']);
+  }
+  const allRare = Object.fromEntries(BN.BOONS.filter((b) => b.rare).map((b) => [b.id, BN.boonMax(b.id)]));
+  ok(BN.rollOrbOffer(3, [], { rare: true, held: allRare }).every((o) => BN.boonTier(BN.BOON_BY_ID[o.id]) === 'common'), 'with every rare maxed, a rare orb falls back to common boons');
 });
 
 test('H30b scale-back: starting values are smaller, stacks still add linearly', () => {

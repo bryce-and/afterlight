@@ -22,18 +22,15 @@ export const BOONS = [
   { id: 'heavy_harvest', name: 'Heavy Harvest', desc: 'Grenade kills grant heavy ammo', fx: { grenadeHeavy: 1 } },
   { id: 'fleetfoot', name: 'Fleetfoot', desc: 'Sprint 8% faster and jump 8% higher', fx: { speed: 0.08, jump: 0.08 } },
   { id: 'giantslayer', name: 'Giantslayer', desc: '+7% damage to bosses', fx: { bossDmg: 0.07 } },
-  { id: 'crown_detonation', name: 'Crown Detonation', desc: 'Precision kills make the corpse explode', fx: { crownBlast: 1 } },
   { id: 'bloodletter', name: 'Bloodletter', desc: 'Kills restore 5% health', fx: { killHeal: 0.05 } },
   { id: 'iron_skin', name: 'Iron Skin', desc: 'Take about 7% less damage', fx: { toughness: 0.08 } },
   { id: 'shieldwall', name: 'Shieldwall', desc: '+15% maximum shield', fx: { shieldMax: 0.15 } },
   { id: 'quickhands', name: 'Quickhands', desc: 'Reload 12% faster', fx: { reload: 0.12 } },
   { id: 'deep_pockets', name: 'Deep Pockets', desc: '+15% magazine size', fx: { mag: 0.15 } },
   { id: 'scavenger', name: 'Scavenger', desc: 'Enemies drop special ammo 30% more often', fx: { specialDrop: 0.3 } },
-  { id: 'arc_conductor', name: 'Arc Conductor', desc: 'Precision hits chain lightning to the nearest enemy', fx: { arcChain: 1 } },
   { id: 'scorched_earth', name: 'Scorched Earth', desc: 'Grenades leave burning ground', fx: { scorch: 1 } },
   { id: 'momentum', name: 'Momentum', desc: 'Each kill gives +1% damage for 5 s, stacking to 10', fx: { momentum: 0.01 } },
   { id: 'last_stand', name: 'Last Stand', desc: '+20% damage while below 30% health', fx: { lastStand: 0.20 } },
-    { id: 'ricochet_rounds', name: 'Ricochet Rounds', desc: 'Bullets bounce to a second enemy for 30% damage', fx: { ricochet: 1 } },
   { id: 'executioner', name: 'Executioner', desc: '+12% damage to enemies below 30% health', fx: { execute: 0.12 } },
   { id: 'frostbite_rounds', name: 'Frostbite Rounds', desc: 'Hits slow enemies by 10% for 2 s', fx: { frost: 0.10 } },
   { id: 'grave_robber', name: 'Grave Robber', desc: 'Kills refill 3% of the magazine from reserves (at least 1 round)', fx: { gravePct: 0.03 } },
@@ -48,17 +45,24 @@ export const BOONS = [
   { id: 'overcharge', name: 'Overcharge', desc: 'Kills add 1% to your super', fx: { killSuper: 1 } },
   { id: 'cooldown_rebate', name: 'Cooldown Rebate', desc: 'Kills cut grenade, melee and class cooldowns by a further 2%', fx: { killCd: 0.02 } },
   { id: 'siphon', name: 'Siphon', desc: 'Kills restore 3% of your maximum shield', fx: { killShield: 0.03 } },
-  { id: 'multishot', name: 'Multishot', desc: 'Primary weapons fire 50% more bullets per shot (at least +1). Extra bullets deal half damage', fx: { multishot: 1 }, max: 4 },
-  { id: 'beacon', name: 'Beacon', desc: '+1 boon orb every round (up to +3)', fx: { dropExtra: 1 }, max: 3 },
-  // U31: elemental rounds (read in boon-run.js roundsDeal, afterHit and roundsTick)
-  { id: 'cryo_rounds', name: 'Cryo Rounds', desc: 'Hits build slow on enemies; four stacks freeze them', fx: { cryo: 1 } },
-  { id: 'burning_rounds', name: 'Burning Rounds', desc: 'Hits set enemies burning for 3 s (12% of the hit per second)', fx: { burnDot: 0.12 } },
-  { id: 'toxic_rounds', name: 'Toxic Rounds', desc: 'Hits poison enemies for 5 s (8% of the hit per second, stacking)', fx: { toxic: 0.08 } },
-  { id: 'static_rounds', name: 'Static Rounds', desc: 'Hits jolt enemies: the next hit on a jolted enemy arcs lightning to its neighbors', fx: { staticJolt: 1 }, max: 1 },
-  { id: 'devouring_rounds', name: 'Devouring Rounds', desc: 'Every 3rd hit weakens the target: it takes 30% more damage for 3 s', fx: { voidWeaken: 1 }, max: 1 },
-  { id: 'threadneedle_rounds', name: 'Threadneedle Rounds', desc: 'Precision hits unravel the target', fx: { unravelCrit: 1 }, max: 1 },
-  { id: 'blast_rounds', name: 'Blast Rounds', desc: 'Every 6th hit detonates for 50% of its damage in 3 m', fx: { blastRounds: 1 } },
   { id: 'adrenaline_rush', name: 'Adrenaline Rush', desc: 'Kills give +10% move speed for 3 s', fx: { rushSpeed: 0.10 } },
+  // Rare boons: the rounds mods and other build-makers. Never in a normal orb; only a rare orb (any kill, low chance) offers them.
+  { id: 'crown_detonation', name: 'Crown Detonation', desc: 'Precision kills make the corpse explode', fx: { crownBlast: 1 }, rare: true, max: 3 },
+  { id: 'arc_conductor', name: 'Arc Conductor', desc: 'Precision hits chain lightning to the nearest enemy', fx: { arcChain: 1 }, rare: true, max: 3 },
+  { id: 'ricochet_rounds', name: 'Ricochet Rounds', desc: 'Bullets bounce to a second enemy for 30% damage', fx: { ricochet: 1 }, rare: true, max: 3 },
+  { id: 'multishot', name: 'Multishot', desc: 'Primary weapons fire 50% more bullets per shot (at least +1). Extra bullets deal half damage', fx: { multishot: 1 }, rare: true, max: 4 },
+  { id: 'beacon', name: 'Beacon', desc: '+1 boon orb every round', fx: { dropExtra: 1 }, rare: true, max: 1 },
+  { id: 'cryo_rounds', name: 'Cryo Rounds', desc: 'Hits build slow on enemies; four stacks freeze them', fx: { cryo: 1 }, rare: true, max: 3 },
+  { id: 'burning_rounds', name: 'Burning Rounds', desc: 'Hits set enemies burning for 3 s (18% of the hit per second)', fx: { burnDot: 0.18 }, rare: true, max: 3 },
+  { id: 'toxic_rounds', name: 'Toxic Rounds', desc: 'Hits poison enemies for 5 s (12% of the hit per second, stacking)', fx: { toxic: 0.12 }, rare: true, max: 3 },
+  { id: 'static_rounds', name: 'Static Rounds', desc: 'Hits jolt enemies: the next hit on a jolted enemy arcs lightning to its neighbors', fx: { staticJolt: 1 }, rare: true, max: 1 },
+  { id: 'devouring_rounds', name: 'Devouring Rounds', desc: 'Every 3rd hit weakens the target: it takes 30% more damage for 3 s', fx: { voidWeaken: 1 }, rare: true, max: 1 },
+  { id: 'threadneedle_rounds', name: 'Threadneedle Rounds', desc: 'Precision hits unravel the target', fx: { unravelCrit: 1 }, rare: true, max: 1 },
+  { id: 'blast_rounds', name: 'Blast Rounds', desc: 'Every 6th hit detonates for 50% of its damage in 3 m', fx: { blastRounds: 1 }, rare: true, max: 3 },
+  { id: 'apex_predator', name: 'Apex Predator', desc: '+15% damage to bosses, elites and minibosses', fx: { bossDmg: 0.15, eliteDmg: 0.15 }, rare: true, max: 3 },
+  { id: 'vampires_edge', name: "Vampire's Edge", desc: 'Kills restore 8% health and 8% of your maximum shield', fx: { killHeal: 0.08, killShield: 0.08 }, rare: true, max: 2 },
+  { id: 'ammo_foundry', name: 'Ammo Foundry', desc: '+30% magazine size, reload 20% faster, and kills refill 4% of the magazine', fx: { mag: 0.30, reload: 0.20, gravePct: 0.04 }, rare: true, max: 2 },
+  { id: 'chain_reaction', name: 'Chain Reaction', desc: 'Every 6th hit detonates, and precision kills make the corpse explode', fx: { blastRounds: 1, crownBlast: 1 }, rare: true, max: 1 },
   // H30b: exotic boons. Never in a normal orb; a boss kill always leaves a boss orb that offers three of them. Each stacks up to `max`.
   { id: 'phoenix_rite', name: 'Phoenix Rite', desc: 'Once per wave, survive a killing blow at 1 health', fx: { phoenix: 1 }, exotic: true, max: 3 },
   { id: 'heart_of_the_storm', name: 'Heart of the Storm', desc: 'Kills arc lightning to 2 nearby enemies for half the dead enemy\'s health', fx: { stormKill: 2 }, exotic: true, max: 3 },
@@ -68,8 +72,11 @@ export const BOONS = [
   { id: 'aegis_of_ages', name: 'Aegis of Ages', desc: '+40% maximum shield, and take about 12% less damage with your shield up', fx: { shieldMax: 0.40, shieldGuard: 0.14 }, exotic: true, max: 3 },
 ];
 export const BOON_BY_ID = Object.fromEntries(BOONS.map((b) => [b.id, b]));
-/** How many stacks of a boon can be held (a `max` on the row; 1 means single use, otherwise unlimited). */
-export const boonMax = (id) => BOON_BY_ID[id]?.max ?? Infinity;
+/** 'common', 'rare' or 'exotic'. */
+export const boonTier = (b) => (b.exotic ? 'exotic' : b.rare ? 'rare' : 'common');
+export const STACK_CAP = 5; // a boon with no `max` of its own can be held this many times
+/** How many stacks of a boon can be held (a `max` on the row, otherwise STACK_CAP; 1 means single use). */
+export const boonMax = (id) => BOON_BY_ID[id]?.max ?? STACK_CAP;
 /** Can another stack of this boon still do something? Single-use and capped boons drop out of offers once held to their max. */
 export const boonOpen = (run, id) => (run?.boons?.[id] || 0) < boonMax(id);
 const norm = (t) => String(t).toLowerCase().replace(/[^a-z0-9]/g, '');
@@ -152,8 +159,8 @@ export function shotCount(t, base = 1) {
   const extra = n > 0 ? n * Math.max(1, Math.ceil(base * 0.5)) : 0;
   return { total: base + extra, extra };
 }
-/** Extra boon orbs a round from Beacon (+1 a stack, never more than +3). */
-export const extraDrops = (t) => Math.min(3, Math.round(g(t, 'dropExtra')));
+/** Extra boon orbs a round from Beacon (never more than +1). */
+export const extraDrops = (t) => Math.min(1, Math.round(g(t, 'dropExtra')));
 export const specialDropMult = (t) => 1 + g(t, 'specialDrop');
 /** Frostbite: the slow fraction one hit applies, never above frostMax. 0 when the boon is not held. */
 export const frostSlow = (t) => Math.min(BOON_CONST.frostMax, g(t, 'frost'));
@@ -178,16 +185,17 @@ export function damageMult(t, ctx = {}) {
 // ---------- the offer ----------
 /**
  * H30b: one orb's offer: BOON_OFFER_SIZE different buffs, then ONE weapon swap, so every orb carries a swap (when `weaponPool` has anything).
- * Buffs are drawn from the normal pool (not exotic), and a boon already held to its `max` stacks is left out. A `boss` orb (left by a boss kill)
- * draws its buffs from the exotic pool instead, falls back to normal boons if too few exotics are open, and its swap is always an exotic weapon when one exists.
+ * A normal orb draws common boons; a `rare` orb draws rare ones; a `boss` orb (left by a boss kill) draws exotic ones and its swap is always
+ * an exotic weapon when one exists. A rare or boss orb that runs short falls back down the tiers. A boon held to its `max` is left out.
  * `held`: the run's boon stacks. The weapon is the last card, so the timeout pick (the first option) never swaps a weapon unasked.
  */
-export function rollOffer(rnd = Math.random, weaponPool = [], size = BOON_OFFER_SIZE, { held = {}, boss = false } = {}) {
+export function rollOffer(rnd = Math.random, weaponPool = [], size = BOON_OFFER_SIZE, { held = {}, boss = false, rare = false } = {}) {
   const open = (b) => (held[b.id] || 0) < boonMax(b.id);
   const take = (arr, n) => { const a = [...arr], r = []; while (a.length && r.length < n) r.push(a.splice(Math.floor(rnd() * a.length), 1)[0]); return r; };
-  const exo = BOONS.filter((b) => b.exotic && open(b)), norm = BOONS.filter((b) => !b.exotic && open(b));
-  const picked = boss ? take(exo, size) : [];
-  if (picked.length < size) picked.push(...take(norm, size - picked.length));
+  const tier = (t) => BOONS.filter((b) => boonTier(b) === t && open(b));
+  const order = boss ? ['exotic', 'rare', 'common'] : rare ? ['rare', 'common'] : ['common'];
+  const picked = [];
+  for (const t of order) if (picked.length < size) picked.push(...take(tier(t), size - picked.length));
   const out = picked.map((b) => ({ kind: 'boon', id: b.id }));
   if (weaponPool.length) {
     const ex = weaponPool.filter((w) => w.exotic), leg = weaponPool.filter((w) => !w.exotic);
@@ -214,19 +222,20 @@ export function applyOption(run, option) {
 export const boonDue = () => false;
 
 // ---------- U30 boon drops: orbs left by kills (Risk of Rain style) ----------
-export const DROPS_MIN = 2, DROPS_MAX = 30;
-/** U31: a round drops a share of its enemies as orbs. The share starts at 6% and gains 0.5% a wave, capped at 18%, so later waves (more enemies) drop more. */
-export const DROP_RATE = { base: 0.06, perWave: 0.005, max: 0.18 };
-export const dropRate = (wave = 1) => Math.min(DROP_RATE.max, DROP_RATE.base + DROP_RATE.perWave * Math.max(0, wave - 1));
-export const DROP_ELITE_WEIGHT = 2.5; // an elite, major or boss kill is this much likelier to drop the orb than a grunt
-/** How many orbs one round drops: enemyCount x dropRate(wave), rounded up or down by chance (`rnd` 0..1), at least DROPS_MIN. */
-export function rollDropBudget(enemyCount, rnd = Math.random, wave = 1) {
-  const want = Math.max(0, enemyCount) * dropRate(wave), base = Math.floor(want);
-  const n = base + (rnd() < want - base ? 1 : 0);
-  return Math.min(DROPS_MAX, Math.max(DROPS_MIN, n));
+/** A flat number of common orbs a round, however many enemies or Guardians there are: 2 for the first three waves, then 3 for good. Beacon adds at most 1. */
+export const ORB_BUDGET = { base: 2, late: 3, lateFrom: 4 };
+export const orbBudget = (wave = 1) => (wave >= ORB_BUDGET.lateFrom ? ORB_BUDGET.late : ORB_BUDGET.base);
+export const DROP_ELITE_WEIGHT = 2.5; // an elite or major kill is this much likelier to drop an orb than a grunt
+/** Rare orbs: any kill can leave one (a low chance, higher for elites), at most `perRound` a round. */
+export const RARE_DROP = { chance: 0.008, perRound: 1 };
+/** A round's drop plan: `left` common orbs still to drop over `remaining` expected kills, and `rareLeft` rare ones that may. */
+export const newDropPlan = (enemyCount, extra = 0, wave = 1) => ({ left: orbBudget(wave) + extra, rareLeft: RARE_DROP.perRound, remaining: Math.max(1, enemyCount), seq: 0 });
+/** Called for a kill that left no common orb: does it leave a rare one? */
+export function shouldDropRare(plan, weight = 1, rnd = Math.random) {
+  if (!plan || plan.rareLeft <= 0 || rnd() >= RARE_DROP.chance * weight) return false;
+  plan.rareLeft--;
+  return true;
 }
-/** A round's drop plan: `left` orbs still to drop over `remaining` expected kills. */
-export const newDropPlan = (enemyCount, rnd = Math.random, extra = 0, wave = 1) => ({ left: rollDropBudget(enemyCount, rnd, wave) + extra, remaining: Math.max(1, enemyCount), seq: 0 });
 /**
  * Called once per kill by whoever decides (solo, or the host). Returns true if this kill drops an orb. Spreads the budget over the
  * round's kills, leans toward elites, and always drops once the kills left only just cover the orbs left (so a round never ends short).
@@ -243,8 +252,9 @@ export const offerSeed = (wave, dropId, playerIdx) => ((wave * 7919 + dropId * 1
 /** Same as rollOffer but from the drop's seed. */
 export const rollOrbOffer = (seed, weaponPool = [], opts = {}) => rollOffer(mulberry32(seed), weaponPool, BOON_OFFER_SIZE, opts);
 /** H30b: a boss kill's orb id ends in 99 (regular orbs count up from 1, never past 33). */
-export const BOSS_ORB_SLOT = 99;
+export const BOSS_ORB_SLOT = 99, RARE_ORB_SLOT = 90; // a rare orb's id ends in 90
 export const isBossOrb = (id) => id % 100 === BOSS_ORB_SLOT;
+export const orbTier = (id) => (isBossOrb(id) ? 'exotic' : id % 100 === RARE_ORB_SLOT ? 'rare' : 'common');
 
 /**
  * The host's wave-break timer for the pick. `picked`: Set of member ids who have picked. Counts down once per update.
