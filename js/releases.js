@@ -5,6 +5,25 @@
 
 export const RELEASES = [
   {
+    version: '6.2', name: 'Bows', date: '2026-12-03', accent: '#e8c47a', glyph: '➶',
+    summary: 'Combat Bows arrive: hold fire to draw and release to loose, with new frames, named legendaries and four exotics. Homing shots and swarms are stronger in missions.',
+    art: '<svg viewBox="0 0 320 180" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs><linearGradient id="bwBg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0d1220"/><stop offset="0.62" stop-color="#3a2438"/><stop offset="1" stop-color="#c06a34"/></linearGradient><radialGradient id="bwGlow"><stop offset="0" stop-color="#fff2c8" stop-opacity="0.95"/><stop offset="0.4" stop-color="#ffab4a" stop-opacity="0.5"/><stop offset="1" stop-color="#ffab4a" stop-opacity="0"/></radialGradient></defs><rect width="320" height="180" fill="url(#bwBg)"/><circle cx="246" cy="116" r="34" fill="#ffd79a" opacity="0.35"/><path d="M0 150 L34 128 58 142 96 112 128 146 170 122 206 148 252 124 286 144 320 130 V180 H0 Z" fill="#241624"/><path d="M0 166 L60 150 120 164 190 148 260 164 320 152 V180 H0 Z" fill="#120b14"/><g fill="none" stroke="#ffa040" stroke-linejoin="round"><path d="M214 42 L240 57 240 87 214 102 188 87 188 57 Z" stroke-width="3"/><circle cx="214" cy="72" r="21" stroke-width="1.2" opacity="0.8"/></g><g fill="none" stroke="#ffb866" stroke-width="2" stroke-linecap="round" opacity="0.95"><path d="M214 72 Q248 40 296 30"/><path d="M214 72 Q256 68 300 62"/><path d="M214 72 Q244 96 292 100"/></g><g fill="#fff2c8"><path d="M304 28 l-12 -1 5 8 Z"/><path d="M310 61 l-11 -5 0 10 Z"/><path d="M301 102 l-9 -8 -3 10 Z"/></g><path d="M62 18 Q128 46 112 92 Q132 142 70 168" fill="none" stroke="#8a6a44" stroke-width="7" stroke-linecap="round"/><path d="M62 18 Q128 46 112 92 Q132 142 70 168" fill="none" stroke="#e8c47a" stroke-width="2"/><path d="M62 18 L40 90 70 168" fill="none" stroke="#e6ecf4" stroke-width="1.2"/><rect x="105" y="78" width="14" height="28" rx="3" fill="#1c1a20"/><path d="M40 90 L196 74" stroke="#d8c8a8" stroke-width="3"/><path d="M208 73 l-18 -7 3 16 Z" fill="#fff2c8"/><path d="M40 90 l-14 -9 8 10 -6 11 Z" fill="#e8c47a"/><circle cx="214" cy="72" r="30" fill="url(#bwGlow)"/></svg>',
+    notes: [
+      'Combat Bows, a new weapon type: hold fire to draw and release to loose. A perfect release is quiet, holding too long auto-fires wide, and releasing early deals less and falls well short. Reload (R) lets the string down',
+      'Arrows are visible projectiles that leave from the bow. Bows are held on their side at the hip and roll upright to aim. The hip reticle, string and draw arm disappear while aiming, and the draw hand drops away while sprinting. Both arms are a matching model',
+      'Each bow frame has its own 3D sight. Legendary frames: Lightweight, Precision and Heavyweight, with two named legendaries each: Under Your Skin, Arsenic Bite-4b, Subtle Calamity, Tyranny of Heaven, Accrued Redemption and Whispering Slab. Common to rare bows: Ashwood Recurve, Dunmarrow Bow, Hollow Reed, Kestrel Longbow and Sable Flight',
+      'New bow perks: Archer\'s Tempo, Explosive Head and Successful Warm-Up',
+      'Exotic bow Leviathan\'s Breath: heavy, every bolt bursts for Void area damage, and a full draw is bigger and throws enemies back',
+      'Exotic bow Trinity Ghoul: three arrows with Forked Lightning chains. An arrow that hits anything but an enemy shocks and jolts up to 3 enemies within 5 m',
+      'Exotic bow Le Monarque: poison arrows poison and weaken, and any precision hit leaves a void cloud (5 m, four pulses over 2.4 s) that weakens and poisons the enemies in it',
+      'Exotic bow Hierarchy of Needs: hits build up to 3 charges. A full hip-fire draw places a ring for 20 s, up to 3 rings at once. An arrow through a ring splits into 3 seekers at 60% damage each, which burst within 2.5 m on impact and hit harder with distance',
+      'Artifact bow mods now work on real bows. Scout Rifles and Pulse Rifles no longer stand in for them',
+      'Crucible bows have their own numbers: two full-draw arrows kill with at least one headshot, two body shots do not, and a Leviathan\'s Breath full draw one-shots. New Crucible bow: Point of the Stag',
+      'Homing is stronger everywhere in missions: seeking shots turn harder over flight and lock on close. Particle swarms (Wolfpack, SIVA and Outbreak, Swarm and Axion grenades) speed up, live longer and retarget. Rocket tracking turns harder with a wider cone',
+      'Fixed homing and other travelling shots passing through hovering enemies, because the hit check ignored hover height',
+    ],
+  },
+  {
     version: '6.1.4', name: 'Hotfix', date: '2026-11-29', accent: '#f2e6a8', glyph: '✚',
     summary: 'The Crucible armor set now has a bonus, Spoils of War: every kill restores shield and speeds up your class ability for a few seconds.',
     notes: [
