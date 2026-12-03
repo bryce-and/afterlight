@@ -205,7 +205,7 @@ export const EXOTIC_PERKS = {
   biggame: { name: 'Big-Game Hunter', desc: 'A heavy bolt that staggers enemies without a shield.' },
   leviathansigh: { name: "Leviathan's Sigh", desc: 'Every bolt bursts for Void area damage. A fully drawn one bursts wider and harder and throws nearby enemies back.' },
   leviathancat: { name: "Leviathan's Catalyst", desc: 'Carries 5 more arrows. Precision hits make your next draws 25% faster for 4s.' },
-  splitelectron: { name: 'Split Electron', desc: 'The arrow splits in three. Aiming and a full draw tighten the spread.' },
+  splitelectron: { name: 'Split Electron', desc: 'The arrow splits in three. Aiming and a full draw tighten the spread. An arrow that strikes anything but an enemy shocks and jolts enemies nearby.' },
   forkedrod: { name: 'Forked Lightning', desc: 'A precision kill with this bow, or any Arc final blow, arms the next shot to chain lightning through enemies within 8m.' },
   poisonarrow: { name: 'Poison Arrows', desc: 'Release just after a full draw to loose a poison arrow. Precision hits spread the poison to enemies nearby.' },
   unrelenting: { name: 'Unrelenting', desc: 'Rapid kills with this bow start health regeneration.' },

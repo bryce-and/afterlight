@@ -12,7 +12,7 @@ export const BOW = {
   tempo: { rate: 1.25, t: 4 },              // Archer's Tempo (and the Leviathan catalyst)
   warmup: { rate: 0.08, max: 3, t: 6 },     // Successful Warm-Up
   head: { r: 2.4, mult: 0.25 },             // Explosive Head
-  trinity: { hip: 0.055, ads: 0.011, side: 0.35, chain: 3, chainR: 8, chainMult: 0.9 },
+  trinity: { hip: 0.055, ads: 0.011, side: 0.35, chain: 3, chainR: 8, chainMult: 0.9, shockR: 5, shock: 3, shockMult: 0.3, jolt: 4 },
   monarque: { window: 0.35, tick: 0.12, ticks: 4, spreadR: 5, spreadN: 4, kills: 2, within: 4, regen: 0.3, regenT: 3 },
   hierarchy: { charges: 3, ringT: 20, ringR: 1.5, ringDist: 4.5, seekRamp: 0.8, seekDist: 40, turn: 14, seekSpeed: 80, hasteT: 5, haste: 1.2 },
   leviathan: { blastR: 6, blast: 0.6, earlyR: 3.5, early: 0.3, knock: 9, pvpBlast: 250 }, // every bolt bursts; a full draw bursts bigger and throws

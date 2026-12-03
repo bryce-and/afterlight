@@ -155,6 +155,7 @@ export const bowMethods = {
       sparks(point, how === 'ground' ? 0xd8c8a0 : 0xffe0a0, 4, 3, 0.05, 0.25);
       p.hitObject?.userData.mechShot?.(point); // U21: an Attuned eye or a blight in an exotic mission
       if (w.has('leviathansigh')) this.sigh(w, point, shot);
+      if (w.has('splitelectron') && !pvp) this.surfaceShock(w, point, shot, V);
       return;
     }
     if (!enemy.alive) return;
@@ -191,6 +192,19 @@ export const bowMethods = {
       dealDamage(x, dmg, { element: 'arc', source: 'perk', pos: c, jolted: true });
     }
     sfx.zap();
+  },
+
+  /** Split Electron on a miss: the arrow earths itself and shocks and jolts what stands near. One shock per enemy per volley. */
+  surfaceShock(w, point, shot, volley) {
+    const T = BOW.trinity, dmg = w.s.dmg * T.shockMult * shot.power * this.weaponDmgMult(w, false);
+    const near = enemiesNear(point, T.shockR, 99).filter((x) => !(x.isGuardian && x.team === this.team) && !(volley.shocked ||= new Set()).has(x)).slice(0, T.shock);
+    for (const x of near) {
+      volley.shocked.add(x);
+      const c = x.center(v3());
+      lightning(point, c, ELEMENTS.arc.hex, 0.05); fxTracer(point, c, ELEMENTS.arc.hex);
+      dealDamage(x, dmg, { element: 'arc', source: 'perk', pos: c, jolted: true, jolt: T.jolt });
+    }
+    if (near.length) sfx.zap();
   },
 
   poisonArrow(w, e, crit) {
