@@ -108,20 +108,38 @@ export const bowMethods = {
     return h;
   },
 
+  /** Through the ring, one arrow becomes three seekers: they fan out, then each hunts a target (sharing them when there are fewer). */
   makeSeeker(w, p, at) {
-    const a = p.arrow, dir = p.vel.clone().normalize(), c = v3(), to = v3();
-    a.seek = at.clone();
-    p.gravity = 0; p.color = 0xff9a3a; p.turn = BOW.hierarchy.turn; p.life += 1; p.vel.setLength(BOW.hierarchy.seekSpeed);
-    let best = null, bd = Infinity;
+    const H = BOW.hierarchy, a = p.arrow, dir = p.vel.clone().normalize(), c = v3(), to = v3();
+    const foes = [];
     for (const e of G.enemies) {
       if (!e.alive || (e.isGuardian && e.team === this.team)) continue;
       to.copy(e.center(c)).sub(at);
       const d = to.length();
-      if (d < 70 && to.normalize().dot(dir) > 0.5 && d < bd) { bd = d; best = e; }
+      if (d < 70 && to.normalize().dot(dir) > 0.5) foes.push({ e, d });
     }
-    p.target = best;
-    sparks(at, 0xff9a3a, 8, 4, 0.06, 0.3);
+    foes.sort((x, y) => x.d - y.d);
+    const target = (i) => foes[i % foes.length]?.e || null;
+    a.seek = at.clone(); a.mult *= H.share;
+    p.gravity = 0; p.color = 0xff9a3a; p.turn = H.turn; p.life += 1; p.target = target(0);
+    p.vel.setLength(H.seekSpeed);
+    for (const side of [-1, 1]) {
+      const vel = dir.clone().applyAxisAngle(UP, side * H.fan).add(v3().set(0, 0.12, 0)).setLength(H.seekSpeed);
+      spawnPlayerProjectile({
+        kind: 'arrow', pos: at.clone(), vel, gravity: 0, size: p.size, color: 0xff9a3a, life: p.life - p.age, turn: H.turn, target: target(side < 0 ? 1 : 2),
+        arrow: { ...a, seek: at.clone() },
+        sweep: (q, from, next) => this.arrowStep(w, q, from, next),
+        onHit: (point, enemy, how, q) => this.arrowHit(w, q, point, enemy, how),
+      });
+    }
+    sparks(at, 0xff9a3a, 14, 5, 0.06, 0.3);
     this.ringHaste(w);
+  },
+
+  /** A seeker bursts where it lands: a small Solar explosion (not in the Crucible). */
+  seekerBlast(w, point) {
+    const H = BOW.hierarchy;
+    explode(point, H.blastR, w.s.dmg * H.blast * this.weaponDmgMult(w, false), 'solar', { source: 'perk', small: true });
   },
 
   ringHaste(w) { if (w.has('ringcat')) w.hasteT = G.time + BOW.hierarchy.hasteT; },
@@ -156,6 +174,7 @@ export const bowMethods = {
       p.hitObject?.userData.mechShot?.(point); // U21: an Attuned eye or a blight in an exotic mission
       if (w.has('leviathansigh')) this.sigh(w, point, shot);
       if (w.has('splitelectron') && !pvp) this.surfaceShock(w, point, shot, V);
+      if (a.seek && !pvp) this.seekerBlast(w, point);
       return;
     }
     if (!enemy.alive) return;
@@ -187,6 +206,7 @@ export const bowMethods = {
     }
     if (w.has('explosivehead')) explode(point, BOW.head.r, w.s.dmg * BOW.head.mult * this.weaponDmgMult(w, false), wEl(w), { source: 'perk', small: true });
     if (w.has('leviathansigh')) this.sigh(w, point, shot);
+    if (a.seek) this.seekerBlast(w, point);
   },
 
   rodChain(w, from, point) {
