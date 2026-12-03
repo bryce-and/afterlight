@@ -312,6 +312,7 @@ const BOW_X = 0.052, BOW_CANT = 1.25; // riser offset from the sight line; roll 
 /** One first-person arm for the bows: the hand at the origin, the forearm running back along +z. */
 function bowArm(parent) {
   const arm = new THREE.Group(); parent.add(arm);
+  arm.scale.set(1.5, 1.5, 1); // girth: the same bulk as the guns' sleeve (Bryce, 2026-12-03: thinner read as skinny)
   const part = (geo, color, x, y, z) => { const m = new THREE.Mesh(geo, mat(color)); m.position.set(x, y, z); m.userData.hand = true; m.castShadow = m.receiveShadow = false; arm.add(m); };
   const box = (w, h, d, x, y, z, color) => part(new THREE.BoxGeometry(w, h, d), color, x, y, z);
   const limb = (near, far, len, z, color) => part(new THREE.CylinderGeometry(far, near, len, 7).rotateX(Math.PI / 2), color, 0.012, -0.008, z);
