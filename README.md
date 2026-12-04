@@ -16,6 +16,7 @@ Push this folder to a repo, then in the repo go to **Settings > Pages**, set the
 
 ## What's in it
 
+- **v6.4 "Relics" (U39)**: Every boon has been rebuilt: 80 boons (34 common, 30 rare, 16 exotic) with triggers you can see and play around, chain reactions up to two links deep, allies that fight beside you (Sentry Frame turret, Ghost Swarm drones, Orbit Blades, Echo of Oryx), and two risky pacts, Glass Pact and Gambler's Pact. Rare boon orbs are more common, and enemy grenades are capped at two in the air or on the ground at once.
 - **v6.3 "Boons" (U38)**: Roguelike boon orbs are capped (2 a round for waves 1-3, then 3). New blue rare orbs carry the elemental rounds and other key boons, boons have stack caps, and there are 103 boons in all. Weapon swaps offer bows far more often, plus Crucible and dungeon legendaries and mission and dungeon exotics.
 - **v6.2 "Bows" (U37)**: Combat Bows arrive. Hold fire to draw and release to loose, with visible arrows, new frames and named legendaries, four exotic bows (Leviathan's Breath, Trinity Ghoul, Le Monarque, Hierarchy of Needs), and a Crucible bow, Point of the Stag. Homing shots and swarms are stronger in missions
 - **v6.1.4 "Hotfix" (H50)**: The Crucible armor set has a bonus, Spoils of War (3 of 4 pieces): every kill restores 10% of your shield and makes your class ability recharge 15% faster for 4 seconds.
