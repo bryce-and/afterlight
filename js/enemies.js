@@ -1289,6 +1289,7 @@ function grenadeIcon(color) {
   const s = new THREE.Sprite(mat);
   s.scale.setScalar(0.05);
   s.renderOrder = 999;
+  s.raycast = () => {}; // a marker, not a surface: the dropship roof check rays the whole scene, and a sprite throws on a ray without a camera
   return s;
 }
 

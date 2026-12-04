@@ -159,6 +159,15 @@ export async function boontest() {
     A.showRemoteAllies({ id: 'peer', z: [], u: [], o: [0, 0] });
     if (!mirrorOk || A.remoteCopies().size) failed.push(`fireteam snapshot (${seen})`);
     sweep(); BR.endBoonRun(M);
+    // H52: a landed grenade's floating icon must not break the dropship roof check, which rays the whole scene
+    try {
+      const [E, DS] = await Promise.all([mod('enemies'), mod('dropships')]);
+      E.spawnEnemyGrenade(home.clone().setY(home.y + 0.5), new THREE.Vector3(0, -4, 0), 1, 0xff5533);
+      for (let i = 0; i < 20; i++) { G.scene.updateMatrixWorld(); g.updateGame(1 / 60); }
+      let icons = 0; G.scene.traverse((o) => { if (o.isSprite && o.material?.sizeAttenuation === false) icons++; });
+      DS.arrivalSite(home.x, home.z);
+      if (!icons) failed.push('grenade icon check (no icon appeared)');
+    } catch (e) { failed.push(`grenade icon check (${e.message})`); }
     const bad = failed.length || missing.length || errs.length;
     return `U39 boon triggers: ${bad ? 'PROBLEM' : 'ok'}, ${passed} of ${B.BOONS.length} boons passed; teammate copies: ${seen}${failed.length ? `\n  FAILED ${failed.join('; ')}` : ''}${missing.length ? `\n  NO CASE ${missing.join(', ')}` : ''}${errs.length ? `\n  ERRORS ${[...new Set(errs)].slice(0, 8).join('; ')}` : '\n  no errors'}`;
   } catch (e) {
