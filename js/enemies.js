@@ -13,7 +13,7 @@ import { sfx } from './audio.js';
 import { damagePlayer, spawnBossAdds, killEnemy, dealDamage } from './game.js';
 import * as ui from './ui.js';
 import { pickTarget, allPlayers, damageRemote, announceShot, announceGrenade, remoteBarrierBlocks, sendFx } from './coop.js';
-import { TIERS, FACTION_PROFILES, SHIELD, shieldFor, GRENADE, grenadeThrower, lobVelocity, JET, ENRAGE, isEnraged, SUICIDE_BLAST, suicideCore, BOSS_PHASE, bossPhaseTime, shieldBurstDamage } from './tiers.js';
+import { TIERS, FACTION_PROFILES, SHIELD, shieldFor, GRENADE, grenadeThrower, lobVelocity, JET, ENRAGE, isEnraged, SUICIDE_BLAST, suicideCore, BOSS_PHASE, bossPhaseTime, shieldBurstDamage, grenadeSlotFree } from './tiers.js';
 import { BOSS_MODELS } from './bosses.js';
 import { mergeEnemyModel } from './enemy-merge.js';
 import { freeObjectGeometries } from './gpu-free.js';
@@ -776,6 +776,7 @@ export class Enemy {
     this.grenT -= dt;
     if (this.grenT > 0 || !this.los || P.dead || dist < GRENADE.minRange || dist > GRENADE.maxRange) return;
     if (this.usesCover && this.ai.state !== 'advance' && this.ai.state !== 'peek') return;
+    if (!grenadeSlotFree(G.enemyGrenades, G.enemies)) { this.grenT = rand(GRENADE.retry[0], GRENADE.retry[1]); return; }
     this.throwT = 0.5; this.burstLeft = 0;
     this.grenT = rand(GRENADE.cd[0], GRENADE.cd[1]);
     sfx.alert();
@@ -1071,7 +1072,7 @@ export class Enemy {
     if (def.lob) { // artillery: a mortar round on a high arc that lands, shows its ring and bursts (the grenade system)
       const lead = 0.5;
       const L = lobVelocity(P.pos.x + (P.vel?.x ?? 0) * lead - from.x, P.pos.y + 0.4 - from.y, P.pos.z + (P.vel?.z ?? 0) * lead - from.z, 18);
-      spawnEnemyGrenade(from, new THREE.Vector3(L.vx, L.vy, L.vz), def.dmg * this.dmgMult, this.shotColor);
+      spawnEnemyGrenade(from, new THREE.Vector3(L.vx, L.vy, L.vz), def.dmg * this.dmgMult, this.shotColor, false, null, true);
       flashLight(from, this.shotColor, 8, 8, 0.1);
       sfx.enemyShot(this.pos, this.faction);
       return;
@@ -1265,13 +1266,39 @@ export function updateEnemyShots(dt) {
 // Enemy grenades (U13b): lobbed, land, show a ring, explode. They hurt Guardians only.
 // Every fireteam member simulates its own copy and damages itself, like enemy shots.
 // ---------------------------------------------------------------------------
-export function spawnEnemyGrenade(from, vel, dmg, color, fromNet = false, el = null) {
+const grenadeIconMats = new Map();
+/** H52: a small grenade badge in the grenade's color, a fixed size on screen and drawn over walls. One material per color. */
+function grenadeIcon(color) {
+  let mat = grenadeIconMats.get(color);
+  if (!mat) {
+    const c = document.createElement('canvas');
+    c.width = c.height = 64;
+    const x = c.getContext('2d'), hex = '#' + new THREE.Color(color).getHexString();
+    x.fillStyle = 'rgba(8,10,14,0.8)'; x.strokeStyle = hex; x.lineWidth = 4;
+    x.beginPath(); x.arc(32, 32, 28, 0, Math.PI * 2); x.fill(); x.stroke();
+    x.fillStyle = '#fff';
+    x.beginPath(); x.arc(31, 38, 13, 0, Math.PI * 2); x.fill(); // body
+    x.fillRect(25, 19, 12, 8); // cap
+    x.strokeStyle = '#fff'; x.lineWidth = 4;
+    x.beginPath(); x.moveTo(36, 21); x.lineTo(46, 24); x.lineTo(47, 36); x.stroke(); // lever
+    const map = new THREE.CanvasTexture(c);
+    map.colorSpace = THREE.SRGBColorSpace;
+    mat = new THREE.SpriteMaterial({ map, sizeAttenuation: false, depthTest: false, depthWrite: false, transparent: true, fog: false, toneMapped: false });
+    grenadeIconMats.set(color, mat);
+  }
+  const s = new THREE.Sprite(mat);
+  s.scale.setScalar(0.05);
+  s.renderOrder = 999;
+  return s;
+}
+
+export function spawnEnemyGrenade(from, vel, dmg, color, fromNet = false, el = null, mortar = false) {
   if (!fromNet) announceGrenade(from, vel, dmg, color, el);
   const mesh = new THREE.Mesh(shotGeo, basicMat(color));
   mesh.scale.setScalar(0.22);
   mesh.position.copy(from);
   G.scene.add(mesh);
-  (G.enemyGrenades ||= []).push({ pos: from.clone(), vel: vel.clone(), dmg, color, mesh, fuse: -1, life: 8, el });
+  (G.enemyGrenades ||= []).push({ pos: from.clone(), vel: vel.clone(), dmg, color, mesh, fuse: -1, life: 8, el, mortar, icon: null });
 }
 
 export function updateEnemyGrenades(dt) {
@@ -1293,6 +1320,9 @@ export function updateEnemyGrenades(dt) {
         g.pos.y = gnd + 0.15; g.vel.set(0, 0, 0); g.fuse = 0.6;
         ringFx(_v.copy(g.pos).setY(gnd + 0.05), GRENADE.radius, g.color, 0.6); // the warning ring
         sfx.alert();
+        g.icon = grenadeIcon(g.color); // H52: a marker over the landed grenade until it bursts
+        g.icon.position.set(g.pos.x, g.pos.y + 0.9, g.pos.z);
+        G.scene.add(g.icon);
       } else if (!P.dead && g.pos.distanceTo(_v2.set(P.pos.x, P.pos.y + 1, P.pos.z)) < 0.7) boom = true;
     } else {
       g.fuse -= dt;
@@ -1316,6 +1346,7 @@ export function updateEnemyGrenades(dt) {
       }
     }
     G.scene.remove(g.mesh);
+    if (g.icon) G.scene.remove(g.icon);
     list.splice(i, 1);
   }
 }

@@ -62,12 +62,17 @@ export function shieldFor(faction, typeId) {
 export const GRENADE = {
   speed: 13, gravity: 14, fuse: 1.1, radius: 4.2, dmg: 34, minRange: 8, maxRange: 26,
   cd: [9, 15],
+  maxLive: 2, retry: [2, 4], // H52: grenades wound up or in play at once, across every enemy; a blocked thrower waits `retry` s
   // which unit throws, and its grenade color/name per faction (Acolytes and Legionaries are confirmed Destiny 2 grenadiers; Fallen is a best match)
   scrappers: { by: 'grunt', color: 0x5fd3ff, name: 'Arc grenade' },
   hollow: { by: 'grunt', color: 0xb26bff, name: 'Hive grenade' },
   legion: { by: 'grunt', color: 0xff7a2a, name: 'Frag grenade' },
   taken: { by: 'tk_captain', color: 0xdfe8ff, name: 'Darkness orb' }, // U14: the Taken Captain lobs dark orbs
 };
+/** H52: may another enemy start a grenade? Counts live grenades (artillery mortars don't count) and throwers mid wind-up. */
+export function grenadeSlotFree(grenades = [], enemies = [], max = GRENADE.maxLive) {
+  return grenades.filter((g) => !g.mortar).length + enemies.filter((e) => e.alive && e.throwT > 0).length < max;
+}
 export function grenadeThrower(faction, typeId) { return !!GRENADE[faction] && GRENADE[faction].by === typeId; }
 
 // ---- faction profiles ----

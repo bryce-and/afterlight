@@ -1818,6 +1818,12 @@ test('U13b: the faction that throws grenades does it with its grunts; Cabal alon
   ok(TR.JET.hover[0] === 5 && TR.JET.hover[1] === 10, 'hover 5 to 10 s');
   ok(TR.isEnraged(29, 100, 'hollow', 'heavy') && !TR.isEnraged(31, 100, 'hollow', 'heavy') && !TR.isEnraged(10, 100, 'legion', 'heavy') && !TR.isEnraged(10, 100, 'hollow', 'captain') && !TR.isEnraged(0, 100, 'hollow', 'heavy'), 'below 30%, hollow heavy only, alive');
 });
+test('H52: at most two enemy grenades at once, counting wind-ups; artillery mortars do not count', () => {
+  const thrower = { alive: true, throwT: 0.3 }, idle = { alive: true, throwT: 0 }, dead = { alive: false, throwT: 0.3 };
+  ok(TR.grenadeSlotFree([], []) && TR.grenadeSlotFree([{}], [idle, dead]), 'one live leaves room');
+  ok(!TR.grenadeSlotFree([{}, {}], []) && !TR.grenadeSlotFree([{}], [thrower]) && !TR.grenadeSlotFree([], [thrower, thrower]), 'two is full');
+  ok(TR.grenadeSlotFree([{ mortar: true }, { mortar: true }, {}], []), 'mortars are free');
+});
 test('U13b: a lobbed grenade lands where it is aimed', () => {
   const L = TR.lobVelocity(12, -1, 5);
   const x = L.vx * L.t, z = L.vz * L.t, y = L.vy * L.t - 0.5 * TR.GRENADE.gravity * L.t * L.t;
@@ -4970,14 +4976,22 @@ test('H30b offers: single-use and capped boons leave the pool, boss orbs are exo
   ok(BN.isBossOrb(1299) && !BN.isBossOrb(1233) && !BN.isBossOrb(101), 'boss orb ids end in 99');
 });
 
-test('U38 rare orbs: any kill can leave one, once a round, and only they offer rare boons', () => {
+test('U38/H52 rare orbs: half of all rounds hold one, whatever their size, and only they offer rare boons', () => {
   const r = mulberry32(11);
-  const plan = BN.newDropPlan(50, 0, 1);
-  eq(BN.shouldDropRare(plan, 1, () => 0.999), false); eq(BN.shouldDropRare(plan, 1, () => 0), true); eq(BN.shouldDropRare(plan, 1, () => 0), false, 'one a round');
+  const plan = BN.newDropPlan(50, 0, 1, () => 0);
+  eq(BN.shouldDropRare(plan, 1, () => 0), true); eq(BN.shouldDropRare(plan, 1, () => 0), false, 'one a round');
+  eq(BN.newDropPlan(50, 0, 1, () => 0.999).rareLeft, 0, 'the other half roll none');
   ok(!BN.shouldDropRare(null), 'no plan, no drop');
-  let rounds = 0;
-  for (let i = 0; i < 4000; i++) { const p = BN.newDropPlan(60, 0, 15); for (let k = 0; k < 60; k++) if (BN.shouldDropRare(p, 1, r)) rounds++; }
-  const share = rounds / 4000; ok(share > 0.3 && share < 0.46, `rare orb in ${share} of 60-kill rounds`);
+  for (const kills of [7, 100]) {
+    let rounds = 0;
+    for (let i = 0; i < 4000; i++) {
+      const p = BN.newDropPlan(kills, 0, 15, r);
+      let got = 0;
+      for (let k = 0; k < kills; k++) if (!BN.shouldDropBoon(p, 1, r) && BN.shouldDropRare(p, 1, r)) got++;
+      ok(got <= 1, 'never two'); rounds += got;
+    }
+    const share = rounds / 4000; ok(share > 0.46 && share < 0.54, `rare orb in ${share} of ${kills}-kill rounds`);
+  }
   eq([101, 1590, 1099].map((id) => BN.orbTier(id)), ['common', 'rare', 'exotic']);
   for (let i = 1; i <= 200; i++) {
     const tiers = (opts) => BN.rollOrbOffer(i * 17, WPOOL, opts).filter((o) => o.kind === 'boon').map((o) => BN.boonTier(BN.BOON_BY_ID[o.id]));

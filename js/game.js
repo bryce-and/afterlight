@@ -1555,7 +1555,7 @@ function startWave() {
     newWave(); // Phoenix Rite saves refill
   }
   z.waves = activityWave(n);
-  if (M.act.roguelike) M.dropPlan = newDropPlan(z.waves.reduce((a, w) => a + w.length, 0), beaconDrops(), n); // a flat number of orbs a round (boons.js ORB_BUDGET), plus a chance of a rare one
+  if (M.act.roguelike) M.dropPlan = newDropPlan(z.waves.reduce((a, w) => a + w.length, 0), beaconDrops(), n); // a flat number of orbs a round (boons.js ORB_BUDGET), plus a coin flip for a rare one
   z.waveIdx = 0;
   z.enemies = [];
   spawnWave(z, 0);
@@ -1640,7 +1640,7 @@ function activityWaveCleared() {
 function boonDropFor(e, self = false) {
   const M = G.mission;
   if (!M?.act?.roguelike || !M.dropPlan || M.remote || e.noDrops) return 0;
-  if (e.isBoss) return M.wave * 100 + BOSS_ORB_SLOT; // H30b: a boss kill always leaves a boss orb (three exotic boons and an exotic weapon)
+  if (e.isBoss) { M.dropPlan.remaining = Math.max(0, M.dropPlan.remaining - 1); return M.wave * 100 + BOSS_ORB_SLOT; } // H30b: a boss kill always leaves a boss orb (three exotic boons and an exotic weapon)
   if (self) { M.dropPlan.remaining = Math.max(0, M.dropPlan.remaining - 1); return 0; } // a suicide unit's own blast never uses up an orb
   const w = e.tier && e.tier !== 'minor' ? DROP_ELITE_WEIGHT : 1;
   if (shouldDropBoon(M.dropPlan, w)) return M.wave * 100 + M.dropPlan.seq;

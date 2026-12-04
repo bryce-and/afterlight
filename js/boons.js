@@ -307,13 +307,18 @@ export const boonDue = () => false;
 export const ORB_BUDGET = { base: 2, late: 3, lateFrom: 4 };
 export const orbBudget = (wave = 1) => (wave >= ORB_BUDGET.lateFrom ? ORB_BUDGET.late : ORB_BUDGET.base);
 export const DROP_ELITE_WEIGHT = 2.5; // an elite or major kill is this much likelier to drop an orb than a grunt
-/** Rare orbs: any kill can leave one (a low chance, higher for elites), at most `perRound` a round. */
-export const RARE_DROP = { chance: 0.008, perRound: 1 };
+/** Rare orbs: each round has a flat `chance` of holding one, whatever its size (about one every other round). */
+export const RARE_DROP = { chance: 0.5 };
 /** A round's drop plan: `left` common orbs still to drop over `remaining` expected kills, and `rareLeft` rare ones that may. */
-export const newDropPlan = (enemyCount, extra = 0, wave = 1) => ({ left: orbBudget(wave) + extra, rareLeft: RARE_DROP.perRound, remaining: Math.max(1, enemyCount), seq: 0 });
-/** Called for a kill that left no common orb: does it leave a rare one? */
+export const newDropPlan = (enemyCount, extra = 0, wave = 1, rnd = Math.random) => ({ left: orbBudget(wave) + extra, rareLeft: rnd() < RARE_DROP.chance ? 1 : 0, remaining: Math.max(1, enemyCount), seq: 0 });
+/**
+ * Called after shouldDropBoon for a kill that left no common orb: does it leave the round's rare one? Spread over the kills the common
+ * orbs don't need, leaning toward elites; forced once every kill left is spoken for, so a round that rolled one doesn't lose it.
+ */
 export function shouldDropRare(plan, weight = 1, rnd = Math.random) {
-  if (!plan || plan.rareLeft <= 0 || rnd() >= RARE_DROP.chance * weight) return false;
+  if (!plan || plan.rareLeft <= 0) return false;
+  const free = plan.remaining - plan.left + 1; // kills, this one included, that can carry it
+  if (free > 1 && rnd() >= weight / free) return false;
   plan.rareLeft--;
   return true;
 }

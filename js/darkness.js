@@ -18,6 +18,7 @@ import { sparks, glowBurst, shockwave, explosionFx, swirl, ember, tracer } from 
 import { moveBody } from './physics.js';
 import { sfx } from './audio.js';
 import { SUPER_TUNE, SUPER_POWER } from './combat.js';
+import { GRENADE, grenadeSlotFree } from './tiers.js';
 import { DARK_ASPECT_TUNE as AT, FRAGMENT_TUNE as FT } from './subclass.js';
 import { DARK_PERKS, DARK_EXO, weaponChill, sliceHit, canPerch, perchAdd } from './darkness-rules.js';
 import { hasLOS, rayWorld } from './physics.js';
@@ -175,6 +176,7 @@ export function darkEnemyStep(e, dt, dist, P) {
   if (!e.darkEl || e.remote) return;
   e.darkGrenT -= dt;
   if (e.darkGrenT > 0 || !e.los || P.dead || dist < DARK_GRENADE.minRange || dist > DARK_GRENADE.maxRange) return;
+  if (!grenadeSlotFree(G.enemyGrenades, G.enemies)) { e.darkGrenT = GRENADE.retry[0] + Math.random() * (GRENADE.retry[1] - GRENADE.retry[0]); return; }
   e.darkGrenT = DARK_GRENADE.cd[0] + Math.random() * (DARK_GRENADE.cd[1] - DARK_GRENADE.cd[0]);
   e.throwGrenade(P, e.darkEl);
 }
