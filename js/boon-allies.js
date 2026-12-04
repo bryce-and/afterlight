@@ -38,7 +38,7 @@ let kit = null;
 function parts() {
   return (kit ||= {
     box: new THREE.BoxGeometry(1, 1, 1), orb: new THREE.OctahedronGeometry(1, 0), body: new THREE.CapsuleGeometry(0.34, 0.9, 3, 8),
-    metal: basic(0x6b6f7a), gold: basic(0xffc94d), drone: basic(0x9fe8ff), blade: basic(0xe8f4ff, 0.85), shade: basic(0x1b2430, 0.82), eye: basic(0x7ff6ff),
+    metal: basic(0x6b6f7a), gold: basic(0xffc94d), drone: basic(0x9fe8ff), blade: basic(0xe8f4ff, 0.85), shade: basic(0x1b2430, 0.6), eye: basic(0x7ff6ff),
   });
 }
 function piece(g, geo, mat, sx, sy, sz, x = 0, y = 0, z = 0) {
@@ -111,7 +111,8 @@ function resize(list, n, kind, at) {
 }
 function deploySentry(A, P) {
   if (A.sentry) removeMesh(A.sentry.mesh);
-  const f = P.getForward(v()).setY(0).normalize(), at = P.pos.clone().addScaledVector(f, 1.8);
+  const f = P.getForward(v()).setY(0).normalize(), at = P.pos.clone().addScaledVector(f, 1.2);
+  at.x -= f.z * 2.4; at.z += f.x * 2.4; // off to the right, clear of the crosshair
   if (!hasLOS(P.pos.clone().setY(P.pos.y + 1), at.clone().setY(P.pos.y + 1))) at.copy(P.pos);
   at.y = groundAt(at.x, at.z);
   if (Math.abs(at.y - P.pos.y) > 2) at.y = P.pos.y; // on a ledge or a platform: stay with the Guardian
