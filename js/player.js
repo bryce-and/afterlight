@@ -40,7 +40,7 @@ import { brickScale } from './tiers.js';
 import { DEV } from './devcommands.js';
 import { HEART, NEZAREC, CONTRAVERSE } from './combat.js';
 import { CLASS_FX_LIFE, SUPER_TUNE, SUPER_TIME, SUPER_PASSIVE, SUPER_HANDSON, superKillGain, SUPER_POWER, SONG, PRIMARY_BOOST, spreadFor, chainTargets, STORMTRANCE_CHAIN, GOLDEN_GUN_SPLASH, SUPER_DYNAMO, IONIC, NIGHTHAWK, LIARS, RAIDEN, STARFIRE, restHeight, ARC_SOUL, KILL_CD_REFUND, GOLDEN_GUN, NOVA_FIELD, QUIET, URSA, HALLOWFIRE, GRAVITON, AHAMKARA, RASPBERRY, ORPHEUS, SENTINEL_GUARD, DIRE, SUNBRACERS, STORMDANCER, SUPER_ARMOR, BURST_SUPERS, SLAM_SUPERS, SUPER_HOVER, SENTINEL_BARRIER, barrierStops, falloffMult } from './combat.js';
-import { applyBoonStats, reloadMult, moveMult, outgoing, afterHit, onKillBoons, incoming, phoenixSave, onGrenade, shots, evade, onHurt, onJump, onCast, airJump } from './boon-run.js';
+import { applyBoonStats, reloadMult, moveMult, outgoing, afterHit, onKillBoons, incoming, phoenixSave, shots, evade, onHurt, onJump, onCast, airJump, onOverheal } from './boon-run.js';
 const TARGET_MOD = ['targetp', 'targets', 'targeth'], LOADER_MOD = ['loaderp', 'loaders', 'loaderh'];
 
 const _v = new THREE.Vector3(), _v2 = new THREE.Vector3(), _fwd = new THREE.Vector3(), _UP = new THREE.Vector3(0, 1, 0);
@@ -2136,7 +2136,9 @@ export class Player {
   heal(n) {
     const h = Math.min(n, this.maxHealth - this.health);
     this.health += h;
+    const s = Math.min(this.maxShield - this.shield, n - h);
     this.shield = Math.min(this.maxShield, this.shield + (n - h));
+    if (n - h - s > 0.01) onOverheal(this, n - h - Math.max(0, s)); // U39: Overflow
   }
 
   addAmmo(slot) {
@@ -2511,7 +2513,6 @@ export class Player {
     if (g.transcend) { this.prismGrenade(g, pt, hitEnemy); return; } // U27: the Prismatic grenades (prismatic.js)
     if (this.isDarkGrenade(g)) { this.darkGrenade(g, pt, hitEnemy); return; } // U22: Stasis and Strand grenades (darkness.js)
     pt.y = Math.max(pt.y, 0.3);
-    onGrenade(this, pt.clone()); // U24: Scorched Earth
     if (this.exo.has('contraverse') && g.element === 'void' && enemiesNear(pt, 6).length) this.cd.grenade *= 1 - CONTRAVERSE.refund; // refund (Void grenades)
     this.exoGrenade(g, pt); // U31: Phoenix Cradle
     if (this.exo.has('raspberry') && g.element === 'arc') {

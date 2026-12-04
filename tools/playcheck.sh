@@ -9,6 +9,7 @@
 #   EXOTIC="Coldheart" sh tools/playcheck.sh moon 1    force a named exotic weapon
 #   PRIMARY=bow sh tools/playcheck.sh earth 0          U37: force the primary family (the bot draws bows to full and releases)
 #   sh tools/playcheck.sh endless_rogue 12             the same for Roguelike Endless
+#   sh tools/playcheck.sh boons                              U39: a live trigger test for every boon
 #   sh tools/playcheck.sh horde_rogue 12                     U24 Roguelike Horde: a bot plays 12 waves (boon picks, sealed room, fair spawns)
 # Exit code 1 when a run errors or a zone does not clear. TIME CAP lines are a warning: the bot was too slow, the zone was finished raw.
 set -eu
@@ -38,6 +39,6 @@ res=$(printf '%s' "$dom" | python3 -c "import sys,re,html; m=re.search(r'<pre id
 echo "$res"
 case "$res" in *ERROR*|*"no result"*|running) exit 1 ;; esac
 case "$res" in *PROBLEM*) exit 1 ;; esac
-case "$loc" in horde_rogue|endless_rogue) exit 0 ;; esac
+case "$loc" in boons|horde_rogue|endless_rogue) exit 0 ;; esac
 printf '%s\n' "$res" | grep -E '^  .*: ' | grep -vq ': cleared' && exit 1
 exit 0

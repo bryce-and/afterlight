@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { showRemoteAllies } from './boon-allies.js';
 import { G } from './state.js';
 import { net, send, broadcast, sendTo } from './net.js';
 import { buildCharacter, ghost } from './characters.js';
@@ -296,7 +297,7 @@ export function damageRemote(r, dmg, from) {
 
 /** Member: report a hit on a host-owned enemy. */
 export function sendHit(e, dmg, o) {
-  lastHits.set(e.netId, { weapon: o.weapon, crit: o.crit, source: o.source, blightDepth: o.blightDepth, blightDmg: o.blightDmg });
+  lastHits.set(e.netId, { weapon: o.weapon, crit: o.crit, source: o.source, ally: o.ally, companion: o.companion, blightDepth: o.blightDepth, blightDmg: o.blightDmg });
   send({ t: 'hit', id: e.netId, m: Math.round(dmg * 10) / 10, el: o.element || 'kinetic', c: o.crit ? 1 : 0, src: o.source || 'weapon', wk: o.weaken || 0, sl: o.slow || 0, su: o.suppress || 0, bu: o.burn || 0, po: o.poison || 0, jo: o.jolt || 0, bl: o.blind || 0, jg: o.judged || 0, co: o.corrosive || 0, sb: o.shieldBreaker ? 1 : 0, gb: o.guardBreak ? 1 : 0, sa: o.slowAdd || 0, fz: o.freeze || 0, ss: o.suspend || 0, un: o.unravel || 0, sv: o.sever || 0 }); // U22: Darkness debuffs
 }
 
@@ -580,6 +581,8 @@ net.on('fx', (m, from) => {
     firePool(new THREE.Vector3(...m.p), m.r, m.l);
   } else if (m.k === 'ab') {
     replayFx(m.kind, m.o);
+  } else if (m.k === 'bn') {
+    showRemoteAllies(m); // U39: a teammate's boon allies and zones, picture only
   } else if (m.k === 'bb') {
     blightBombFx(new THREE.Vector3(...m.p), BLIGHT.fuse); // U21 Blight Edge: a teammate's bomb, picture only (they resolve it)
   }

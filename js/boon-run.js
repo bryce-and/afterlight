@@ -8,12 +8,14 @@ import { ELEMENTS, EXOTIC_WEAPONS, ARCHETYPES } from './data.js';
 import { CRUCIBLE_WEAPONS, makeCrucibleWeapon } from './crucible-loot.js';
 import { DUNGEON_WEAPONS, makeDungeonWeapon } from './dungeon-loot.js';
 import {
-  newBoonRun, resetBoonRun, boonTotals, damageMult, damageTakenMult, reloadTimeMult, magMult, shieldMult, speedMult, jumpMult, extraDrops, shotCount, MULTISHOT_EXTRA_DMG, reserveMult, abilityMult,
-  chargeMult, specialDropMult, frostSlow, PULSES, pulseEvery, pulseDamage, cullable, BOON_CONST, BOONS, BOON_BY_ID, applyOption, rollOffer, addBoon,
+  newBoonRun, resetBoonRun, boonTotals, damageMult, reloadTimeMult, shieldMult, pactDamage, pactHealth, extraDrops, shotCount, MULTISHOT_EXTRA_DMG, reserveMult,
+  chargeMult, PULSES, pulseEvery, pulseDamage, cullable, BOON_CONST, BOONS, BOON_BY_ID, applyOption, rollOffer, addBoon,
 } from './boons.js';
 import { dealDamage, enemiesNear, explode } from './game.js';
-import { fxHit, fxOutgoing, fxMove, fxKill, fxEvade, fxHurt, fxJump, fxCast, fxPickup, fxOrbOpened, fxTick } from './boon-fx.js';
-import { plated } from './proc.js';
+import { fxZones, fxHit, fxOutgoing, fxMove, fxKill, fxEvade, fxHurt, fxJump, fxCast, fxPickup, fxOrbOpened, fxTick } from './boon-fx.js';
+import { relicHit, relicOutgoing, relicReload, relicKill, relicEvade, relicHurt, relicCast, relicPickup, relicOverheal, relicEcho, relicTick } from './boon-relics.js';
+import { allyTick, clearAllies, shareAllies, remoteTick } from './boon-allies.js';
+import { plated, lucky } from './proc.js';
 
 /** H35: the slots every Roguelike run starts with. The weapon in each slot is a random legendary (any archetype of that slot), whatever the player owns. */
 export const HORDE_KIT = [{ slot: 'primary' }, { slot: 'special' }, { slot: 'heavy' }];
@@ -33,7 +35,7 @@ const on = () => !!hordeRun();
 /** Starts a fresh run inventory for this Horde and swaps in the kit (the save's own loadout is not touched). */
 export function startBoonRun(M, P, power) {
   M.boonRun = newBoonRun();
-  M.boonState = { momentum: [], rushUntil: 0, saves: 0, savesUsed: 0, lastWave: 0 };
+  M.boonState = newBoonState();
   cache = { run: null, picks: -1, t: {} };
   for (const k of HORDE_KIT) {
     const item = makeItemWeapon(k.slot, power, 3);
@@ -42,8 +44,9 @@ export function startBoonRun(M, P, power) {
   }
   refreshBoons(P);
 }
+const newBoonState = () => ({ momentum: [], savesUsed: 0 });
 /** Run over (death or clear): the inventory is gone. */
-export function endBoonRun(M) { if (M.boonRun) { resetBoonRun(M.boonRun); M.boonRun.devIn = false; } }
+export function endBoonRun(M) { if (M.boonRun) { clearAllies(); resetBoonRun(M.boonRun); M.boonRun.devIn = false; } }
 
 /** Combat Bows, and Leviathan's Breath (its own heavy bow family). */
 const isBow = (arch) => arch === 'bow' || arch === 'leviathan';
@@ -88,16 +91,11 @@ export function takeOption(P, option, item = null) {
 export function refreshBoons(P) {
   P.applyStats();
   for (const w of P.weapons) {
-    w.magBase ??= w.mag;
-    const m = Math.max(1, Math.round(w.magBase * magMult(bt())));
-    w.mag = m;
-    w.ammo = Math.min(w.ammo, m);
-    if (w.reserve !== Infinity) { // Ammo Satchel: the extra capacity arrives filled
-      w.reserveBase ??= w.maxReserve;
-      const r = Math.round(w.reserveBase * reserveMult(bt()));
-      w.reserve = Math.max(0, w.reserve + r - w.maxReserve);
-      w.maxReserve = r;
-    }
+    if (w.reserve === Infinity) continue; // Ammo Satchel: the extra capacity arrives filled
+    w.reserveBase ??= w.maxReserve;
+    const r = Math.round(w.reserveBase * reserveMult(bt()));
+    w.reserve = Math.max(0, w.reserve + r - w.maxReserve);
+    w.maxReserve = r;
   }
 }
 
@@ -106,27 +104,19 @@ export function applyBoonStats(P) {
   if (!on()) return;
   const t = bt();
   P.maxShield = Math.round(P.maxShield * shieldMult(t));
-  P.hpBase ??= P.maxHealth; // Vitality: scale from the Guardian's own base, and give the new health when it grows
-  const hp = Math.round(P.hpBase * (1 + (t.hpMax || 0)));
+  if (P.shield !== undefined) P.shield = Math.min(P.shield, P.maxShield);
+  P.hpBase ??= P.maxHealth; // Vitality and Glass Pact scale from the Guardian's own base; health gained arrives filled
+  const hp = Math.round(P.hpBase * (1 + (t.hpMax || 0)) * pactHealth(t));
   if (hp > P.maxHealth) P.health += hp - P.maxHealth;
   P.maxHealth = hp; P.health = Math.min(P.health, hp);
-  if (t.regen) { P.regenRate *= 1 + t.regen; P.regenDelay /= 1 + t.regen; }
-  if (t.regenSoon) P.regenDelay /= 1 + t.regenSoon;
-  P.speed *= speedMult(t);
-  P.jumpV *= jumpMult(t);
   P.superRate *= chargeMult(t, 'super');
   P.cdMax.grenade /= chargeMult(t, 'grenade');
   P.cdMax.melee /= chargeMult(t, 'melee');
   P.cdMax.class /= chargeMult(t, 'class');
 }
 /** Reload time and move-speed multipliers read each use. */
-export const reloadMult = () => (on() ? reloadTimeMult(bt()) : 1);
-export function moveMult() {
-  if (!on()) return 1;
-  const S = G.mission.boonState;
-  return (G.time < S.rushUntil ? 1 + (bt().rushSpeed || 0) : 1) * fxMove(G.player, bt());
-}
-export const dropMult = () => (on() ? specialDropMult(bt()) : 1);
+export const reloadMult = () => (on() ? reloadTimeMult(bt()) * relicReload(bt()) : 1);
+export const moveMult = () => (on() ? fxMove(G.player, bt()) : 1);
 
 // ---- damage dealt ----
 const _c = new THREE.Vector3();
@@ -139,20 +129,18 @@ function momentumStacks() {
 export function outgoing(P, e, w = null, crit = false) {
   if (!on() || !e) return 1;
   const t = bt();
-  return fxOutgoing(P, t, e) * damageMult(t, {
-    boss: !!e.isBoss, elite: !!(e.isBoss ? false : e.tier === 'major' || e.cls === 'heavy'),
-    crit, slot: w?.item?.slot, magFrac: w?.mag ? w.ammo / w.mag : null, dist: P.pos.distanceTo(e.pos), airborne: !P.onGround,
-    shieldDown: P.maxShield > 0 && P.shield <= 0, targetFrac: e.maxHp ? e.hp / e.maxHp : null, selfFrac: P.maxHealth ? P.health / P.maxHealth : null, momentumStacks: momentumStacks(),
-  });
+  return fxOutgoing(P, t, e) * relicOutgoing(t) * damageMult(t, { crit, targetFrac: e.maxHp ? e.hp / e.maxHp : null, momentumStacks: momentumStacks() });
 }
-/** The boon multiplier for a grenade, melee or super hit. */
-export const abilityBoon = (source) => (on() ? abilityMult(bt(), source) : 1);
-/** After a weapon hit lands: Frostbite slow, Arc Conductor chain (precision), Ricochet. `dmg` is the hit's final damage. */
+/** The boon multiplier for a grenade, melee or super hit (Glass Pact). */
+export const abilityBoon = (source) => (on() && (source === 'ability' || source === 'melee' || source === 'super') ? pactDamage(bt()) : 1);
+/** Any hit of yours before it lands: Mirror Guardian repeats ability hits. */
+export function abilityEcho(e, dmg, source) {
+  if (on() && (source === 'ability' || source === 'melee' || source === 'super')) relicEcho(bt(), e, dmg);
+}
+/** After a weapon hit lands: Arc Conductor, rounds, triggered boons, the cull and Hydra's bounce. `dmg` is the hit's final damage. */
 export function afterHit(P, e, dmg, crit, point) {
   if (!on() || !e || e.isGuardian) return;
   const t = bt();
-  const slow = frostSlow(t);
-  if (slow > 0 && e.alive) e.status?.apply?.('slow', { t: BOON_CONST.frostSecs });
   if (crit && t.arcChain) {
     for (const o of enemiesNear(e.pos, 9, Math.min(4, Math.round(t.arcChain)), e)) {
       o.center(_c); lightning(point, _c, ELEMENTS.arc.hex, 0.03);
@@ -161,6 +149,7 @@ export function afterHit(P, e, dmg, crit, point) {
   }
   roundsAfter(P, e, dmg, point);
   fxHit(P, t, e, dmg, crit, point); // U39: triggered commons
+  relicHit(P, t, e, dmg, crit, point); // U39: triggered rares and exotics
   if (t.cull && e.alive && e.maxHp && cullable(t, e.hp / e.maxHp, !!e.isBoss, e.shield)) {
     dealDamage(e, e.maxHp * 2, { raw: true, element: 'void', source: 'perk', pos: e.center(new THREE.Vector3()) });
   }
@@ -183,11 +172,9 @@ function refill(w, frac) {
 export function onKillBoons(P, e, o) {
   if (!on()) return;
   const t = bt(), S = G.mission.boonState;
+  const dots = [S.dots, S.fx?.dots].filter((m) => m?.has(e)).map((map) => ({ map, value: map.get(e) }));
+  relicKill(P, t, e, o, dots); // first: fxKill forgets the dead enemy's bleed
   fxKill(P, t, e, o);
-  if (t.killHeal) P.healPct(Math.min(1, t.killHeal));
-  if (t.killShield) P.shield = Math.min(P.maxShield, P.shield + P.maxShield * t.killShield);
-  if (t.killSuper && !P.superActive) P.superCharge = Math.min(100, P.superCharge + t.killSuper);
-  if (t.killCd) for (const k of ['grenade', 'melee', 'class']) P.cd[k] = Math.max(0, P.cd[k] - P.cdMax[k] * Math.min(0.5, t.killCd));
   if (t.stormKill) {
     const from = e.center(new THREE.Vector3());
     for (const x of enemiesNear(e.pos, 10, Math.min(6, Math.round(t.stormKill)), e)) {
@@ -196,30 +183,15 @@ export function onKillBoons(P, e, o) {
     }
   }
   const ability = o.source === 'ability' || o.source === 'melee' || o.source === 'super';
-  if (t.meleeHeal && (o.source === 'melee' || (o.source === 'ability' && P.meleeT > 0))) P.healPct(Math.min(1, t.meleeHeal));
-  if (t.abilityShield && ability) P.shield = Math.min(P.maxShield, P.shield + P.maxShield * t.abilityShield);
-  if (t.precSuper && o.crit && !P.superActive) P.superCharge = Math.min(100, P.superCharge + t.precSuper);
-  if (t.killReserve && P.weapon && P.weapon.reserve !== Infinity) P.weapon.reserve = Math.min(P.weapon.maxReserve, P.weapon.reserve + Math.max(1, Math.round(P.weapon.maxReserve * t.killReserve)));
-  if (t.precRefill && o.crit && o.weapon) refill(o.weapon, t.precRefill);
   if (t.momentum) S.momentum.push(G.time + BOON_CONST.momentumSecs);
-  if (t.rushSpeed) S.rushUntil = G.time + BOON_CONST.rushSecs;
-  if (t.gravePct && P.weapon) refill(P.weapon, t.gravePct);
   if (t.abilityRefund && ability) for (const k of ['grenade', 'melee']) P.cd[k] = Math.max(0, P.cd[k] - P.cdMax[k] * Math.min(0.5, t.abilityRefund));
-  if (t.killReload && o.source === 'weapon' && o.weapon && Math.random() < t.killReload) refill(o.weapon, 1);
-  // blasts only start from a direct weapon or melee kill, so a blast's own kills never chain into more
-  if (t.killBlast && o.source === 'weapon' && Math.random() < t.killBlast) {
-    explode(e.center(new THREE.Vector3()), BOON_CONST.killBlastRadius, (e.maxHp || 100) * BOON_CONST.killBlastDmg, 'solar', { source: 'perk', small: true });
-  }
+  if (t.killReload && (o.source === 'weapon' || o.ally) && Math.random() < lucky(t.killReload, t.fortune)) { const w = o.weapon || P.weapon; if (w) refill(w, 1); }
   if (t.meleeBlast && (o.source === 'melee' || (o.source === 'ability' && P.meleeT > 0))) {
     explode(e.center(new THREE.Vector3()), BOON_CONST.meleeBlastRadius, (e.maxHp || 100) * BOON_CONST.meleeBlastDmg * Math.min(3, t.meleeBlast), 'kinetic', { source: 'perk' });
   }
   if (t.crownBlast && o.crit) {
     const c = e.center(new THREE.Vector3());
     explode(c, BOON_CONST.crownBlastRadius, (e.maxHp || 100) * BOON_CONST.crownBlastDmg * Math.min(3, t.crownBlast), 'solar', { source: 'perk', small: true });
-  }
-  if (t.grenadeHeavy && o.source === 'ability' && P.grenadeWin && G.time < P.grenadeWin) {
-    const w = P.weapons.find((x) => x.item.slot === 'heavy');
-    if (w && w.reserve !== Infinity) w.reserve = Math.min(w.maxReserve, w.reserve + Math.max(1, Math.round(w.brick * 0.5 * t.grenadeHeavy)));
   }
 }
 // ---- U31: elemental rounds (Cryo, Burning, Toxic, Static, Devouring, Threadneedle, Blast) ----
@@ -229,9 +201,7 @@ export function roundsDeal(w, e, crit) {
   const t = bt(), o = {}, n = (w.rdHits = (w.rdHits || 0) + 1);
   if (t.cryo) { o.slowAdd = Math.round(t.cryo); o.freezeMult = 1; }
   if (t.staticJolt) o.jolt = 4;
-  if (t.voidWeaken && n % 3 === 0) o.weaken = 3;
   if (t.unravelCrit && crit) o.unravel = 3;
-  if (t.weakenCrit && crit) o.weaken = 3;
   if (t.burnDot) o.burn = 3;
   if (t.toxic) o.poison = 5;
   return Object.keys(o).length ? o : null;
@@ -276,10 +246,14 @@ function pulseTick() {
   }
 }
 /** Per frame: the timed exotic pulses and the DOT ticks. */
-export function roundsTick() {
+export function roundsTick(dt = 0) {
   restoreDevBoons(G.player);
+  remoteTick(dt); // teammates' boon allies and zones, whether or not you hold any boons
   if (!on()) return;
   fxTick(G.player, bt());
+  relicTick(G.player, bt());
+  allyTick(G.player, bt(), dt);
+  shareAllies(fxZones());
   pulseTick();
   const S = G.mission.boonState, dots = S?.dots;
   if (!dots?.size) return;
@@ -300,7 +274,7 @@ export const clearDevBoons = () => devHeld.clear();
 export function restoreDevBoons(P) {
   const M = G.mission;
   if (!devHeld.size || !M || M.pvp || M.boonRun?.devIn) return false;
-  if (!M.boonRun) { M.boonRun = newBoonRun(); M.boonState = { momentum: [], rushUntil: 0, saves: 0, savesUsed: 0, lastWave: 0 }; }
+  if (!M.boonRun) { M.boonRun = newBoonRun(); M.boonState = newBoonState(); }
   M.boonRun.devIn = true;
   for (const [id, n] of devHeld) for (let i = 0; i < n; i++) addBoon(M.boonRun, id);
   cache = { run: null, picks: -1, t: {} };
@@ -313,7 +287,7 @@ export function devGiveBoon(P, id, n = 1) {
   if (!M) throw new Error('Start a mission first, then the boon stays with you until you close the game.');
   if (M.pvp) throw new Error('Boons are not available in the Crucible.');
   restoreDevBoons(P);
-  if (!M.boonRun) { M.boonRun = newBoonRun(); M.boonState = { momentum: [], rushUntil: 0, saves: 0, savesUsed: 0, lastWave: 0 }; cache = { run: null, picks: -1, t: {} }; }
+  if (!M.boonRun) { M.boonRun = newBoonRun(); M.boonState = newBoonState(); cache = { run: null, picks: -1, t: {} }; }
   let stacks = 0;
   for (let i = 0; i < n; i++) stacks = addBoon(M.boonRun, id);
   M.boonRun.devIn = true;
@@ -321,33 +295,19 @@ export function devGiveBoon(P, id, n = 1) {
   refreshBoons(P);
   return stacks;
 }
-/** Scorched Earth: a grenade's burst leaves burning ground. */
-export function onGrenade(P, pt) {
-  if (!on() || !bt().scorch) return;
-  const n = Math.round(bt().scorch);
-  const until = G.time + BOON_CONST.scorchSecs;
-  let next = 0;
-  G.tickers.push({ update(dt) {
-    next -= dt;
-    if (next <= 0) {
-      next = 0.5;
-      for (const x of enemiesNear(pt, 3.2, 8)) dealDamage(x, 60 * n, { element: 'solar', source: 'perk', pos: x.center(new THREE.Vector3()), burn: 0.6 });
-      sparks(pt.clone().setY(0.2), ELEMENTS.solar.hex, 6, 2, 0.08, 0.5);
-    }
-    return G.time < until;
-  } });
-}
-
 // ---- damage taken ----
-/** Iron Skin: returns the reduced amount. */
-export const incoming = (amount) => (on() ? plated(amount * damageTakenMult(bt(), G.player?.shield > 0, G.player?.health < G.player?.maxHealth * BOON_CONST.lastStandBelow), bt().plate || 0) : amount);
+/** Plating: returns the reduced amount. */
+export const incoming = (amount) => (on() ? plated(amount, bt().plate || 0) : amount);
 // ---- U39 hooks (called from player.js and game.js) ----
-export const evade = (P) => on() && fxEvade(P, bt());
-export const onHurt = (P) => { if (on()) fxHurt(P, bt()); };
+/** A hit that is about to land: true when a ward or Evasive Weave stops it. */
+export const evade = (P) => on() && (relicEvade(P, bt()) || fxEvade(P, bt()));
+export const onHurt = (P) => { if (on()) { fxHurt(P, bt()); relicHurt(P, bt()); } };
 export const onJump = (P, wx, wz) => { if (on()) fxJump(P, bt(), wx, wz); };
 /** kind: 'grenade' | 'melee' | 'class' | 'super'. */
-export const onCast = (P, kind) => { if (on()) fxCast(P, bt(), kind); };
-export const onPickup = (P) => { if (on()) fxPickup(P, bt()); };
+export const onCast = (P, kind) => { if (on()) { fxCast(P, bt(), kind); relicCast(P, bt(), kind); } };
+export const onPickup = (P) => { if (on()) { fxPickup(P, bt()); relicPickup(P, bt()); } };
+/** Healing past full health and shield. */
+export const onOverheal = (P, extra) => { if (on() && !P.dead) relicOverheal(P, bt(), extra); };
 /** Strider: uses one of the boon's extra air jumps. False when there are none left. */
 export function airJump(P) {
   if (!on() || (P.air.boon || 0) >= Math.round(bt().airJump || 0)) return false;

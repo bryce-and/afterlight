@@ -4,7 +4,7 @@
 /** A weapon hit is depth 0. A proc it sets off may set off one more; that second link ends the chain. */
 export const PROC = { maxDepth: 2, chainCoef: 0.35, refRate: 2.5, minCoef: 0.1, perFrame: 24 };
 /** Hard limits on what boons can have alive at once. */
-export const CAPS = { delayed: 40, bombsPerEnemy: 3, motes: 12, zones: 8, fireworks: 36 };
+export const CAPS = { delayed: 40, bombsPerEnemy: 3, motes: 12, zones: 8, fireworks: 36, seekers: 12, shades: 3, wake: 12, wells: 2, echoes: 40 };
 
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 /** Proc coefficient of one bullet: guns that hit often proc less per hit, so every gun procs about equally often per second. */
@@ -14,6 +14,8 @@ export const childCoef = (coef) => coef * PROC.chainCoef;
 export const linearChance = (base, n = 1) => clamp(base * n, 0, 1);
 /** Approaches 1 and never gets there. */
 export const hyperbolic = (per, n) => (n > 0 ? 1 - 1 / (1 + per * n) : 0);
+/** Fortune of the Nine: each stack gives a chance roll one more try. */
+export const lucky = (p, luck = 0) => 1 - (1 - clamp(p, 0, 1)) ** (1 + luck);
 /** The nth stack's value: `base`, plus `step` shares of it for every stack past the first. */
 export const stacked = (base, step, n) => (n > 0 ? base * (1 + step * (n - 1)) : 0);
 
@@ -25,11 +27,12 @@ export const ONHIT = {
   mark: () => 0.10,
   leap: () => 0.12,
   leech: () => 1,
+  seeker: (n) => linearChance(0.08, n),
 };
 /** The on-hit boons one hit sets off: fx keys. Rolls nothing once the chain is at its depth limit. */
 export function rollOnHit(t, { coef = 1, depth = 0 } = {}, rnd = Math.random) {
   if (!canProc(depth)) return [];
-  return Object.keys(ONHIT).filter((k) => t[k] > 0 && (k === 'leech' || rnd() < ONHIT[k](t[k]) * coef));
+  return Object.keys(ONHIT).filter((k) => t[k] > 0 && (k === 'leech' || rnd() < lucky(ONHIT[k](t[k]) * coef, t.fortune)));
 }
 
 /** Every number a triggered boon uses. Damage "of" is a share of the hit that set it off; "hp" is a share of the target's maximum health. */
@@ -66,3 +69,37 @@ export const hpDamage = (share, maxHp, boss = false) => maxHp * share * (boss ? 
 export const plated = (amount, n) => (n > 0 ? Math.max(amount * FX.plate.minShare, amount - FX.plate.flat * n) : amount);
 export const lastBreathCooldown = (n) => (n > 0 ? FX.lastBreath.cd / n : Infinity);
 export const fireworkCount = (n) => (n > 0 ? FX.firework.base + FX.firework.step * (n - 1) : 0);
+
+/** Every number a rare or exotic boon uses. "hp" is a share of the target's maximum health (bossShare applies); "of" a share of the hit. */
+export const RELIC = {
+  seeker: { of: 1.2, radius: 2.5, speed: 26 },
+  deadeye: { hits: 3, of: 2 },
+  skyfall: { gap: 0.5, of: 0.6, radius: 2.5 },
+  giant: { above: 0.5, hp: 0.02, gap: 3 },
+  sentry: { gap: 0.7, range: 25, hp: 0.04, step: 0.5, leash: 35, redeploy: 45 },
+  swarm: { base: 1, gap: 1.6, range: 18, hp: 0.025, orbit: 1.5 },
+  blades: { base: 1, orbit: 2.6, reach: 0.7, gap: 0.6, hp: 0.07, spin: 3.4 },
+  frostNova: { chance: 0.2, radius: 6, hp: 0.06 },
+  contagion: { range: 8, base: 1 },
+  frenzy: { secs: 10, dmg: 0.30, reload: 0.7 },
+  bomblets: { base: 2, radius: 3.5, hp: 0.2, spread: 3, delay: 0.5 },
+  aftershock: { base: 2, step: 2, range: 18, hp: 0.12 },
+  bandolier: { refund: 0.25 },
+  wake: { every: 1.6, secs: 3, radius: 1.4, hp: 0.10 },
+  ram: { reach: 1.9, gap: 2, hp: 0.2, step: 0.5, knock: 9, stagger: 0.8 },
+  shieldBurst: { gap: 6, radius: 7, hp: 0.25, step: 0.5, stagger: 0.8 },
+  overheal: { max: 40, secs: 6 },
+  meteor: { secs: 12, count: 5, range: 28, radius: 4, hp: 0.3, delay: 0.9, gap: 0.2 },
+  echo: { secs: 18, base: 0, speed: 7, reach: 2.4, gap: 0.8, hp: 0.12, range: 40 },
+  singularity: { chance: 0.12, radius: 9, secs: 1.2, pull: 14, hp: 0.2, step: 0.5 },
+  mirror: { of: 0.4, delay: 0.35 },
+  superExtend: { secs: 0.8 },
+  ward: { secs: 15, radius: 6, hp: 0.15 },
+  fireSpark: { delay: 0.25 },
+};
+export const swarmCount = (n) => (n > 0 ? RELIC.swarm.base + n : 0);
+export const bladeCount = (n) => (n > 0 ? RELIC.blades.base + n : 0);
+export const shadeCap = (n) => (n > 0 ? Math.min(CAPS.shades, RELIC.echo.base + n + 1) : 0);
+export const aftershockCount = (n) => (n > 0 ? RELIC.aftershock.base + RELIC.aftershock.step * (n - 1) : 0);
+export const meteorEvery = (n) => (n > 0 ? RELIC.meteor.secs / n : Infinity);
+export const wardEvery = (n) => (n > 0 ? RELIC.ward.secs / n : Infinity);

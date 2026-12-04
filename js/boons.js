@@ -56,56 +56,59 @@ export const BOONS = [
   { id: 'combat_reload', name: 'Combat Reload', desc: 'Using your class ability loads half a magazine into every weapon', fx: { castReload: 1 }, max: 2 },
   { id: 'rally_flare', name: 'Rally Flare', desc: 'Casting your super restores full health and shield and part of your grenade and melee', fx: { rally: 1 }, max: 3 },
   { id: 'scrounger', name: 'Scrounger', desc: 'Picking up ammo restores 10% health', fx: { scrounge: 1 } },
-  // Rare boons: the rounds mods and other build-makers. Never in a normal orb; only a rare orb (any kill, low chance) offers them.
+  // Rare boons: build-makers. Never in a normal orb; only a rare orb offers them. Triggered numbers are in proc.js (RELIC).
+  // bullets
   { id: 'crown_detonation', name: 'Crown Detonation', desc: 'Precision kills make the corpse explode', fx: { crownBlast: 1 }, rare: true, max: 3 },
   { id: 'arc_conductor', name: 'Arc Conductor', desc: 'Precision hits chain lightning to the nearest enemy', fx: { arcChain: 1 }, rare: true, max: 3 },
-  { id: 'ricochet_rounds', name: 'Ricochet Rounds', desc: 'Bullets bounce to a second enemy for 30% damage', fx: { ricochet: 1 }, rare: true, max: 3 },
   { id: 'multishot', name: 'Multishot', desc: 'Primary weapons fire 50% more bullets per shot (at least +1). Extra bullets deal half damage', fx: { multishot: 1 }, rare: true, max: 4 },
-  { id: 'beacon', name: 'Beacon', desc: '+1 boon orb every round', fx: { dropExtra: 1 }, rare: true, max: 1 },
   { id: 'cryo_rounds', name: 'Cryo Rounds', desc: 'Hits build slow on enemies; four stacks freeze them', fx: { cryo: 1 }, rare: true, max: 3 },
   { id: 'burning_rounds', name: 'Burning Rounds', desc: 'Hits set enemies burning for 3 s (18% of the hit per second)', fx: { burnDot: 0.18 }, rare: true, max: 3 },
   { id: 'toxic_rounds', name: 'Toxic Rounds', desc: 'Hits poison enemies for 5 s (12% of the hit per second, stacking)', fx: { toxic: 0.12 }, rare: true, max: 3 },
   { id: 'static_rounds', name: 'Static Rounds', desc: 'Hits jolt enemies: the next hit on a jolted enemy arcs lightning to its neighbors', fx: { staticJolt: 1 }, rare: true, max: 1 },
-  { id: 'devouring_rounds', name: 'Devouring Rounds', desc: 'Every 3rd hit weakens the target: it takes 30% more damage for 3 s', fx: { voidWeaken: 1 }, rare: true, max: 1 },
   { id: 'threadneedle_rounds', name: 'Threadneedle Rounds', desc: 'Precision hits unravel the target', fx: { unravelCrit: 1 }, rare: true, max: 1 },
   { id: 'blast_rounds', name: 'Blast Rounds', desc: 'Every 6th hit detonates for 50% of its damage in 3 m', fx: { blastRounds: 1 }, rare: true, max: 3 },
-  { id: 'apex_predator', name: 'Apex Predator', desc: '+15% damage to bosses, elites and minibosses', fx: { bossDmg: 0.15, eliteDmg: 0.15 }, rare: true, max: 3 },
-  { id: 'vampires_edge', name: "Vampire's Edge", desc: 'Kills restore 8% health and 8% of your maximum shield', fx: { killHeal: 0.08, killShield: 0.08 }, rare: true, max: 2 },
-  { id: 'ammo_foundry', name: 'Ammo Foundry', desc: '+30% magazine size, reload 20% faster, and kills refill 4% of the magazine', fx: { mag: 0.30, reload: 0.20, gravePct: 0.04 }, rare: true, max: 2 },
-  { id: 'chain_reaction', name: 'Chain Reaction', desc: 'Every 6th hit detonates, and precision kills make the corpse explode', fx: { blastRounds: 1, crownBlast: 1 }, rare: true, max: 1 },
-  // U38b: more rare boons
-  { id: 'soul_harvest', name: 'Soul Harvest', desc: 'Kills add 2% to your super and cut cooldowns by a further 3%', fx: { killSuper: 2, killCd: 0.03 }, rare: true, max: 3 },
-  { id: 'juggernaut', name: 'Juggernaut', desc: '+20% maximum health and take about 11% less damage', fx: { hpMax: 0.20, toughness: 0.12 }, rare: true, max: 3 },
-  { id: 'bastion', name: 'Bastion', desc: '+25% maximum shield, about 11% less damage with it up, and it recharges sooner', fx: { shieldMax: 0.25, shieldGuard: 0.12, regenSoon: 0.33 }, rare: true, max: 3 },
-  { id: 'glass_cannon', name: 'Glass Cannon', desc: '+20% damage to everything, but take about 15% more damage', fx: { dmg: 0.20, toughness: -0.13 }, rare: true, max: 2 },
-  { id: 'gunslinger', name: 'Gunslinger', desc: '+25% precision damage, and precision kills refill 8% of the magazine', fx: { precDmg: 0.25, precRefill: 0.08 }, rare: true, max: 3 },
-  { id: 'warlords_fury', name: "Warlord's Fury", desc: 'Abilities hit 35% harder, melee charges 30% faster and melee kills restore 15% health', fx: { abilityDmg: 0.35, meleeRate: 0.3, meleeHeal: 0.15 }, rare: true, max: 3 },
-  { id: 'overclocked', name: 'Overclocked', desc: 'Grenade, melee, class and super all charge 30% faster', fx: { grenadeRate: 0.3, meleeRate: 0.3, classRate: 0.3, superRate: 0.3 }, rare: true, max: 3 },
-  { id: 'ordnance_master', name: 'Ordnance Master', desc: '+25% heavy and +15% special weapon damage, +25% reserve ammo', fx: { heavyDmg: 0.25, specialDmg: 0.15, reserve: 0.25 }, rare: true, max: 3 },
-  { id: 'slipstream', name: 'Slipstream', desc: 'Move 12% faster, jump 12% higher, reload 15% faster, +20% airborne damage', fx: { speed: 0.12, jump: 0.12, reload: 0.15, airDmg: 0.20 }, rare: true, max: 2 },
-  { id: 'volatile_rounds', name: 'Volatile Rounds', desc: 'Weapon kills have a 25% chance to make the enemy explode', fx: { killBlast: 0.25 }, rare: true, max: 3 },
-  { id: 'shatterpoint_rounds', name: 'Shatterpoint Rounds', desc: 'Precision hits weaken the target: it takes 30% more damage for 3 s', fx: { weakenCrit: 1 }, rare: true, max: 1 },
-  { id: 'auto_loader', name: 'Auto-Loader', desc: 'Weapon kills have a 12% chance to refill the whole magazine from reserves', fx: { killReload: 0.12 }, rare: true, max: 3 },
+  { id: 'seeker_pod', name: 'Seeker Pod', desc: 'Hits may launch a homing missile at the target', fx: { seeker: 1 }, rare: true, max: 3 },
+  { id: 'deadeye_volley', name: 'Deadeye Volley', desc: 'Three precision hits in a row call down a golden bolt worth twice the third hit', fx: { deadeye: 1 }, rare: true, max: 3 },
+  { id: 'death_from_above', name: 'Death from Above', desc: 'Weapon hits while airborne call lightning onto the target', fx: { skyfall: 1 }, rare: true, max: 3 },
+  { id: 'giants_fall', name: "Giant's Fall", desc: 'A weapon hit on a boss above half health tears 2% off it (once every 3 s)', fx: { giant: 1 }, rare: true, max: 3 },
+  // allies and things that circle you
+  { id: 'sentry_frame', name: 'Sentry Frame', desc: 'A turret deploys beside you each wave and shoots for you. Its kills set off your on-kill boons', fx: { sentry: 1 }, rare: true, max: 3 },
+  { id: 'ghost_swarm', name: 'Ghost Swarm', desc: 'Two drones circle you and shoot nearby enemies (one more per stack)', fx: { swarm: 1 }, rare: true, max: 3 },
+  { id: 'orbit_blades', name: 'Orbit Blades', desc: 'Two blades whirl around you and cut whatever they touch (one more per stack)', fx: { blades: 1 }, rare: true, max: 3 },
+  // kills
+  { id: 'frost_nova', name: 'Frost Nova', desc: 'Kills may burst into frost, freezing enemies nearby', fx: { frostNova: 1 }, rare: true, max: 3 },
+  { id: 'contagion', name: 'Contagion', desc: 'When an enemy your boons set burning, poisoned or bleeding dies, it passes that on to others nearby', fx: { contagion: 1 }, rare: true, max: 3 },
+  { id: 'apex_predator', name: 'Apex Predator', desc: 'Killing an elite or a boss starts a 10 s frenzy: +30% weapon damage and faster reloads', fx: { frenzy: 1 }, rare: true, max: 3 },
+  { id: 'heavy_ordnance', name: 'Heavy Ordnance', desc: 'Heavy weapon kills scatter bomblets around the corpse', fx: { bomblets: 1 }, rare: true, max: 3 },
   { id: 'seismic_knuckles', name: 'Seismic Knuckles', desc: 'Melee kills release a shockwave', fx: { meleeBlast: 1 }, rare: true, max: 3 },
+  { id: 'auto_loader', name: 'Auto-Loader', desc: 'Weapon kills have a 12% chance to refill the whole magazine from reserves', fx: { killReload: 0.12 }, rare: true, max: 3 },
   { id: 'ashes_to_embers', name: 'Ashes to Embers', desc: 'Grenade, melee and super kills cut grenade and melee cooldowns by 10%', fx: { abilityRefund: 0.10 }, rare: true, max: 3 },
+  // abilities, movement, defense, orbs
+  { id: 'aftershock', name: 'Aftershock', desc: 'Using a grenade, melee or class ability fires sparks at nearby enemies', fx: { aftershock: 1 }, rare: true, max: 3 },
+  { id: 'bandolier', name: 'Bandolier', desc: 'Picking up ammo recharges 25% of your grenade, melee and class ability', fx: { bandolier: 1 }, rare: true, max: 3 },
+  { id: 'wake_of_fire', name: 'Wake of Fire', desc: 'Sprinting leaves a trail of fire behind you', fx: { wake: 1 }, rare: true, max: 3 },
+  { id: 'battering_ram', name: 'Battering Ram', desc: 'Sprinting into an enemy rams it: heavy damage and a stagger', fx: { ram: 1 }, rare: true, max: 3 },
+  { id: 'aegis_burst', name: 'Aegis Burst', desc: 'When your shield breaks, a shockwave tears into enemies around you (6 s recharge)', fx: { shieldBurst: 1 }, rare: true, max: 3 },
+  { id: 'overflow', name: 'Overflow', desc: 'Healing past full health becomes an overshield', fx: { overheal: 1 }, rare: true, max: 2 },
+  { id: 'beacon', name: 'Beacon', desc: '+1 boon orb every round', fx: { dropExtra: 1 }, rare: true, max: 1 },
   // H30b: exotic boons. Never in a normal orb; a boss kill always leaves a boss orb that offers three of them. Each stacks up to `max`.
   { id: 'phoenix_rite', name: 'Phoenix Rite', desc: 'Once per wave, survive a killing blow at 1 health', fx: { phoenix: 1 }, exotic: true, max: 3 },
   { id: 'heart_of_the_storm', name: 'Heart of the Storm', desc: 'Kills arc lightning to 2 nearby enemies for half the dead enemy\'s health', fx: { stormKill: 2 }, exotic: true, max: 3 },
-  { id: 'undying_will', name: 'Undying Will', desc: '+30% maximum health, faster recovery and kills restore 4% health', fx: { hpMax: 0.30, regen: 0.30, killHeal: 0.04 }, exotic: true, max: 3 },
-  { id: 'eternity_engine', name: 'Eternity Engine', desc: 'Grenade, melee, class and super all charge 50% faster', fx: { grenadeRate: 0.5, meleeRate: 0.5, classRate: 0.5, superRate: 0.5 }, exotic: true, max: 3 },
-  { id: 'worldbreaker', name: 'Worldbreaker', desc: '+15% damage to everything and +20% to bosses, elites and the nearly dead', fx: { dmg: 0.15, bossDmg: 0.20, eliteDmg: 0.20, execute: 0.20 }, exotic: true, max: 3 },
-  { id: 'aegis_of_ages', name: 'Aegis of Ages', desc: '+40% maximum shield, and take about 12% less damage with your shield up', fx: { shieldMax: 0.40, shieldGuard: 0.14 }, exotic: true, max: 3 },
-  // U38b: more exotic boons
-  { id: 'pantheon', name: 'Pantheon of Elements', desc: 'Hits burn, poison, slow toward a freeze and jolt', fx: { burnDot: 0.20, toxic: 0.10, cryo: 1, staticJolt: 1 }, exotic: true, max: 2 },
-  { id: 'hydras_maw', name: "Hydra's Maw", desc: 'Primary weapons fire two stacks of Multishot, and bullets bounce to a second enemy', fx: { multishot: 2, ricochet: 1 }, exotic: true, max: 2 },
-  { id: 'godslayer', name: 'Godslayer', desc: '+35% damage to bosses, elites and minibosses, and +20% precision damage', fx: { bossDmg: 0.35, eliteDmg: 0.35, precDmg: 0.20 }, exotic: true, max: 3 },
-  { id: 'bottomless_arsenal', name: 'Bottomless Arsenal', desc: '+50% magazine, +30% reserves, reload 35% faster, and kills refill 8% of the magazine', fx: { mag: 0.50, reserve: 0.30, reload: 0.35, gravePct: 0.08 }, exotic: true, max: 2 },
-  { id: 'reapers_verdict', name: "Reaper's Verdict", desc: 'Your weapon hits instantly kill unshielded non-boss enemies below 12% health', fx: { cull: 0.12 }, exotic: true, max: 2 },
   { id: 'dying_star', name: 'Dying Star', desc: 'A solar nova bursts from you every 8 s: 25% of nearby enemies\' health (1.5% for bosses)', fx: { nova: 1 }, exotic: true, max: 3 },
   { id: 'stormcallers_crown', name: "Stormcaller's Crown", desc: 'Every 3 s lightning strikes the nearest enemy for 30% of its health (1% for bosses)', fx: { bolt: 1 }, exotic: true, max: 3 },
-  { id: 'blood_of_the_traveler', name: 'Blood of the Traveler', desc: 'Kills restore 10% health and shield and add 2% to your super', fx: { killHeal: 0.10, killShield: 0.10, killSuper: 2 }, exotic: true, max: 2 },
-  { id: 'avatar_of_war', name: 'Avatar of War', desc: '+50% super damage, +30% grenade and melee damage, and your super charges 50% faster', fx: { superDmg: 0.50, abilityDmg: 0.30, superRate: 0.5 }, exotic: true, max: 2 },
-  { id: 'last_city_oath', name: 'Oath of the Last City', desc: 'Once per wave survive a killing blow, +20% maximum health, and take far less damage below 30% health', fx: { phoenix: 1, hpMax: 0.20, lowGuard: 0.50 }, exotic: true, max: 2 },
+  { id: 'meteor_rain', name: 'Meteor Rain', desc: 'Every 12 s meteors crash down on enemies around you', fx: { meteor: 1 }, exotic: true, max: 3 },
+  { id: 'reapers_verdict', name: "Reaper's Verdict", desc: 'Your weapon hits instantly kill unshielded non-boss enemies below 12% health', fx: { cull: 0.12 }, exotic: true, max: 2 },
+  { id: 'hydras_maw', name: "Hydra's Maw", desc: 'Primary weapons fire two stacks of Multishot, and bullets bounce to a second enemy', fx: { multishot: 2, ricochet: 1 }, exotic: true, max: 2 },
+  { id: 'pantheon', name: 'Pantheon of Elements', desc: 'Hits burn, poison, slow toward a freeze and jolt', fx: { burnDot: 0.20, toxic: 0.10, cryo: 1, staticJolt: 1 }, exotic: true, max: 2 },
+  { id: 'echo_of_oryx', name: 'Echo of Oryx', desc: 'Elites you kill rise as Taken shades and fight for you for 18 s', fx: { echo: 1 }, exotic: true, max: 2 },
+  { id: 'singularity', name: 'Singularity', desc: 'Kills may collapse into a void well that drags enemies in and crushes them', fx: { singularity: 1 }, exotic: true, max: 3 },
+  { id: 'mirror_guardian', name: 'Mirror Guardian', desc: 'Your grenade, melee and super hits strike a second time for 40% of the damage', fx: { mirror: 1 }, exotic: true, max: 2 },
+  { id: 'eternity_engine', name: 'Eternity Engine', desc: 'Kills during your super add time to it', fx: { superExtend: 1 }, exotic: true, max: 3 },
+  { id: 'aegis_of_ages', name: 'Aegis of Ages', desc: 'Every 15 s a ward forms: it blocks the next hit completely and bursts outward', fx: { ward: 1 }, exotic: true, max: 3 },
+  { id: 'fortune_of_the_nine', name: 'Fortune of the Nine', desc: 'Every boon that rolls a chance gets a second try', fx: { fortune: 1 }, exotic: true, max: 2 },
+  // pacts: a large gain with a real price
+  { id: 'glass_pact', name: 'Glass Pact', desc: 'Pact: you deal double damage, but your maximum health and shield are halved', fx: { glassPact: 1 }, exotic: true, max: 1, pact: true },
+  { id: 'gamblers_pact', name: "Gambler's Pact", desc: 'Pact: grenade, melee and class cooldowns are halved, but each wave one of them is locked', fx: { gambler: 1 }, exotic: true, max: 1, pact: true },
 ];
 export const BOON_BY_ID = Object.fromEntries(BOONS.map((b) => [b.id, b]));
 /** 'common', 'rare' or 'exotic'. */
@@ -133,16 +136,11 @@ export function findBoon(text) {
 /** Fixed numbers the effect code reads (not per stack). Kept here so tuning never touches game code. */
 export const BOON_CONST = {
   momentumMax: 10, momentumSecs: 5,      // Momentum: stacks of kill bonus, and how long each lasts
-  lastStandBelow: 0.30, executeBelow: 0.30,
-  closeRange: 10, farRange: 25, lastRoundsBelow: 0.25,
-  rushSecs: 3, frostSecs: 2, frostMax: 0.8, // Frostbite slows at most 80%
-  ricochetDmg: 0.30, ricochetRange: 9,    // Ricochet Rounds: damage fraction and search radius (m)
+  ricochetDmg: 0.30, ricochetRange: 9,    // Hydra's Maw: bounce damage fraction and search radius (m)
   crownBlastRadius: 4, crownBlastDmg: 0.6, // Crown Detonation: radius (m) and fraction of the kill's damage
-  scorchSecs: 4,
-  killBlastRadius: 4, killBlastDmg: 0.4,  // Volatile Rounds: radius (m) and share of the dead enemy's health
   meleeBlastRadius: 5, meleeBlastDmg: 0.5, // Seismic Knuckles
   cullMax: 0.30,                          // Reaper's Verdict never reaches higher than this health fraction
-  toughnessFloor: 0.2, reloadFloor: 0.25,  // damage taken never below 20%, reload time never below 25%
+  reloadFloor: 0.25,                      // reload time never below 25%
 };
 
 // ---------- the run inventory ----------
@@ -182,13 +180,12 @@ export function boonTotals(run) {
   return t;
 }
 const g = (t, k) => t[k] || 0;
-/** The multiplier each charge runs at: 1 with no boon, 2 with one, 3 with two. */
-export const chargeMult = (t, kind) => 1 + g(t, `${kind}Rate`);
-/** Damage taken multiplier: 1 with no boon; 10% per stack as a share (1 / (1 + 0.1n)), so it falls forever but never reaches 0. */
-export const damageTakenMult = (t, shieldUp = false, low = false) => Math.max(BOON_CONST.toughnessFloor, 1 / Math.max(0.5, 1 + g(t, 'toughness') + (shieldUp ? g(t, 'shieldGuard') : 0) + (low ? g(t, 'lowGuard') : 0)));
+/** The multiplier each charge runs at: 1 with no boon, 1.2 with one Quickening. Gambler's Pact doubles grenade, melee and class. */
+export const chargeMult = (t, kind) => (1 + g(t, `${kind}Rate`)) * (kind !== 'super' && g(t, 'gambler') ? 2 : 1);
 export const reserveMult = (t) => 1 + g(t, 'reserve');
-/** Grenade, melee and super damage (weapons go through damageMult). */
-export const abilityMult = (t, source) => 1 + (source === 'ability' || source === 'melee' ? g(t, 'abilityDmg') : source === 'super' ? g(t, 'superDmg') : 0);
+/** Glass Pact: damage dealt and the health and shield it leaves you. */
+export const pactDamage = (t) => (g(t, 'glassPact') ? 2 : 1);
+export const pactHealth = (t) => (g(t, 'glassPact') ? 0.5 : 1);
 /** U38 timed exotics: Dying Star and Stormcaller's Crown. `hp` and `boss` are shares of the target's maximum health. */
 export const PULSES = {
   nova: { secs: 8, range: 9, targets: 24, hp: 0.25, boss: 0.015, element: 'solar' },
@@ -201,10 +198,7 @@ export const pulseDamage = (kind, maxHp, boss) => maxHp * (boss ? PULSES[kind].b
 export const cullable = (t, frac, boss = false, shield = 0) => !boss && !(shield > 0) && frac > 0 && frac < Math.min(BOON_CONST.cullMax, g(t, 'cull'));
 /** Reload time multiplier: 20% faster per stack as a rate, never below the floor. */
 export const reloadTimeMult = (t) => Math.max(BOON_CONST.reloadFloor, 1 / (1 + g(t, 'reload')));
-export const magMult = (t) => 1 + g(t, 'mag');
-export const shieldMult = (t) => 1 + g(t, 'shieldMax');
-export const speedMult = (t) => 1 + g(t, 'speed');
-export const jumpMult = (t) => 1 + g(t, 'jump');
+export const shieldMult = (t) => (1 + g(t, 'shieldMax')) * pactHealth(t);
 /** Multishot: bullets per trigger pull for a gun that fires `base`. Each stack adds half the base (at least 1); 4 stacks at most. `extra` are the bullets past the base, which deal MULTISHOT_EXTRA_DMG of a normal bullet. */
 export const MULTISHOT_EXTRA_DMG = 0.5, MULTISHOT_MAX_STACKS = 4;
 export function shotCount(t, base = 1) {
@@ -214,33 +208,17 @@ export function shotCount(t, base = 1) {
 }
 /** Extra boon orbs a round from Beacon (never more than +1). */
 export const extraDrops = (t) => Math.min(1, Math.round(g(t, 'dropExtra')));
-export const specialDropMult = (t) => 1 + g(t, 'specialDrop');
-/** Frostbite: the slow fraction one hit applies, never above frostMax. 0 when the boon is not held. */
-export const frostSlow = (t) => Math.min(BOON_CONST.frostMax, g(t, 'frost'));
 
 /**
- * The outgoing damage multiplier for one hit. `ctx`: { boss, elite, targetFrac (target health 0-1), selfFrac (own health 0-1), momentumStacks, shieldDown, crit, slot, dist (m), airborne, magFrac (rounds left 0-1) }.
- * All additive terms add to one bonus, so many stacks grow it linearly (never exponentially).
+ * The outgoing damage multiplier for one weapon hit. `ctx`: { crit, targetFrac (target health 0-1), momentumStacks }.
+ * Additive terms share one bonus, so many stacks grow it linearly; Glass Pact doubles the result.
  */
 export function damageMult(t, ctx = {}) {
-  let bonus = 0;
-  bonus += g(t, 'dmg');
+  let bonus = g(t, 'dmg');
   if (ctx.crit) bonus += g(t, 'precDmg');
-  if (ctx.slot) bonus += g(t, `${ctx.slot}Dmg`);
-  if (ctx.dist != null && ctx.dist <= BOON_CONST.closeRange) bonus += g(t, 'closeDmg');
-  if (ctx.dist != null && ctx.dist >= BOON_CONST.farRange) bonus += g(t, 'farDmg');
-  if (ctx.airborne) bonus += g(t, 'airDmg');
-  if (ctx.selfFrac != null && ctx.selfFrac >= 0.99) bonus += g(t, 'healthyDmg');
-  if (ctx.boss === false && ctx.elite === false) bonus += g(t, 'minorDmg');
-  if (ctx.magFrac != null && ctx.magFrac <= BOON_CONST.lastRoundsBelow) bonus += g(t, 'lastRounds');
   if (ctx.targetFrac != null && ctx.targetFrac >= 0.99) bonus += g(t, 'opener');
-  if (ctx.shieldDown) bonus += g(t, 'exposed');
-  if (ctx.boss) bonus += g(t, 'bossDmg');
-  if (ctx.elite) bonus += g(t, 'eliteDmg');
-  if (ctx.targetFrac != null && ctx.targetFrac < BOON_CONST.executeBelow) bonus += g(t, 'execute');
-  if (ctx.selfFrac != null && ctx.selfFrac < BOON_CONST.lastStandBelow) bonus += g(t, 'lastStand');
   bonus += g(t, 'momentum') * Math.min(BOON_CONST.momentumMax, ctx.momentumStacks || 0);
-  return 1 + bonus;
+  return (1 + bonus) * pactDamage(t);
 }
 
 // ---------- the offer ----------
@@ -271,8 +249,8 @@ export function rollOffer(rnd = Math.random, weaponPool = [], size = BOON_OFFER_
 export function rollOffers(members, rnd = Math.random, weaponPool = [], opts = {}) {
   return Object.fromEntries(members.map((m) => [m, rollOffer(rnd, weaponPool, BOON_OFFER_SIZE, opts)]));
 }
-/** Which option is taken on timeout: the first. */
-export const autoPick = (offer) => { if (!offer?.length) throw new Error('autoPick: empty offer'); return 0; };
+/** Which option is taken on timeout: the first that is not a pact (a trade-off is never taken unasked). */
+export const autoPick = (offer) => { if (!offer?.length) throw new Error('autoPick: empty offer'); return Math.max(0, offer.findIndex((o) => !BOON_BY_ID[o.id]?.pact)); };
 /** Applies an offer option to the run. Returns the option applied. */
 export function applyOption(run, option) {
   if (option.kind === 'boon') addBoon(run, option.id);

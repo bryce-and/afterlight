@@ -4437,24 +4437,24 @@ test('U24 boons: stacking adds the same amount again (two Quickening = 1.4x mele
 
 test('U24 boons: unlimited stacks stay finite (high-stack formulas)', () => {
   const run = BN.newBoonRun();
-  for (let i = 0; i < 200; i++) { BN.addBoon(run, 'juggernaut'); BN.addBoon(run, 'quickhands'); BN.addBoon(run, 'momentum'); }
+  for (let i = 0; i < 200; i++) { BN.addBoon(run, 'plating'); BN.addBoon(run, 'quickhands'); BN.addBoon(run, 'momentum'); }
   const t = BN.boonTotals(run);
-  const dt = BN.damageTakenMult(t); ok(dt >= BN.BOON_CONST.toughnessFloor && dt <= 1, 'damage taken floors');
+  eq(PRC.plated(20, t.plate), 5, 'damage taken floors');
   const rl = BN.reloadTimeMult(t); ok(rl >= BN.BOON_CONST.reloadFloor && rl <= 1, 'reload floors');
   const m = BN.damageMult(t, { momentumStacks: 99 }); ok(Number.isFinite(m) && m > 1, 'damage finite');
-  eq(BN.damageTakenMult({}), 1); eq(BN.reloadTimeMult({}), 1);
+  eq(BN.reloadTimeMult({}), 1);
 });
 
 test('U24 boons: damage bonuses add (boss, elite, opener, momentum)', () => {
   const run = BN.newBoonRun();
-  for (const id of ['apex_predator', 'worldbreaker', 'first_strike', 'momentum']) BN.addBoon(run, id);
+  for (const id of ['marksman', 'sharpshooter', 'first_strike', 'momentum']) BN.addBoon(run, id);
   const t = BN.boonTotals(run);
-  eq(BN.damageMult({}, { boss: true }), 1, 'no boons = 1');
-  near(BN.damageMult(t, {}), 1.15, 1e-9);
-  near(BN.damageMult(t, { boss: true }), 1.50, 1e-9);
-  near(BN.damageMult(t, { elite: true }), 1.50, 1e-9);
-  near(BN.damageMult(t, { targetFrac: 1 }), 1.45, 1e-9); near(BN.damageMult(t, { targetFrac: 0.5 }), 1.15, 1e-9);
-  near(BN.damageMult(t, { momentumStacks: 5 }), 1.20, 1e-9); near(BN.damageMult(t, { momentumStacks: 50 }), 1.25, 1e-9, 'momentum caps at 10 stacks');
+  eq(BN.damageMult({}, { crit: true }), 1, 'no boons = 1');
+  near(BN.damageMult(t, {}), 1.05, 1e-9);
+  near(BN.damageMult(t, { crit: true }), 1.15, 1e-9);
+  near(BN.damageMult(t, { targetFrac: 1 }), 1.35, 1e-9); near(BN.damageMult(t, { targetFrac: 0.5 }), 1.05, 1e-9);
+  near(BN.damageMult(t, { momentumStacks: 5 }), 1.10, 1e-9); near(BN.damageMult(t, { momentumStacks: 50 }), 1.15, 1e-9, 'momentum caps at 10 stacks');
+  BN.addBoon(run, 'glass_pact'); near(BN.damageMult(BN.boonTotals(run), {}), 2.10, 1e-9, 'Glass Pact doubles');
 });
 
 test('U24 boons: offers roll per member, are distinct, and are reproducible from the rng', () => {
@@ -4923,7 +4923,7 @@ test('U31 /effect boons (was /give): names, counts, and the elemental rounds boo
   runCmd31('/effect burning_rounds', ctx); eq(calls[1], ['burning_rounds', 1]);
   runCmd31('/effect toxic 500', ctx); eq(calls[2], ['toxic_rounds', 99], 'the count is capped at 99');
   ok(comp31('/effect cryo').some((l) => l.includes('cryo_rounds')), 'Tab completes boon ids');
-  for (const id of ['cryo_rounds', 'burning_rounds', 'toxic_rounds', 'static_rounds', 'devouring_rounds', 'threadneedle_rounds', 'blast_rounds']) ok(BN.BOON_BY_ID[id], id);
+  for (const id of ['cryo_rounds', 'burning_rounds', 'toxic_rounds', 'static_rounds', 'threadneedle_rounds', 'blast_rounds']) ok(BN.BOON_BY_ID[id], id);
   const t = BN.boonTotals({ boons: { cryo_rounds: 2, burning_rounds: 1 } }); eq([t.cryo, t.burnDot], [2, 0.18]);
 });
 test('U39 /effect boons carry into later missions and fresh runs, never the Crucible', () => {
@@ -4972,7 +4972,7 @@ test('U31: Crucible supers one-shot in the core, ticks stay small, Well is soft'
 });
 
 test('H30b offers: single-use and capped boons leave the pool, boss orbs are exotic, orb ids', () => {
-  for (const id of ['static_rounds', 'devouring_rounds', 'threadneedle_rounds']) eq(BN.boonMax(id), 1, `${id} is single use`);
+  for (const id of ['static_rounds', 'threadneedle_rounds', 'glass_pact', 'gamblers_pact']) eq(BN.boonMax(id), 1, `${id} is single use`);
   eq(BN.boonMax('multishot'), 4); eq(BN.boonMax('beacon'), 1); eq(BN.boonMax('marksman'), BN.STACK_CAP, 'plain stacking boons stop at the cap');
   const held = { static_rounds: 1, multishot: 4, marksman: 5 };
   eq(BN.boonOpen({ boons: held }, 'static_rounds'), false); eq(BN.boonOpen({ boons: held }, 'multishot'), false); eq(BN.boonOpen({ boons: held }, 'marksman'), false);
@@ -5028,7 +5028,7 @@ test('U39 procs: chances, coefficients and stacking', () => {
 test('U39 procs: a chain ends two links deep, and every on-hit boon can fire', () => {
   const all = Object.fromEntries(Object.keys(PRC.ONHIT).map((k) => [k, 1]));
   eq(PRC.rollOnHit(all, { coef: 1, depth: 0 }, () => 0).sort(), Object.keys(PRC.ONHIT).sort());
-  eq(PRC.rollOnHit(all, { coef: 1, depth: 1 }, () => 0).length, 6, 'the first link can still proc');
+  eq(PRC.rollOnHit(all, { coef: 1, depth: 1 }, () => 0).length, 7, 'the first link can still proc');
   eq(PRC.rollOnHit(all, { coef: 1, depth: PRC.PROC.maxDepth }, () => 0), [], 'the second cannot');
   ok(PRC.childCoef(1) < 1);
   eq(PRC.rollOnHit(all, { coef: 1, depth: 0 }, () => 0.999), ['leech'], 'only the certain one');
@@ -5041,15 +5041,40 @@ test('U39 commons: every triggered common has numbers or a rule behind it', () =
   for (const b of BN.BOONS.filter((x) => BN.boonTier(x) === 'common')) for (const k of Object.keys(b.fx)) ok(known.has(k), `${b.id}: ${k}`);
 });
 
-test('U38 new rare and exotic boons: trade-offs, culling and timed pulses', () => {
+test('U38/U39 culling and timed pulses', () => {
   const of = (id, n = 1) => BN.boonTotals({ boons: { [id]: n } });
-  near(BN.damageMult(of('glass_cannon')), 1.2, 1e-9); near(BN.damageTakenMult(of('glass_cannon')), 1 / 0.87, 1e-9, 'takes more');
-  ok(BN.damageTakenMult({ toughness: -5 }) === 2, 'a damage penalty never runs away');
   const c = of('reapers_verdict');
   eq([BN.cullable(c, 0.10), BN.cullable(c, 0.20), BN.cullable(c, 0.10, true), BN.cullable(c, 0.10, false, 50), BN.cullable({}, 0.01)], [true, false, false, false, false]);
   eq(BN.cullable(of('reapers_verdict', 9), 0.31), false, 'capped');
   eq([BN.pulseEvery({}, 'nova'), BN.pulseEvery(of('dying_star'), 'nova'), BN.pulseEvery(of('dying_star', 2), 'nova'), BN.pulseEvery(of('stormcallers_crown'), 'bolt')], [0, 8, 4, 3]);
   near(BN.pulseDamage('nova', 1000, false), 250); near(BN.pulseDamage('nova', 1000, true), 15); near(BN.pulseDamage('bolt', 1000, true), 10);
+});
+
+test('U39 pacts: a large gain with a price, and never taken by a timeout', () => {
+  const of = (...ids) => BN.boonTotals({ boons: Object.fromEntries(ids.map((i) => [i, 1])) });
+  eq([BN.pactDamage(of('glass_pact')), BN.pactHealth(of('glass_pact')), BN.shieldMult(of('glass_pact'))], [2, 0.5, 0.5]);
+  eq([BN.pactDamage({}), BN.pactHealth({})], [1, 1]);
+  const g = of('gamblers_pact');
+  eq(['grenade', 'melee', 'class', 'super'].map((k) => BN.chargeMult(g, k)), [2, 2, 2, 1]);
+  eq(BN.autoPick([{ kind: 'boon', id: 'glass_pact' }, { kind: 'boon', id: 'phoenix_rite' }]), 1);
+  eq(BN.autoPick([{ kind: 'boon', id: 'glass_pact' }]), 0, 'a lone pact is still picked');
+  eq(BN.BOONS.filter((b) => b.pact).map((b) => b.id), ['glass_pact', 'gamblers_pact']);
+});
+
+test('U39 relics: Fortune retries, counts and timers', () => {
+  near(PRC.lucky(0.2, 0), 0.2, 1e-9); near(PRC.lucky(0.2, 1), 0.36, 1e-9); eq(PRC.lucky(1, 2), 1); eq(PRC.lucky(0, 2), 0);
+  eq(PRC.rollOnHit({ sticky: 1 }, { coef: 1 }, () => 0.08), [], 'just over a 6% chance');
+  eq(PRC.rollOnHit({ sticky: 1, fortune: 1 }, { coef: 1 }, () => 0.08), ['sticky'], 'a second try covers it');
+  eq([0, 1, 3].map(PRC.swarmCount), [0, 2, 4]); eq([0, 1, 3].map(PRC.bladeCount), [0, 2, 4]); eq([0, 1, 2, 9].map(PRC.shadeCap), [0, 2, 3, PRC.CAPS.shades]);
+  eq([1, 2, 3].map(PRC.aftershockCount), [2, 4, 6]); eq([PRC.meteorEvery(1), PRC.meteorEvery(2), PRC.wardEvery(3)], [12, 6, 5]);
+});
+
+test('U39 relics: no two boons share an id or a set of effects, and at most 8 are plain stats', () => {
+  const sig = BN.BOONS.map((b) => JSON.stringify(Object.entries(b.fx).sort()));
+  eq(new Set(sig).size, BN.BOONS.length, 'no two identical effects');
+  const plain = new Set(['dmg', 'precDmg', 'reload', 'hpMax', 'shieldMax', 'grenadeRate', 'meleeRate', 'classRate', 'superRate', 'reserve']);
+  const flat = BN.BOONS.filter((b) => Object.keys(b.fx).every((k) => plain.has(k)));
+  ok(flat.length <= 8, flat.map((b) => b.id).join(', '));
 });
 
 test('U38 bows: every swap pool holds a legendary bow and the exotic bows, and bows come up often', () => {
@@ -5084,13 +5109,9 @@ test('U38 earned weapons: swaps offer Crucible and dungeon legendaries and the m
   for (const n of ['Blight Edge', 'Anarchy', "Sovereign's Gaze"]) { const w = pool.find((x) => x.name === n); ok(w?.exotic, n); eq(BRUN.itemForOption(w, 200, pool).slot, w.slot, n); }
 });
 
-test('H30b scale-back: starting values are smaller, stacks still add linearly', () => {
-  const run = BN.newBoonRun();
-  BN.addBoon(run, 'soul_harvest'); eq(BN.boonTotals(run).killSuper, 2, 'one Soul Harvest = 2% super per kill');
-  BN.addBoon(run, 'soul_harvest'); eq(BN.boonTotals(run).killSuper, 4, 'two = 4%');
+test('H30b/U39: stacks still add linearly', () => {
   const r2 = BN.newBoonRun(); for (let i = 0; i < 4; i++) BN.addBoon(r2, 'quickening'); near(BN.chargeMult(BN.boonTotals(r2), 'super'), 1.8, 1e-9, 'four stacks, 20% each');
-  const r3 = BN.newBoonRun(); BN.addBoon(r3, 'worldbreaker'); BN.addBoon(r3, 'worldbreaker');
-  near(BN.damageMult(BN.boonTotals(r3), { boss: true }), 1 + 2 * (0.15 + 0.20), 1e-9, 'exotic boons stack too');
+  BN.addBoon(r2, 'sentry_frame'); BN.addBoon(r2, 'sentry_frame'); eq(BN.boonTotals(r2).sentry, 2);
 });
 
 test('H30c Postmaster dismantle: pays glimmer, removes the item, refuses locked and unknown', () => {

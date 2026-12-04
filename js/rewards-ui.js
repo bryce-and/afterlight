@@ -196,7 +196,7 @@ export function openBoonMenu({ wave, tier = 'common', offer, held = {}, items = 
     const card = (o, i) => {
       if (o.kind === 'boon') {
         const b = BOON_BY_ID[o.id], n = held[o.id] || 0, max = boonMax(o.id);
-        return `<div class="rw-pick bn-card" data-i="${i}" role="button" tabindex="0"><div class="bn-key">${i + 1}</div><div class="bn-name">${esc(b.name)}</div><p class="bn-desc">${esc(b.desc)}</p><div class="bn-held">${n ? `Held x${n}  ·  taking it makes x${n + 1} of ${max}` : max === 1 ? 'New' : `New  ·  up to x${max}`}</div></div>`;
+        return `<div class="rw-pick bn-card${b.pact ? ' pact' : ''}" data-i="${i}" role="button" tabindex="0"><div class="bn-key">${i + 1}</div>${b.pact ? '<div class="bn-tag">Pact  ·  a trade-off</div>' : ''}<div class="bn-name">${esc(b.name)}</div><p class="bn-desc">${esc(b.desc)}</p><div class="bn-held">${n ? `Held x${n}  ·  taking it makes x${n + 1} of ${max}` : max === 1 ? 'New' : `New  ·  up to x${max}`}</div></div>`;
       }
       const it = items[i];
       return `<div class="rw-pick bn-card weapon${o.exotic ? ' exo' : ''}" data-i="${i}" role="button" tabindex="0"><div class="bn-key">${i + 1}</div><div class="bn-tag">${o.exotic ? 'Exotic weapon' : 'Legendary weapon'}  ·  replaces your ${esc(o.slot)} weapon</div>${it ? itemCard(it) : `<div class="bn-name">${esc(o.name)}</div>`}<div class="bn-ask">Replace ${esc(current[o.slot] || `your ${o.slot} weapon`)} for the rest of this run? Click again to confirm.</div></div>`;

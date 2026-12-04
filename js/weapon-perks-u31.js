@@ -87,6 +87,6 @@ export const weaponPerkMethods = {
 
   /** Per frame: how long the Guardian has stood still (Anchored). */
   perkTick(dt) {
-    roundsTick(); // U31: Burning and Toxic Rounds damage over time
+    roundsTick(dt); // U31: Burning and Toxic Rounds damage over time
     this.perkStill = Math.hypot(this.vel.x, this.vel.z) < 0.3 && this.onGround ? (this.perkStill || 0) + dt : 0; },
 };

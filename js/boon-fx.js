@@ -6,8 +6,11 @@ import { ELEMENTS } from './data.js';
 import { lightning, sparks, ringFx } from './effects.js';
 import { dealDamage, enemiesNear, explode } from './game.js';
 import { groundAt } from './colliders.js';
-import { PROC, CAPS, FX, rollOnHit, childCoef, canProc, weaponCoef, stacked, hyperbolic, hpDamage, lastBreathCooldown, fireworkCount } from './proc.js';
+import { launchSeeker, relicZones } from './boon-relics.js';
+import { PROC, CAPS, FX, lucky, rollOnHit, childCoef, canProc, weaponCoef, stacked, hyperbolic, hpDamage, lastBreathCooldown, fireworkCount } from './proc.js';
 
+/** The ground zones of this run's commons and relics, for the fireteam snapshot. */
+export const fxZones = () => [...(G.mission?.boonState?.fx?.zones || []), ...relicZones()];
 export const newFxState = () => ({
   scene: null, delayed: [], zones: [], motes: [], dots: new Map(), marks: new Map(), bombs: new Map(),
   kills: 0, fresh: new Map(), reloading: new Map(), fireworks: 0, fireworkAt: 0, breathAt: 0, retortAt: 0,
@@ -61,6 +64,8 @@ function onHit(P, t, e, dmg, point, ctx) {
       const r = FX.tremor.radius + FX.tremor.radiusStep * (t.tremor - 1), at = centre(e);
       ringFx(at.clone().setY(groundAt(at.x, at.z) + 0.1), r, 0xd8c29a, 0.4);
       for (const x of enemiesNear(at, r, 8)) { if (!x.isGuardian) x.stagger?.(FX.tremor.stagger); procDamage(P, x, dmg * FX.tremor.of, ctx); }
+    } else if (k === 'seeker') {
+      launchSeeker(P, t, e, dmg);
     } else if (k === 'mark') {
       S.marks.set(e, G.time + FX.mark.secs);
       ringFx(centre(e), (e.radius || 0.6) * 1.8, 0xff3355, 0.5);
@@ -133,21 +138,21 @@ function addMote(S, pos) {
   S.motes.push({ pos: p, until: G.time + FX.mote.life, mesh });
 }
 
-/** After a kill. Kills made by a boon count and drop motes, but never start another corpse explosion. */
+/** After a kill. Kills made by a boon count and drop motes, but never start another corpse explosion; an ally's kills (`o.ally`) do. */
 export function fxKill(P, t, e, o) {
-  const S = state(), direct = o.source !== 'perk', boss = !!e.isBoss;
+  const S = state(), direct = o.source !== 'perk' || !!o.ally, boss = !!e.isBoss;
   S.combatAt = G.time;
   S.marks.delete(e); S.dots.delete(e);
-  if (t.mote && Math.random() < FX.mote.chance) addMote(S, e.pos);
+  if (t.mote && Math.random() < lucky(FX.mote.chance, t.fortune)) addMote(S, e.pos);
   if (t.banner && ++S.kills % FX.banner.every === 0) addZone(S, 'banner', P.pos, FX.banner.radius + FX.banner.radiusStep * (t.banner - 1), FX.banner.secs, 0xffc94d);
-  if (t.harvest && Math.random() < hyperbolic(FX.harvest.per, t.harvest)) P.cd.grenade = 0;
+  if (t.harvest && Math.random() < lucky(hyperbolic(FX.harvest.per, t.harvest), t.fortune)) P.cd.grenade = 0;
   if (!direct) return;
   const maxHp = e.maxHp || 100;
-  if (t.gas && Math.random() < FX.gas.chance) {
+  if (t.gas && Math.random() < lucky(FX.gas.chance, t.fortune)) {
     const r = FX.gas.radius + FX.gas.radiusStep * (t.gas - 1);
     addZone(S, 'gas', e.pos, r, FX.gas.secs, ELEMENTS.solar.hex, { perSec: (maxHp * stacked(FX.gas.hp, FX.gas.step, t.gas)) / FX.gas.secs, boss });
   }
-  if (t.wisp && Math.random() < FX.wisp.chance) {
+  if (t.wisp && Math.random() < lucky(FX.wisp.chance, t.fortune)) {
     const at = centre(e), dmg = hpDamage(stacked(FX.wisp.hp, FX.wisp.step, t.wisp), maxHp, boss);
     ringFx(at.clone().setY(groundAt(at.x, at.z) + 0.1), FX.wisp.radius, ELEMENTS.solar.hex, FX.wisp.delay);
     later(S, FX.wisp.delay, () => {
@@ -159,7 +164,7 @@ export function fxKill(P, t, e, o) {
 
 /** True when Evasive Weave ignores this hit. */
 export function fxEvade(P, t) {
-  if (!t.evade || Math.random() >= hyperbolic(FX.evade.per, t.evade)) return false;
+  if (!t.evade || Math.random() >= lucky(hyperbolic(FX.evade.per, t.evade), t.fortune)) return false;
   sparks(P.pos.clone().setY(P.pos.y + 1), 0x9fd8ff, 14, 4, 0.07, 0.35);
   return true;
 }
