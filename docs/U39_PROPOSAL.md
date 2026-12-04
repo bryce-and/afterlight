@@ -56,3 +56,4 @@ Unit tests for every boon's trigger and stacking, chain depth and caps. `playche
 1. Replace the current list.
 2. Include trade-off pact boons.
 3. Include all allies: Sentry Frame turret, Ghost Swarm drones, Echo of Oryx risen elites.
+4. Added during build: `/effect` boons last until the game is closed or reloaded (never in the Crucible). List it in the v6.4 Update Log.

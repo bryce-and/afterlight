@@ -82,7 +82,7 @@ export const COMMANDS = {
   },
   // H30b: /effect <boon> [x] replaces boons in /give. Adds x stacks (default 1) to the run you are in.
   effect: {
-    usage: '/effect <boon name> [x]   (adds x stacks for this mission, e.g. /effect multishot 3)',
+    usage: '/effect <boon name> [x]   (adds x stacks until you close the game, e.g. /effect multishot 3)',
     options: () => BOONS.map((b) => b.id),
     run(args, ctx) {
       const cm = args.trim().match(/^(.*?)(?:\s+(\d+))?$/), count = cm[2] ? Math.min(99, Math.max(1, parseInt(cm[2], 10))) : 1;
@@ -90,7 +90,7 @@ export const COMMANDS = {
       const b = findBoon(cm[1]);
       if (!b.boon) return { ok: false, msg: b.error || `No boon named "${cm[1].trim()}".` };
       if (!ctx.giveBoon) return { ok: false, msg: 'Boons are not available here.' };
-      try { const total = ctx.giveBoon(b.boon.id, count); return { ok: true, msg: `Added ${count} x ${b.boon.name} (now x${total}) for this mission.` }; } catch (err) { return { ok: false, msg: err.message }; }
+      try { const total = ctx.giveBoon(b.boon.id, count); return { ok: true, msg: `Added ${count} x ${b.boon.name} (now x${total}) until you close the game.` }; } catch (err) { return { ok: false, msg: err.message }; }
     },
   },
   gamerule: {

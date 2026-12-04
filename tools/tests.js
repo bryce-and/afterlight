@@ -4926,6 +4926,19 @@ test('U31 /effect boons (was /give): names, counts, and the elemental rounds boo
   for (const id of ['cryo_rounds', 'burning_rounds', 'toxic_rounds', 'static_rounds', 'devouring_rounds', 'threadneedle_rounds', 'blast_rounds']) ok(BN.BOON_BY_ID[id], id);
   const t = BN.boonTotals({ boons: { cryo_rounds: 2, burning_rounds: 1 } }); eq([t.cryo, t.burnDot], [2, 0.18]);
 });
+test('U39 /effect boons carry into later missions and fresh runs, never the Crucible', () => {
+  const keep = { m: G.mission, p: G.player };
+  const P = { applyStats() {}, weapons: [] };
+  try {
+    BRUN.clearDevBoons();
+    G.mission = {}; BRUN.devGiveBoon(P, 'marksman', 2); eq(G.mission.boonRun.boons.marksman, 2);
+    eq(BRUN.restoreDevBoons(P), false, 'not added twice to the same run');
+    G.mission = {}; eq(BRUN.restoreDevBoons(P), true); eq(G.mission.boonRun.boons.marksman, 2, 'next mission');
+    BRUN.endBoonRun(G.mission); BRUN.restoreDevBoons(P); eq(G.mission.boonRun.boons.marksman, 2, 'after a run reset');
+    G.mission = { pvp: true }; eq(BRUN.restoreDevBoons(P), false); ok(!G.mission.boonRun, 'Crucible');
+  } finally { BRUN.clearDevBoons(); G.mission = keep.m; G.player = keep.p; }
+});
+
 test('U31 loot reshuffle: every perk lands in several pools, families lean toward their perks, pools stay stable', () => {
   const all = [...LEGENDARY_WEAPONS.map((l) => ({ ...l, rarity: 'legendary' })), ...NAMED_WEAPONS];
   const cnt = {};

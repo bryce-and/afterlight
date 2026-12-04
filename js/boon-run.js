@@ -43,7 +43,7 @@ export function startBoonRun(M, P, power) {
   refreshBoons(P);
 }
 /** Run over (death or clear): the inventory is gone. */
-export function endBoonRun(M) { if (M.boonRun) resetBoonRun(M.boonRun); }
+export function endBoonRun(M) { if (M.boonRun) { resetBoonRun(M.boonRun); M.boonRun.devIn = false; } }
 
 /** Combat Bows, and Leviathan's Breath (its own heavy bow family). */
 const isBow = (arch) => arch === 'bow' || arch === 'leviathan';
@@ -277,6 +277,7 @@ function pulseTick() {
 }
 /** Per frame: the timed exotic pulses and the DOT ticks. */
 export function roundsTick() {
+  restoreDevBoons(G.player);
   if (!on()) return;
   fxTick(G.player, bt());
   pulseTick();
@@ -292,13 +293,31 @@ export function roundsTick() {
     if (!d.burn && !d.toxic) dots.delete(e);
   }
 }
-/** H30b /effect: add n stacks of a boon to the current mission's run (starting one if the mission has none). */
+/** /effect boons, by id. Kept in memory only, so they last until the game is closed or reloaded; the save never sees them. */
+const devHeld = new Map();
+export const clearDevBoons = () => devHeld.clear();
+/** Puts the /effect boons into the current mission's run, once per run. Never in the Crucible. */
+export function restoreDevBoons(P) {
+  const M = G.mission;
+  if (!devHeld.size || !M || M.pvp || M.boonRun?.devIn) return false;
+  if (!M.boonRun) { M.boonRun = newBoonRun(); M.boonState = { momentum: [], rushUntil: 0, saves: 0, savesUsed: 0, lastWave: 0 }; }
+  M.boonRun.devIn = true;
+  for (const [id, n] of devHeld) for (let i = 0; i < n; i++) addBoon(M.boonRun, id);
+  cache = { run: null, picks: -1, t: {} };
+  refreshBoons(P);
+  return true;
+}
+/** H30b /effect: add n stacks of a boon to the current mission's run (starting one if the mission has none). U39: they carry on into later missions. */
 export function devGiveBoon(P, id, n = 1) {
   const M = G.mission;
-  if (!M) throw new Error('Start a mission first: boons last for the mission or level you are in.');
+  if (!M) throw new Error('Start a mission first, then the boon stays with you until you close the game.');
+  if (M.pvp) throw new Error('Boons are not available in the Crucible.');
+  restoreDevBoons(P);
   if (!M.boonRun) { M.boonRun = newBoonRun(); M.boonState = { momentum: [], rushUntil: 0, saves: 0, savesUsed: 0, lastWave: 0 }; cache = { run: null, picks: -1, t: {} }; }
   let stacks = 0;
   for (let i = 0; i < n; i++) stacks = addBoon(M.boonRun, id);
+  M.boonRun.devIn = true;
+  devHeld.set(id, (devHeld.get(id) || 0) + n);
   refreshBoons(P);
   return stacks;
 }
