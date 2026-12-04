@@ -39,6 +39,7 @@ import { buildTerrain, steepest, routeSlope, MAX_SLOPE } from '../js/terrain.js'
 import { buildNav, findPath, lineClear, heightAt, floodReach, ledgeSpots, nearestWalkable, NAV, ledgeStep, addLeapLinks } from '../js/nav.js';
 import * as AI from '../js/ai.js';
 import * as TR from '../js/tiers.js';
+import * as PRC from '../js/proc.js';
 import { fallen } from '../js/models-fallen.js';
 import { hive } from '../js/models-hive.js';
 import { cabal } from '../js/models-cabal.js';
@@ -4411,19 +4412,23 @@ const near = (a, b, tol = 1e-9, msg = '') => { if (Math.abs(a - b) > tol) throw 
 const seeded = (seed) => { let a = seed; return () => { a = (a * 1664525 + 1013904223) >>> 0; return a / 4294967296; }; };
 const WPOOL = [{ slot: 'kinetic', name: 'Legend A', exotic: false }, { slot: 'energy', name: 'Legend B', exotic: false }, { slot: 'heavy', name: 'Exo C', exotic: true }];
 
-test('U38 boons: 103 data rows (57 common, 30 rare, 16 exotic), unique ids, each with an effect', () => {
-  eq(BN.BOONS.length, 103);
-  eq(['common', 'rare', 'exotic'].map((t) => BN.BOONS.filter((b) => BN.boonTier(b) === t).length), [57, 30, 16]);
-  eq(new Set(BN.BOONS.map((b) => b.id)).size, 103, 'unique ids');
-  eq(new Set(BN.BOONS.map((b) => b.name)).size, 103, 'unique names');
+test('U39 boons: 80 data rows (34 common, 30 rare, 16 exotic), unique ids, each with an effect', () => {
+  eq(BN.BOONS.length, 80);
+  eq(['common', 'rare', 'exotic'].map((t) => BN.BOONS.filter((b) => BN.boonTier(b) === t).length), [34, 30, 16]);
+  eq(new Set(BN.BOONS.map((b) => b.id)).size, 80, 'unique ids');
+  eq(new Set(BN.BOONS.map((b) => b.name)).size, 80, 'unique names');
   for (const b of BN.BOONS) { ok(b.name && b.desc, b.id); ok(Object.keys(b.fx).length > 0, `${b.id} has fx`); }
+  const commons = BN.BOONS.filter((b) => BN.boonTier(b) === 'common');
+  eq(new Set(commons.map((b) => Object.keys(b.fx).sort().join())).size, 34, 'no two commons do the same thing');
+  const plain = ['dmg', 'precDmg', 'reload', 'hpMax', 'shieldMax', 'grenadeRate', 'reserve'];
+  ok(commons.filter((b) => Object.keys(b.fx).every((k) => plain.includes(k) || k.endsWith('Rate'))).length <= 8, 'at most 8 plain stat commons');
 });
 
-test('U24 boons: stacking adds the same amount again (two Bladefury = triple melee charge)', () => {
+test('U24 boons: stacking adds the same amount again (two Quickening = 1.4x melee charge)', () => {
   const run = BN.newBoonRun();
   eq(BN.chargeMult(BN.boonTotals(run), 'melee'), 1, 'no boon = 1x');
-  BN.addBoon(run, 'bladefury'); near(BN.chargeMult(BN.boonTotals(run), 'melee'), 1.6, 1e-9);
-  eq(BN.addBoon(run, 'bladefury'), 2, 'stack count'); near(BN.chargeMult(BN.boonTotals(run), 'melee'), 2.2, 1e-9, 'H30b: 60% per stack, still adding');
+  BN.addBoon(run, 'quickening'); near(BN.chargeMult(BN.boonTotals(run), 'melee'), 1.2, 1e-9);
+  eq(BN.addBoon(run, 'quickening'), 2, 'stack count'); near(BN.chargeMult(BN.boonTotals(run), 'melee'), 1.4, 1e-9, 'still adding');
   eq(BN.boonTotals(run).phoenix || 0, 0);
   BN.addBoon(run, 'phoenix_rite'); BN.addBoon(run, 'phoenix_rite'); eq(BN.boonTotals(run).phoenix, 2, 'two saves per wave');
   eq(BN.totalBoons(run), 4);
@@ -4432,26 +4437,24 @@ test('U24 boons: stacking adds the same amount again (two Bladefury = triple mel
 
 test('U24 boons: unlimited stacks stay finite (high-stack formulas)', () => {
   const run = BN.newBoonRun();
-  for (let i = 0; i < 200; i++) { BN.addBoon(run, 'iron_skin'); BN.addBoon(run, 'quickhands'); BN.addBoon(run, 'frostbite_rounds'); BN.addBoon(run, 'momentum'); }
+  for (let i = 0; i < 200; i++) { BN.addBoon(run, 'juggernaut'); BN.addBoon(run, 'quickhands'); BN.addBoon(run, 'momentum'); }
   const t = BN.boonTotals(run);
   const dt = BN.damageTakenMult(t); ok(dt >= BN.BOON_CONST.toughnessFloor && dt <= 1, 'damage taken floors');
   const rl = BN.reloadTimeMult(t); ok(rl >= BN.BOON_CONST.reloadFloor && rl <= 1, 'reload floors');
-  ok(BN.frostSlow(t) <= BN.BOON_CONST.frostMax, 'slow capped');
   const m = BN.damageMult(t, { momentumStacks: 99 }); ok(Number.isFinite(m) && m > 1, 'damage finite');
   eq(BN.damageTakenMult({}), 1); eq(BN.reloadTimeMult({}), 1);
 });
 
-test('U24 boons: damage bonuses add (boss, elite, execute, last stand, momentum)', () => {
+test('U24 boons: damage bonuses add (boss, elite, opener, momentum)', () => {
   const run = BN.newBoonRun();
-  for (const id of ['giantslayer', 'duelist', 'executioner', 'last_stand', 'momentum']) BN.addBoon(run, id);
+  for (const id of ['apex_predator', 'worldbreaker', 'first_strike', 'momentum']) BN.addBoon(run, id);
   const t = BN.boonTotals(run);
   eq(BN.damageMult({}, { boss: true }), 1, 'no boons = 1');
-  near(BN.damageMult(t, {}), 1, 1e-9);
-  near(BN.damageMult(t, { boss: true }), 1.07, 1e-9);
-  near(BN.damageMult(t, { elite: true }), 1.10, 1e-9);
-  near(BN.damageMult(t, { targetFrac: 0.2 }), 1.12, 1e-9); near(BN.damageMult(t, { targetFrac: 0.5 }), 1, 1e-9);
-  near(BN.damageMult(t, { selfFrac: 0.2 }), 1.20, 1e-9);
-  near(BN.damageMult(t, { momentumStacks: 5 }), 1.05, 1e-9); near(BN.damageMult(t, { momentumStacks: 50 }), 1.10, 1e-9, 'momentum caps at 10 stacks');
+  near(BN.damageMult(t, {}), 1.15, 1e-9);
+  near(BN.damageMult(t, { boss: true }), 1.50, 1e-9);
+  near(BN.damageMult(t, { elite: true }), 1.50, 1e-9);
+  near(BN.damageMult(t, { targetFrac: 1 }), 1.45, 1e-9); near(BN.damageMult(t, { targetFrac: 0.5 }), 1.15, 1e-9);
+  near(BN.damageMult(t, { momentumStacks: 5 }), 1.20, 1e-9); near(BN.damageMult(t, { momentumStacks: 50 }), 1.25, 1e-9, 'momentum caps at 10 stacks');
 });
 
 test('U24 boons: offers roll per member, are distinct, and are reproducible from the rng', () => {
@@ -4481,9 +4484,9 @@ test('U24 boons: auto-pick takes the first; the pick timer ends when all picked 
 
 test('U24 boons: a weapon swap fills the slot, applyOption works, reset clears the run', () => {
   const run = BN.newBoonRun();
-  BN.applyOption(run, { kind: 'boon', id: 'duelist' });
+  BN.applyOption(run, { kind: 'boon', id: 'marksman' });
   BN.applyOption(run, { kind: 'weapon', slot: 'heavy', name: 'Exo C', exotic: true });
-  eq(run.weapons.heavy, { name: 'Exo C', exotic: true }); eq(BN.boonCount(run, 'duelist'), 1); eq(run.picks, 2);
+  eq(run.weapons.heavy, { name: 'Exo C', exotic: true }); eq(BN.boonCount(run, 'marksman'), 1); eq(run.picks, 2);
   BN.resetBoonRun(run); eq(run, BN.newBoonRun(), 'reset');
   let threw = false; try { BN.applyOption(run, { kind: 'x' }); } catch { threw = true; } ok(threw);
 });
@@ -5001,16 +5004,28 @@ test('U38/H52 rare orbs: half of all rounds hold one, whatever their size, and o
   ok(BN.rollOrbOffer(3, [], { rare: true, held: allRare }).every((o) => BN.boonTier(BN.BOON_BY_ID[o.id]) === 'common'), 'with every rare maxed, a rare orb falls back to common boons');
 });
 
-test('U38 common boons: conditional weapon, ability and defense bonuses', () => {
-  const of = (id) => BN.boonTotals({ boons: { [id]: 1 } });
-  const hit = (id, ctx) => BN.damageMult(of(id), ctx);
-  const cases = [['sharpshooter', { crit: true }, { crit: false }, 1.10], ['sidearm_drill', { slot: 'primary' }, { slot: 'heavy' }, 1.10], ['specialist', { slot: 'special' }, { slot: 'primary' }, 1.10], ['siege_breaker', { slot: 'heavy' }, { slot: 'special' }, 1.10],
-    ['point_blank', { dist: 5 }, { dist: 18 }, 1.12], ['long_watch', { dist: 30 }, { dist: 18 }, 1.12], ['skybreaker', { airborne: true }, { airborne: false }, 1.15], ['untouched', { selfFrac: 1 }, { selfFrac: 0.8 }, 1.10],
-    ['crowd_control', { boss: false, elite: false }, { boss: false, elite: true }, 1.10], ['final_rounds', { magFrac: 0.2 }, { magFrac: 0.6 }, 1.15]];
-  for (const [id, yes, no, m] of cases) { near(hit(id, yes), m, 1e-9, id); near(hit(id, no), 1, 1e-9, `${id} off`); }
-  near(BN.abilityMult(of('volatile_charge'), 'melee'), 1.15, 1e-9); near(BN.abilityMult(of('volatile_charge'), 'weapon'), 1, 1e-9); near(BN.abilityMult(of('radiant_fury'), 'super'), 1.12, 1e-9);
-  near(BN.damageTakenMult(of('grit'), false, true), 0.8, 1e-9); eq(BN.damageTakenMult(of('grit')), 1);
-  near(BN.reserveMult(of('ammo_satchel')), 1.2, 1e-9);
+test('U39 procs: chances, coefficients and stacking', () => {
+  near(PRC.weaponCoef(150), 1, 1e-9, 'slow guns proc fully'); near(PRC.weaponCoef(600), 0.25, 1e-9); eq(PRC.weaponCoef(3000), PRC.PROC.minCoef); near(PRC.weaponCoef(60, 10), 0.25, 1e-9, 'pellets share it'); eq(PRC.weaponCoef(undefined), 1);
+  near(PRC.hyperbolic(0.1, 1), 1 - 1 / 1.1, 1e-9); ok(PRC.hyperbolic(0.1, 500) < 1, 'never certain'); eq(PRC.hyperbolic(0.1, 0), 0);
+  eq(PRC.linearChance(0.1, 50), 1); near(PRC.stacked(1.5, 0.6, 3), 3.3, 1e-9); eq(PRC.stacked(1.5, 0.6, 0), 0);
+  eq(PRC.plated(20, 3), 14); eq(PRC.plated(20, 50), 5, 'never below a quarter'); eq(PRC.plated(20, 0), 20);
+  near(PRC.hpDamage(0.4, 1000, true), 40, 1e-9, 'bosses take a tenth'); eq(PRC.lastBreathCooldown(2), 20); eq(PRC.fireworkCount(2), 9);
+});
+
+test('U39 procs: a chain ends two links deep, and every on-hit boon can fire', () => {
+  const all = Object.fromEntries(Object.keys(PRC.ONHIT).map((k) => [k, 1]));
+  eq(PRC.rollOnHit(all, { coef: 1, depth: 0 }, () => 0).sort(), Object.keys(PRC.ONHIT).sort());
+  eq(PRC.rollOnHit(all, { coef: 1, depth: 1 }, () => 0).length, 6, 'the first link can still proc');
+  eq(PRC.rollOnHit(all, { coef: 1, depth: PRC.PROC.maxDepth }, () => 0), [], 'the second cannot');
+  ok(PRC.childCoef(1) < 1);
+  eq(PRC.rollOnHit(all, { coef: 1, depth: 0 }, () => 0.999), ['leech'], 'only the certain one');
+  eq(PRC.rollOnHit({}, {}, () => 0), []);
+});
+
+test('U39 commons: every triggered common has numbers or a rule behind it', () => {
+  const known = new Set(['dmg', 'precDmg', 'reload', 'hpMax', 'shieldMax', 'grenadeRate', 'meleeRate', 'classRate', 'superRate', 'reserve', 'momentum', 'opener',
+    'sticky', 'serrate', 'tremor', 'mark', 'leap', 'leech', 'gas', 'wisp', 'mote', 'banner', 'harvest', 'evade', 'retort', 'plate', 'lastBreath', 'airJump', 'sling', 'comet', 'grove', 'tailwind', 'freshMag', 'firework', 'castReload', 'rally', 'scrounge']);
+  for (const b of BN.BOONS.filter((x) => BN.boonTier(x) === 'common')) for (const k of Object.keys(b.fx)) ok(known.has(k), `${b.id}: ${k}`);
 });
 
 test('U38 new rare and exotic boons: trade-offs, culling and timed pulses', () => {
@@ -5058,9 +5073,9 @@ test('U38 earned weapons: swaps offer Crucible and dungeon legendaries and the m
 
 test('H30b scale-back: starting values are smaller, stacks still add linearly', () => {
   const run = BN.newBoonRun();
-  BN.addBoon(run, 'overcharge'); eq(BN.boonTotals(run).killSuper, 1, 'one Overcharge = 1% super per kill');
-  BN.addBoon(run, 'overcharge'); eq(BN.boonTotals(run).killSuper, 2, 'two = 2%');
-  const r2 = BN.newBoonRun(); for (let i = 0; i < 4; i++) BN.addBoon(r2, 'lightbringer'); near(BN.chargeMult(BN.boonTotals(r2), 'super'), 3.4, 1e-9, 'four stacks, 60% each');
+  BN.addBoon(run, 'soul_harvest'); eq(BN.boonTotals(run).killSuper, 2, 'one Soul Harvest = 2% super per kill');
+  BN.addBoon(run, 'soul_harvest'); eq(BN.boonTotals(run).killSuper, 4, 'two = 4%');
+  const r2 = BN.newBoonRun(); for (let i = 0; i < 4; i++) BN.addBoon(r2, 'quickening'); near(BN.chargeMult(BN.boonTotals(r2), 'super'), 1.8, 1e-9, 'four stacks, 20% each');
   const r3 = BN.newBoonRun(); BN.addBoon(r3, 'worldbreaker'); BN.addBoon(r3, 'worldbreaker');
   near(BN.damageMult(BN.boonTotals(r3), { boss: true }), 1 + 2 * (0.15 + 0.20), 1e-9, 'exotic boons stack too');
 });

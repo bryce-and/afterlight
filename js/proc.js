@@ -1,0 +1,68 @@
+// U39 Relics: pure rules for triggered boons (chances, stacking formulas, proc coefficients, chain depth and caps).
+// No rendering or game state in here; js/boon-fx.js applies these to the live game. Covered by tools/tests.js.
+
+/** A weapon hit is depth 0. A proc it sets off may set off one more; that second link ends the chain. */
+export const PROC = { maxDepth: 2, chainCoef: 0.35, refRate: 2.5, minCoef: 0.1, perFrame: 24 };
+/** Hard limits on what boons can have alive at once. */
+export const CAPS = { delayed: 40, bombsPerEnemy: 3, motes: 12, zones: 8, fireworks: 36 };
+
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+/** Proc coefficient of one bullet: guns that hit often proc less per hit, so every gun procs about equally often per second. */
+export const weaponCoef = (rpm, pellets = 1) => (rpm > 0 ? clamp(PROC.refRate / ((rpm / 60) * Math.max(1, pellets)), PROC.minCoef, 1) : 1);
+export const canProc = (depth) => depth < PROC.maxDepth;
+export const childCoef = (coef) => coef * PROC.chainCoef;
+export const linearChance = (base, n = 1) => clamp(base * n, 0, 1);
+/** Approaches 1 and never gets there. */
+export const hyperbolic = (per, n) => (n > 0 ? 1 - 1 / (1 + per * n) : 0);
+/** The nth stack's value: `base`, plus `step` shares of it for every stack past the first. */
+export const stacked = (base, step, n) => (n > 0 ? base * (1 + step * (n - 1)) : 0);
+
+/** On-hit boons by fx key: the chance (before the coefficient) at n stacks. */
+export const ONHIT = {
+  sticky: () => 0.06,
+  serrate: (n) => linearChance(0.10, n),
+  tremor: () => 0.08,
+  mark: () => 0.10,
+  leap: () => 0.12,
+  leech: () => 1,
+};
+/** The on-hit boons one hit sets off: fx keys. Rolls nothing once the chain is at its depth limit. */
+export function rollOnHit(t, { coef = 1, depth = 0 } = {}, rnd = Math.random) {
+  if (!canProc(depth)) return [];
+  return Object.keys(ONHIT).filter((k) => t[k] > 0 && (k === 'leech' || rnd() < ONHIT[k](t[k]) * coef));
+}
+
+/** Every number a triggered boon uses. Damage "of" is a share of the hit that set it off; "hp" is a share of the target's maximum health. */
+export const FX = {
+  sticky: { delay: 1.2, radius: 3, of: 1.5, step: 0.6 },
+  serrate: { secs: 3, of: 0.8 },
+  tremor: { radius: 4, radiusStep: 1, of: 0.4, stagger: 0.6 },
+  mark: { secs: 5, per: 0.10 },
+  leap: { range: 9, of: 0.5, max: 6 },
+  leech: { hp: 0.006 },
+  gas: { chance: 0.25, secs: 3, radius: 5, radiusStep: 1.5, hp: 0.25, step: 0.5 },
+  wisp: { chance: 0.2, delay: 0.8, radius: 3.5, hp: 0.4, step: 0.6 },
+  mote: { chance: 0.35, heal: 0.08, life: 20, grab: 1.6, pull: 5 },
+  banner: { every: 25, secs: 12, radius: 6, radiusStep: 2, dmg: 0.15, speed: 0.15 },
+  harvest: { per: 0.08 },
+  evade: { per: 0.10 },
+  retort: { gap: 1, range: 15, hp: 0.10, delay: 0.25 },
+  plate: { flat: 2, minShare: 0.25 },
+  lastBreath: { below: 0.25, cd: 40, safe: 1.5 },
+  sling: { speed: 9, step: 4 },
+  comet: { fall: 11, radius: 6, hp: 0.35 },
+  grove: { still: 1, radius: 4, heal: 0.04 },
+  tailwind: { after: 4, speed: 0.15 },
+  freshMag: { hits: 3, radius: 3, of: 0.6 },
+  firework: { base: 6, step: 3, gap: 0.15, range: 30, hp: 0.2 },
+  castReload: { share: 0.5 },
+  rally: { refund: 0.35 },
+  scrounge: { heal: 0.10 },
+  bossShare: 0.1, // a share-of-health effect does this much of its number to a boss
+};
+/** Damage from a share-of-health effect. */
+export const hpDamage = (share, maxHp, boss = false) => maxHp * share * (boss ? FX.bossShare : 1);
+/** Plating: a flat cut from each hit, never below a quarter of it. */
+export const plated = (amount, n) => (n > 0 ? Math.max(amount * FX.plate.minShare, amount - FX.plate.flat * n) : amount);
+export const lastBreathCooldown = (n) => (n > 0 ? FX.lastBreath.cd / n : Infinity);
+export const fireworkCount = (n) => (n > 0 ? FX.firework.base + FX.firework.step * (n - 1) : 0);

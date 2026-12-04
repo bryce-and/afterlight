@@ -1,6 +1,6 @@
 # U39 "Relics" (v6.4): boon rework, Gate B proposal
 
-**Status: approved by Bryce (2026-12-04), including all allies and trade-off pacts; the current boon list is replaced.** This branch starts from H52 (v6.3.2, unreleased); release H52 before U39 ships.
+**Status: approved by Bryce (2026-12-04), including all allies and trade-off pacts; the current boon list is replaced.** H52 (rare orbs in half of all waves, at most two enemy grenades at once, landed-grenade icon, commit cc8e9bb) is folded into U39: no separate v6.3.2 release. The v6.4 Update Log entry must list those three changes.
 
 ## Objective
 Every boon does something you can see or play around. Today there are 103 boons; most of the 57 commons are flat damage %, charge speed, defense or ammo bonuses.

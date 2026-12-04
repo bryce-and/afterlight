@@ -52,7 +52,7 @@ import { updatePatrol, leavePatrol } from './patrol.js';
 import { keyName } from './keybinds.js';
 import { freeScene } from './gpu-free.js';
 import { updateCrucible, cleanupCrucible, pvpDealDamage, pvpDamagePlayer, pvpExplodeHit } from './crucible.js';
-import { dropMult, abilityBoon } from './boon-run.js';
+import { dropMult, abilityBoon, onPickup } from './boon-run.js';
 import { startBoonRun, endBoonRun, takeOption, weaponPool, itemForOption, newWave, beaconDrops } from './boon-run.js';
 import { BOON_BY_ID, HORDE_SCALE, ENDLESS_SCALE, waveScale, newDropPlan, shouldDropBoon, shouldDropRare, orbTier, RARE_ORB_SLOT, DROP_ELITE_WEIGHT, offerSeed, rollOrbOffer, BOSS_ORB_SLOT, ORB_IDLE_SECONDS, enemySpotOk, playerSpotOk, pickFairSpot, nearestDist, ringCandidates, SPAWN_RULES } from './boons.js';
 import { openBoonMenu, closeBoonMenu } from './rewards-ui.js';
@@ -1396,6 +1396,7 @@ function collect(k) {
   const P = G.player;
   if (k.type === 'engram') { grantItem(k.item); return; }
   P.addAmmo(k.type);
+  onPickup(P); // U39: Scrounger
   sfx.pickupAmmo();
   ui.feed(k.type === 'special' ? '+ Special ammo' : '+ Heavy ammo', k.type === 'special' ? '#3fd17a' : '#b48bff');
 }

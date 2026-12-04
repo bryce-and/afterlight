@@ -12,6 +12,8 @@ import {
   chargeMult, specialDropMult, frostSlow, PULSES, pulseEvery, pulseDamage, cullable, BOON_CONST, BOONS, BOON_BY_ID, applyOption, rollOffer, addBoon,
 } from './boons.js';
 import { dealDamage, enemiesNear, explode } from './game.js';
+import { fxHit, fxOutgoing, fxMove, fxKill, fxEvade, fxHurt, fxJump, fxCast, fxPickup, fxOrbOpened, fxTick } from './boon-fx.js';
+import { plated } from './proc.js';
 
 /** H35: the slots every Roguelike run starts with. The weapon in each slot is a random legendary (any archetype of that slot), whatever the player owns. */
 export const HORDE_KIT = [{ slot: 'primary' }, { slot: 'special' }, { slot: 'heavy' }];
@@ -77,6 +79,7 @@ export function itemForOption(o, power, pool) {
 export function takeOption(P, option, item = null) {
   const run = G.mission.boonRun;
   applyOption(run, option);
+  fxOrbOpened(bt()); // U39: Firework Cache (counts the orb that granted it too)
   if (option.kind === 'weapon') P.swapWeapon(P.weapons.findIndex((w) => w.item.slot === option.slot), item);
   refreshBoons(P);
 }
@@ -121,7 +124,7 @@ export const reloadMult = () => (on() ? reloadTimeMult(bt()) : 1);
 export function moveMult() {
   if (!on()) return 1;
   const S = G.mission.boonState;
-  return G.time < S.rushUntil ? 1 + (bt().rushSpeed || 0) : 1;
+  return (G.time < S.rushUntil ? 1 + (bt().rushSpeed || 0) : 1) * fxMove(G.player, bt());
 }
 export const dropMult = () => (on() ? specialDropMult(bt()) : 1);
 
@@ -136,7 +139,7 @@ function momentumStacks() {
 export function outgoing(P, e, w = null, crit = false) {
   if (!on() || !e) return 1;
   const t = bt();
-  return damageMult(t, {
+  return fxOutgoing(P, t, e) * damageMult(t, {
     boss: !!e.isBoss, elite: !!(e.isBoss ? false : e.tier === 'major' || e.cls === 'heavy'),
     crit, slot: w?.item?.slot, magFrac: w?.mag ? w.ammo / w.mag : null, dist: P.pos.distanceTo(e.pos), airborne: !P.onGround,
     shieldDown: P.maxShield > 0 && P.shield <= 0, targetFrac: e.maxHp ? e.hp / e.maxHp : null, selfFrac: P.maxHealth ? P.health / P.maxHealth : null, momentumStacks: momentumStacks(),
@@ -157,6 +160,7 @@ export function afterHit(P, e, dmg, crit, point) {
     }
   }
   roundsAfter(P, e, dmg, point);
+  fxHit(P, t, e, dmg, crit, point); // U39: triggered commons
   if (t.cull && e.alive && e.maxHp && cullable(t, e.hp / e.maxHp, !!e.isBoss, e.shield)) {
     dealDamage(e, e.maxHp * 2, { raw: true, element: 'void', source: 'perk', pos: e.center(new THREE.Vector3()) });
   }
@@ -179,6 +183,7 @@ function refill(w, frac) {
 export function onKillBoons(P, e, o) {
   if (!on()) return;
   const t = bt(), S = G.mission.boonState;
+  fxKill(P, t, e, o);
   if (t.killHeal) P.healPct(Math.min(1, t.killHeal));
   if (t.killShield) P.shield = Math.min(P.maxShield, P.shield + P.maxShield * t.killShield);
   if (t.killSuper && !P.superActive) P.superCharge = Math.min(100, P.superCharge + t.killSuper);
@@ -273,6 +278,7 @@ function pulseTick() {
 /** Per frame: the timed exotic pulses and the DOT ticks. */
 export function roundsTick() {
   if (!on()) return;
+  fxTick(G.player, bt());
   pulseTick();
   const S = G.mission.boonState, dots = S?.dots;
   if (!dots?.size) return;
@@ -315,7 +321,20 @@ export function onGrenade(P, pt) {
 
 // ---- damage taken ----
 /** Iron Skin: returns the reduced amount. */
-export const incoming = (amount) => (on() ? amount * damageTakenMult(bt(), G.player?.shield > 0, G.player?.health < G.player?.maxHealth * BOON_CONST.lastStandBelow) : amount);
+export const incoming = (amount) => (on() ? plated(amount * damageTakenMult(bt(), G.player?.shield > 0, G.player?.health < G.player?.maxHealth * BOON_CONST.lastStandBelow), bt().plate || 0) : amount);
+// ---- U39 hooks (called from player.js and game.js) ----
+export const evade = (P) => on() && fxEvade(P, bt());
+export const onHurt = (P) => { if (on()) fxHurt(P, bt()); };
+export const onJump = (P, wx, wz) => { if (on()) fxJump(P, bt(), wx, wz); };
+/** kind: 'grenade' | 'melee' | 'class' | 'super'. */
+export const onCast = (P, kind) => { if (on()) fxCast(P, bt(), kind); };
+export const onPickup = (P) => { if (on()) fxPickup(P, bt()); };
+/** Strider: uses one of the boon's extra air jumps. False when there are none left. */
+export function airJump(P) {
+  if (!on() || (P.air.boon || 0) >= Math.round(bt().airJump || 0)) return false;
+  P.air.boon = (P.air.boon || 0) + 1;
+  return true;
+}
 /** Multishot: { total, extra, dmg } for a gun that fires `base` bullets (no boon: { total: base, extra: 0 }). */
 export const shots = (base, slot = 'primary') => (on() && slot === 'primary' ? { ...shotCount(bt(), base), dmg: MULTISHOT_EXTRA_DMG } : { total: base, extra: 0, dmg: 1 }); // U31: Multishot only works on primary-ammo weapons
 /** Beacon: extra boon orbs this round. */

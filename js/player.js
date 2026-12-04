@@ -40,7 +40,7 @@ import { brickScale } from './tiers.js';
 import { DEV } from './devcommands.js';
 import { HEART, NEZAREC, CONTRAVERSE } from './combat.js';
 import { CLASS_FX_LIFE, SUPER_TUNE, SUPER_TIME, SUPER_PASSIVE, SUPER_HANDSON, superKillGain, SUPER_POWER, SONG, PRIMARY_BOOST, spreadFor, chainTargets, STORMTRANCE_CHAIN, GOLDEN_GUN_SPLASH, SUPER_DYNAMO, IONIC, NIGHTHAWK, LIARS, RAIDEN, STARFIRE, restHeight, ARC_SOUL, KILL_CD_REFUND, GOLDEN_GUN, NOVA_FIELD, QUIET, URSA, HALLOWFIRE, GRAVITON, AHAMKARA, RASPBERRY, ORPHEUS, SENTINEL_GUARD, DIRE, SUNBRACERS, STORMDANCER, SUPER_ARMOR, BURST_SUPERS, SLAM_SUPERS, SUPER_HOVER, SENTINEL_BARRIER, barrierStops, falloffMult } from './combat.js';
-import { applyBoonStats, reloadMult, moveMult, outgoing, afterHit, onKillBoons, incoming, phoenixSave, onGrenade, shots } from './boon-run.js';
+import { applyBoonStats, reloadMult, moveMult, outgoing, afterHit, onKillBoons, incoming, phoenixSave, onGrenade, shots, evade, onHurt, onJump, onCast, airJump } from './boon-run.js';
 const TARGET_MOD = ['targetp', 'targets', 'targeth'], LOADER_MOD = ['loaderp', 'loaders', 'loaderh'];
 
 const _v = new THREE.Vector3(), _v2 = new THREE.Vector3(), _fwd = new THREE.Vector3(), _UP = new THREE.Vector3(0, 1, 0);
@@ -129,6 +129,14 @@ const SPRINT_CANCEL = 0.5; // H3: seconds of held sprint that cancel a reload
 // roaming supers play in third person, over the right shoulder (each super declares its camera in data.js)
 const TPS_SUPERS = new Set([...Object.values(CLASSES).flatMap((c) => Object.values(c.subclasses)).map((sc) => sc.abilities.super), ...Object.entries(SUPERS).map(([id, x]) => ({ id, ...x }))].filter((a) => a.camera === 'third').map((a) => a.id));
 const _ray = new THREE.Raycaster(), _f = new THREE.Vector3(), _r = new THREE.Vector3(), _cp = new THREE.Vector3(), _pv = new THREE.Vector3();
+
+/** Has the class's own air movement been used up (until the next landing)? */
+function classJumpSpent(air, j) {
+  if (j === 'double') return air.jumps >= 2;
+  if (j === 'highjump' || j === 'strafejump') return air.jumps >= 1;
+  if (j === 'lift' || j === 'highlift' || j === 'strafelift') return air.fuel <= 0;
+  return !!air.usedDouble; // blink and the glides
+}
 
 export class Player {
   constructor(save) {
@@ -473,13 +481,17 @@ export class Player {
     const j = this.cls.jump, JT = JUMP_TUNE[j];
     if (this.updateSuperMove(dt, wx, wz, speed, jumpPressed)) { /* the super moves us (Thundercrash, Daybreak, Nova Warp) */ }
     else if (this.onGround) {
-      this.air.usedDouble = false; this.air.fuel = 1; this.air.jumps = 0; this.air.hover = ASPECT_TUNE.angel.hover;
-      if (jumpPressed) { this.vel.y = this.jumpV; this.onGround = false; sfx.jump(); }
+      this.air.usedDouble = false; this.air.fuel = 1; this.air.jumps = 0; this.air.boon = 0; this.air.hover = ASPECT_TUNE.angel.hover;
+      if (jumpPressed) { this.vel.y = this.jumpV; this.onGround = false; sfx.jump(); onJump(this, wx, wz); }
     } else if (this.asp.has('angel') && G.input.mouse.right && this.air.hover > 0 && !this.superActive) {
       // Angel of Light: aiming in the air hovers
       this.air.hover = Math.max(0, this.air.hover - dt);
       this.vel.y = damp(this.vel.y, 0, 10, dt);
       if (Math.random() < 0.3) glowBurst(_v.copy(this.pos), ELEMENTS.void.hex, 1, 1, 0.05, 0.4, -2, -1);
+    } else if (jumpPressed && classJumpSpent(this.air, j) && airJump(this)) { // U39: Strider, once the class jump is used up
+      this.vel.y = this.jumpV * 0.9; this.vel.x += wx * 3; this.vel.z += wz * 3;
+      sfx.airMove();
+      castFx('airburst', { p: this.pos.clone(), el: this.cls.element });
     } else if (j === 'blink') {
       if (jumpPressed && !this.air.usedDouble) { this.air.usedDouble = true; this.blink(wx, wz); }
     } else if (j === 'double') {
@@ -2139,6 +2151,7 @@ export class Player {
     const M = G.mission;
     if (this.dead || this.stasis || G.time < (this.phoenixT || 0) || M.phase === 'done' || M.phase === 'loot' || M.chest?.final) return; // the activity is complete: no more damage; U30: stasis while a boon menu is open in co-op
     if (DEV.invulnerable) return; // dev console: /gamerule Invulnerable
+    if (amount > 0 && evade(this)) return; // U39: Evasive Weave
     if (this.exo.has('quietone')) this.status.apply('quietone', { t: QUIET.t, set: true }); // Mask of the Quiet One
     if (this.superActive?.guard) {
       if (this.exo.has('ursa')) this.superActive.blocked = (this.superActive.blocked || 0) + amount * SENTINEL_GUARD.cut; // Ursa Furiosa
@@ -2188,6 +2201,7 @@ export class Player {
     if (from) ui.damageDir(from);
     this.shake = Math.max(this.shake, this.ap.unflinching && this.adsT > 0.5 ? 0.08 * MODS_TUNE.unflinching : 0.08);
     if (this.health <= 0) this.die();
+    else onHurt(this); // U39: Retort, Last Breath
   }
 
   /** cause: 'void' when an exotic mission's void swallowed you (see exotic-rules.js deathOutcome). */
@@ -2439,6 +2453,7 @@ export class Player {
       this.gBank--; // Starfire Protocol: spend the stored second charge
     } else this.cd.grenade = this.cdMax.grenade; // (cooldowns run 4x during Song of Flame)
     this.grenadeWin = G.time + 3; this.grenadePending = true; this.grenadeOrbUsed = false; // grenade mods: hits and kills in the next 3s
+    onCast(this, 'grenade');
     const g = this.cls.abilities.grenade;
     if (this.exo.has('contraverse') && g.element === 'void') this.status.apply('contraverse', { t: 3, set: true }); // Void grenades only
     this.empowerOthers('grenade'); this.exoUse('grenade');
@@ -2624,6 +2639,7 @@ export class Player {
     const c = new THREE.Vector3();
     this.meleeLock = 0.6;
     this.cd.melee = this.cdMax.melee;
+    onCast(this, 'melee');
     this.meleeT = 1.2;
     this.meleeWin = G.time + 1.5; this.meleePending = true; this.meleeOrbUsed = false; // melee mods
     this.empowerOthers('melee'); this.exoUse('melee');
@@ -2948,6 +2964,7 @@ export class Player {
     const id = this.cls.abilities.class.id;
     this.cd.class = this.cdMax.class;
     this.classWin = G.time + 2; this.classOrbUsed = false; // Reaper
+    onCast(this, 'class');
     this.empowerOthers('class'); this.exoUse('class');
     sfx.ability(this.cls.element);
     this.abilityAspects();
@@ -3068,6 +3085,7 @@ export class Player {
     if (this.superActive) return;
     if (this.superCharge < 100) { sfx.denied(); return; }
     this.superCharge = 0;
+    onCast(this, 'super');
     const ab = this.cls.abilities.super;
     const el = ELEMENTS[this.cls.element];
     sfx.superStart(el.id);
