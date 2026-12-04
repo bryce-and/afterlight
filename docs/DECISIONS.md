@@ -160,3 +160,4 @@ Decisions through 2026-11-09 are in `archive/DECISIONS_TO_2026-11-09.md`; grep i
 | 2026-12-03 | U38: Boons have stack caps: common 5 (`STACK_CAP`), rare 1 to 4, exotic 2 or 3 (a `max` on each row). | Claude (U38) |
 | 2026-12-03 | U38: Weapon swaps also offer the Crucible and dungeon legendaries and the mission and dungeon exotics. They are for the run only and grant nothing to the save. | Claude (U38) |
 | 2026-12-03 | U38: Enemy scaling (`HORDE_SCALE`, `ENDLESS_SCALE`) is unchanged even though late runs hold far fewer boons. Tune `HORDE_SCALE.hpPerWave` if late waves drag. | Claude (U38) |
+| 2026-12-04 | H51: Dropships use their own net message type `ship`. They had shared `ds` with the dungeon snapshot, so the dropship handler replaced the dungeon one and fireteam members stopped getting dungeon updates. `net.duplicates` records double registrations and a unit test requires none. | Claude (H51) |
