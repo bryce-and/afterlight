@@ -3,9 +3,10 @@
 import * as THREE from 'three';
 import { G } from './state.js';
 import { ELEMENTS } from './data.js';
-import { lightning, sparks, ringFx } from './effects.js';
+import { sparks, ringFx } from './effects.js';
 import { dealDamage, enemiesNear, explode } from './game.js';
 import { groundAt } from './colliders.js';
+import { arc } from './boon-allies.js';
 import { launchSeeker, relicZones } from './boon-relics.js';
 import { PROC, CAPS, FX, lucky, rollOnHit, childCoef, canProc, weaponCoef, stacked, hyperbolic, hpDamage, lastBreathCooldown, fireworkCount } from './proc.js';
 
@@ -55,11 +56,11 @@ function onHit(P, t, e, dmg, point, ctx) {
     if (k === 'sticky') {
       if ((S.bombs.get(e) || 0) >= CAPS.bombsPerEnemy) continue;
       S.bombs.set(e, (S.bombs.get(e) || 0) + 1);
-      sparks(point, 0xffd27a, 8, 2, 0.1, FX.sticky.delay);
+      sparks(point, 0xffd27a, 3, 2, 0.1, FX.sticky.delay);
       later(S, FX.sticky.delay, () => { S.bombs.set(e, Math.max(0, (S.bombs.get(e) || 1) - 1)); blast(P, centre(e), FX.sticky.radius, dmg * stacked(FX.sticky.of, FX.sticky.step, t.sticky), 'solar', ctx); });
     } else if (k === 'serrate') {
       bleed(S, e, (dmg * FX.serrate.of) / FX.serrate.secs, FX.serrate.secs, 'kinetic');
-      sparks(point, 0xff4455, 6, 3, 0.06, 0.3);
+      sparks(point, 0xff4455, 3, 3, 0.07, 0.25);
     } else if (k === 'tremor') {
       const r = FX.tremor.radius + FX.tremor.radiusStep * (t.tremor - 1), at = centre(e);
       ringFx(at.clone().setY(groundAt(at.x, at.z) + 0.1), r, 0xd8c29a, 0.4);
@@ -71,7 +72,7 @@ function onHit(P, t, e, dmg, point, ctx) {
       ringFx(centre(e), (e.radius || 0.6) * 1.8, 0xff3355, 0.5);
     } else if (k === 'leap') {
       for (const x of enemiesNear(e.pos, FX.leap.range, Math.min(FX.leap.max, Math.round(t.leap)), e)) {
-        lightning(point, centre(x), ELEMENTS.arc.hex, 0.025);
+        arc(point, centre(x), ELEMENTS.arc.hex, 0.025);
         procDamage(P, x, dmg * FX.leap.of, ctx, 'arc');
       }
     }
@@ -156,7 +157,7 @@ export function fxKill(P, t, e, o) {
     const at = centre(e), dmg = hpDamage(stacked(FX.wisp.hp, FX.wisp.step, t.wisp), maxHp, boss);
     ringFx(at.clone().setY(groundAt(at.x, at.z) + 0.1), FX.wisp.radius, ELEMENTS.solar.hex, FX.wisp.delay);
     later(S, FX.wisp.delay, () => {
-      lightning(at.clone().setY(at.y + 9), at, ELEMENTS.solar.hex, 0.35);
+      arc(at.clone().setY(at.y + 9), at, ELEMENTS.solar.hex, 0.35);
       explode(at, FX.wisp.radius, dmg, 'solar', { source: 'perk', small: true });
     });
   }
@@ -176,7 +177,7 @@ export function fxHurt(P, t) {
     const targets = enemiesNear(P.pos, FX.retort.range, 1 + Math.round(t.retort));
     if (targets.length) S.retortAt = G.time + FX.retort.gap;
     for (const x of targets) {
-      lightning(P.pos.clone().setY(P.pos.y + 1.1), centre(x), 0xffe3a0, 0.02);
+      arc(P.pos.clone().setY(P.pos.y + 1.1), centre(x), 0xffe3a0, 0.02);
       later(S, FX.retort.delay, () => { if (x.alive) dealDamage(x, hpDamage(FX.retort.hp, x.maxHp || 100, !!x.isBoss), { raw: true, element: 'kinetic', source: 'perk', pos: centre(x) }); });
     }
   }
@@ -234,7 +235,7 @@ export function fxTick(P, t) {
     if (G.time >= z.until) { drop(z); S.zones.splice(i, 1); continue; }
     if (z.kind === 'gas' && G.time >= z.next) {
       z.next = G.time + 0.5;
-      sparks(z.pos.clone().setY(z.pos.y + 0.2), ELEMENTS.solar.hex, 12, z.r, 0.1, 0.5);
+      sparks(z.pos.clone().setY(z.pos.y + 0.2), ELEMENTS.solar.hex, 6, z.r, 0.12, 0.5);
       for (const x of enemiesNear(z.pos, z.r, 12)) dealDamage(x, z.perSec * 0.5 * (x.isBoss ? FX.bossShare : 1), { raw: true, element: 'solar', source: 'perk', pos: centre(x), burn: 0.6 });
     }
   }
@@ -279,8 +280,8 @@ export function fxTick(P, t) {
       const x = near[Math.floor(Math.random() * near.length)];
       S.fireworks--; S.fireworkAt = G.time + FX.firework.gap;
       const to = centre(x);
-      lightning(P.pos.clone().setY(P.pos.y + 2.5), to, [0xff6fae, 0x6fd6ff, 0xffd95e][S.fireworks % 3], 0.05);
-      sparks(to, 0xffd95e, 10, 4, 0.08, 0.4);
+      arc(P.pos.clone().setY(P.pos.y + 2.5), to, [0xff6fae, 0x6fd6ff, 0xffd95e][S.fireworks % 3], 0.05);
+      sparks(to, 0xffd95e, 4, 4, 0.08, 0.35);
       dealDamage(x, hpDamage(FX.firework.hp, x.maxHp || 100, !!x.isBoss), { raw: true, element: 'solar', source: 'perk', pos: to });
     }
   }

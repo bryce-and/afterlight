@@ -3,12 +3,12 @@
 import * as THREE from 'three';
 import { G } from './state.js';
 import { ELEMENTS } from './data.js';
-import { lightning, sparks, ringFx, explosionFx, tracer, flare } from './effects.js';
+import { sparks, ringFx, explosionFx, tracer, flare } from './effects.js';
 import { dealDamage, enemiesNear } from './game.js';
 import { groundAt } from './colliders.js';
 import { sendFx, fxTracer } from './coop.js';
 import * as ui from './ui.js';
-import { buildZone, removeMesh, raiseShade, ZONE_COLORS } from './boon-allies.js';
+import { arc, buildZone, removeMesh, raiseShade, ZONE_COLORS } from './boon-allies.js';
 import { RELIC, CAPS, lucky, hpDamage, stacked, aftershockCount, meteorEvery, wardEvery } from './proc.js';
 
 const METEOR = 0xff7a2a;
@@ -29,11 +29,11 @@ function later(S, secs, fn) { if (S.delayed.length < CAPS.delayed) S.delayed.pus
 function strike(e, share, element, extra = {}) {
   if (e.alive) dealDamage(e, hpDamage(share, e.maxHp || 100, !!e.isBoss), { raw: true, element, source: 'perk', pos: centre(e), ...extra });
 }
-/** An explosion that is seen by everyone and hits each enemy in it with `hit(e)`. */
-function burst(at, radius, element, hit) {
+/** An explosion that is seen by everyone and hits each enemy in it with `hit(e)`. `small`: sparks only, for the ones that come often. */
+function burst(at, radius, element, hit, small = false) {
   const color = ELEMENTS[element].hex;
-  explosionFx(at, radius, color);
-  sendFx({ t: 'fx', k: 'boom', p: [Math.round(at.x * 100) / 100, Math.round(at.y * 100) / 100, Math.round(at.z * 100) / 100], r: radius, c: color, s: 0 });
+  if (small) sparks(at, color, 4, radius * 2, 0.1, 0.3); else explosionFx(at, radius, color);
+  sendFx({ t: 'fx', k: 'boom', p: [Math.round(at.x * 100) / 100, Math.round(at.y * 100) / 100, Math.round(at.z * 100) / 100], r: radius, c: color, s: small ? 1 : 0 });
   for (const e of foes(at, radius, 12)) hit(e);
 }
 const spark = (S, a, e, color, fn) => { const b = centre(e); tracer(a, b, color, 0.03, 0.2); fxTracer(a, b, color); later(S, RELIC.fireSpark.delay, () => { if (e.alive) fn(e); }); };
@@ -58,14 +58,14 @@ export function relicHit(P, t, e, dmg, crit, point) {
     if (S.deadeye >= RELIC.deadeye.hits && e.alive) {
       S.deadeye = 0;
       const c = centre(e);
-      lightning(c.clone().setY(c.y + 10), c, 0xffd95e, 0.12);
+      arc(c.clone().setY(c.y + 10), c, 0xffd95e, 0.12);
       dealDamage(e, dmg * RELIC.deadeye.of * t.deadeye, { element: 'solar', source: 'perk', pos: c });
     }
   }
   if (t.skyfall && !P.onGround && G.time >= S.skyAt) {
     S.skyAt = G.time + RELIC.skyfall.gap;
     const c = centre(e);
-    lightning(c.clone().setY(c.y + 12), c, ELEMENTS.arc.hex, 0.09);
+    arc(c.clone().setY(c.y + 12), c, ELEMENTS.arc.hex, 0.09);
     for (const x of foes(c, RELIC.skyfall.radius, 6)) dealDamage(x, dmg * RELIC.skyfall.of * t.skyfall, { element: 'arc', source: 'perk', pos: centre(x) });
   }
   if (t.giant && e.isBoss && e.alive && e.hp > e.maxHp * RELIC.giant.above && G.time >= S.giantAt) {
@@ -93,7 +93,7 @@ export function relicKill(P, t, e, o, dots = []) {
     const targets = foes(e.pos, RELIC.contagion.range, 8).filter((x) => x !== e).slice(0, RELIC.contagion.base + Math.round(t.contagion));
     for (const x of targets) {
       for (const { map, value } of dots) map.set(x, structuredClone(value));
-      lightning(centre(e), centre(x), 0x8cff5a, 0.03);
+      arc(centre(e), centre(x), 0x8cff5a, 0.03);
     }
   }
   if (!direct) return;
@@ -109,8 +109,8 @@ export function relicKill(P, t, e, o, dots = []) {
     for (let i = 0; i < n; i++) {
       const p = e.pos.clone(), a = (i / n) * Math.PI * 2 + Math.random(), r = 1 + Math.random() * B.spread;
       p.x += Math.cos(a) * r; p.z += Math.sin(a) * r; p.y += 0.4;
-      lightning(at, p, 0xffc94d, 0.02);
-      later(S, B.delay + i * 0.12, () => burst(p, B.radius, 'solar', (x) => strike(x, B.hp, 'solar')));
+      arc(at, p, 0xffc94d, 0.02);
+      later(S, B.delay + i * 0.12, () => burst(p, B.radius, 'solar', (x) => strike(x, B.hp, 'solar'), true));
     }
   }
   if (t.singularity && S.wells.length < CAPS.wells && Math.random() < lucky(RELIC.singularity.chance * t.singularity, t.fortune)) {
@@ -217,13 +217,13 @@ export function relicTick(P, t) {
     const to = m.goal.clone().sub(m.mesh.position), d = to.length(), step = RELIC.seeker.speed * dt;
     if (d <= Math.max(0.6, step) || G.time >= m.until) {
       removeMesh(m.mesh); S.seekers.splice(i, 1);
-      burst(m.goal, RELIC.seeker.radius, 'solar', (x) => dealDamage(x, m.dmg, { element: 'solar', source: 'perk', pos: centre(x) }));
+      burst(m.goal, RELIC.seeker.radius, 'solar', (x) => dealDamage(x, m.dmg, { element: 'solar', source: 'perk', pos: centre(x) }), true);
       continue;
     }
     const from = m.mesh.position.clone();
     m.mesh.position.addScaledVector(to, step / d);
     m.mesh.rotation.y += dt * 14;
-    tracer(from, m.mesh.position, 0xffb347, 0.04, 0.12);
+    tracer(from, m.mesh.position, 0xffb347, 0.04, 0.05);
   }
   // Wake of Fire: a patch every few steps of a sprint
   if (t.wake) {
@@ -289,7 +289,7 @@ export function relicTick(P, t) {
           p.x += (Math.random() - 0.5) * 2; p.z += (Math.random() - 0.5) * 2; p.y += 0.4;
           later(S, i * M.gap, () => {
             ringFx(p.clone().setY(p.y - 0.3), M.radius, METEOR, M.delay);
-            later(S, M.delay, () => { lightning(p.clone().setY(p.y + 18), p, METEOR, 0.3); burst(p, M.radius, 'solar', (e) => strike(e, M.hp, 'solar')); });
+            later(S, M.delay, () => { arc(p.clone().setY(p.y + 18), p, METEOR, 0.3); burst(p, M.radius, 'solar', (e) => strike(e, M.hp, 'solar')); });
           });
         }
       }

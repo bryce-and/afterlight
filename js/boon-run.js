@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { G } from './state.js';
 import { makeWeapon as makeItemWeapon, makeExotic } from './loot.js';
-import { lightning, sparks } from './effects.js';
+import { sparks } from './effects.js';
 import { ELEMENTS, EXOTIC_WEAPONS, ARCHETYPES } from './data.js';
 import { CRUCIBLE_WEAPONS, makeCrucibleWeapon } from './crucible-loot.js';
 import { DUNGEON_WEAPONS, makeDungeonWeapon } from './dungeon-loot.js';
@@ -14,7 +14,7 @@ import {
 import { dealDamage, enemiesNear, explode } from './game.js';
 import { fxZones, fxHit, fxOutgoing, fxMove, fxKill, fxEvade, fxHurt, fxJump, fxCast, fxPickup, fxOrbOpened, fxTick } from './boon-fx.js';
 import { relicHit, relicOutgoing, relicReload, relicKill, relicEvade, relicHurt, relicCast, relicPickup, relicOverheal, relicEcho, relicTick } from './boon-relics.js';
-import { allyTick, clearAllies, shareAllies, remoteTick } from './boon-allies.js';
+import { arc, allyTick, clearAllies, shareAllies, remoteTick } from './boon-allies.js';
 import { plated, lucky } from './proc.js';
 
 /** H35: the slots every Roguelike run starts with. The weapon in each slot is a random legendary (any archetype of that slot), whatever the player owns. */
@@ -143,7 +143,7 @@ export function afterHit(P, e, dmg, crit, point) {
   const t = bt();
   if (crit && t.arcChain) {
     for (const o of enemiesNear(e.pos, 9, Math.min(4, Math.round(t.arcChain)), e)) {
-      o.center(_c); lightning(point, _c, ELEMENTS.arc.hex, 0.03);
+      o.center(_c); arc(point, _c, ELEMENTS.arc.hex, 0.03);
       dealDamage(o, dmg * 0.5, { element: 'arc', source: 'perk', pos: _c.clone() });
     }
   }
@@ -156,7 +156,7 @@ export function afterHit(P, e, dmg, crit, point) {
   if (t.ricochet) {
     const n = Math.min(4, Math.round(t.ricochet));
     for (const o of enemiesNear(e.pos, BOON_CONST.ricochetRange, n, e)) {
-      o.center(_c); lightning(point, _c, 0xffe3a0, 0.02);
+      o.center(_c); arc(point, _c, 0xffe3a0, 0.02);
       dealDamage(o, dmg * BOON_CONST.ricochetDmg, { element: 'kinetic', source: 'perk', pos: _c.clone() });
     }
   }
@@ -178,7 +178,7 @@ export function onKillBoons(P, e, o) {
   if (t.stormKill) {
     const from = e.center(new THREE.Vector3());
     for (const x of enemiesNear(e.pos, 10, Math.min(6, Math.round(t.stormKill)), e)) {
-      x.center(_c); lightning(from, _c, ELEMENTS.arc.hex, 0.03);
+      x.center(_c); arc(from, _c, ELEMENTS.arc.hex, 0.03);
       dealDamage(x, (e.maxHp || 100) * 0.5, { element: 'arc', source: 'perk', pos: _c.clone() });
     }
   }
@@ -240,7 +240,7 @@ function pulseTick() {
     if (kind === 'nova') sparks(from, ELEMENTS.solar.hex, 50, K.range, 0.12, 0.6);
     for (const x of hits) {
       const at = x.center(new THREE.Vector3());
-      if (kind === 'bolt') lightning(at.clone().setY(at.y + 12), at, ELEMENTS.arc.hex, 0.05);
+      if (kind === 'bolt') arc(at.clone().setY(at.y + 12), at, ELEMENTS.arc.hex, 0.05);
       dealDamage(x, pulseDamage(kind, x.maxHp || 100, !!x.isBoss), { raw: true, element: K.element, source: 'perk', pos: at });
     }
   }

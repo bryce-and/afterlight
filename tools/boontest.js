@@ -109,7 +109,7 @@ export async function boontest() {
       sentry_frame: () => { const e = dummy(); tick(2.5); return !!M.boonState.allies.sentry && lost(e) > 0; },
       ghost_swarm: () => { const e = dummy(); tick(2.5); return M.boonState.allies.drones.length === 2 && lost(e) > 0; },
       orbit_blades: () => { const e = dummy(2.6); tick(2); return M.boonState.allies.blades.length === 2 && lost(e) > 0; },
-      frost_nova: () => { const [e, n] = pair(); sure(() => kill(e)); return lost(n) > 0 && (n.status.has('slow') || n.status.has('frozen')); },
+      frost_nova: () => { const [e, n] = pair(); sure(() => kill(e)); const ok = lost(n) > 0 && (n.status.has('slow') || n.status.has('frozen')); if (!ok) errs.push(`frost diag lost ${lost(n)} alive ${n.alive} type ${type} slow ${n.status.has('slow')} frozen ${n.status.has('frozen')} stacks ${JSON.stringify(n.slowStacks ?? n.chill)}`); return ok; },
       contagion: () => { BR.takeOption(P, { kind: 'boon', id: 'burning_rounds' }); const [e, n] = pair(); hit(e); kill(e); return grows(n, 1.2); },
       apex_predator: () => { const e = dummy(); const was = BR.outgoing(P, e, w0()); kill(dummy(8, 0, { tier: 'major' })); return BR.outgoing(P, e, w0()) > was && BR.reloadMult() < 1; },
       heavy_ordnance: () => { const e = dummy(); const near = [-2, 2, -3.5, 3.5].map((x) => dummy(5, x)); kill(e, { weapon: heavy() }); tick(1.5); return near.some((n) => lost(n) > 0); },

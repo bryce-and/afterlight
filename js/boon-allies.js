@@ -3,13 +3,13 @@
 // copies from it, so nothing has to be simulated twice and nothing can drift apart.
 import * as THREE from 'three';
 import { G } from './state.js';
-import { ringFx, sparks, tracer } from './effects.js';
+import { ringFx, sparks, tracer, lightning } from './effects.js';
 import { dealDamage, enemiesNear } from './game.js';
 import { groundAt } from './colliders.js';
 import { hasLOS } from './physics.js';
 import { net } from './net.js';
 import { sendFx, fxTracer, remotes } from './coop.js';
-import { RELIC, hpDamage, stacked, swarmCount, bladeCount, shadeCap } from './proc.js';
+import { RELIC, BOLTS, hpDamage, stacked, swarmCount, bladeCount, shadeCap } from './proc.js';
 
 const v = () => new THREE.Vector3();
 const centre = (e) => e.center(v());
@@ -18,6 +18,12 @@ const centre = (e) => e.center(v());
 export function allyStrike(e, share, element) {
   if (!e.alive || e.isGuardian) return;
   dealDamage(e, hpDamage(share, e.maxHp || 100, !!e.isBoss), { raw: true, element, source: 'perk', companion: true, ally: true, pos: centre(e) });
+}
+let boltFrom = 0, bolts = 0;
+/** A boon's lightning arc. A full inventory can ask for dozens in a frame, so only so many are drawn at once. */
+export function arc(a, b, color, width) {
+  if (G.time - boltFrom > BOLTS.window || G.time < boltFrom) { boltFrom = G.time; bolts = 0; }
+  if (bolts < BOLTS.max) { bolts++; lightning(a, b, color, width); }
 }
 const shot = (a, b, color) => { tracer(a, b, color, 0.035, 0.09); fxTracer(a, b, color); };
 /** The nearest enemy within `range` that `from` can see. */
@@ -169,7 +175,7 @@ export function allyTick(P, t, dt) {
       const c = centre(e), d = Math.hypot(c.x - mid.x, c.z - mid.z);
       if (d + e.radius < B.orbit - B.reach) continue; // inside the ring of blades
       A.hitAt.set(e, G.time + B.gap);
-      sparks(c, 0xe8f4ff, 6, 4, 0.06, 0.25);
+      sparks(c, 0xe8f4ff, 2, 4, 0.06, 0.2);
       allyStrike(e, B.hp, 'kinetic');
     }
     if (A.hitAt.size > 60) for (const [e, at] of A.hitAt) if (at <= G.time) A.hitAt.delete(e);
@@ -193,7 +199,7 @@ export function allyTick(P, t, dt) {
     if (e && near && G.time >= s.next) {
       s.next = G.time + E.gap;
       const c = centre(e);
-      if (c.distanceTo(p.clone().setY(c.y)) <= E.reach + e.radius + 0.2) { sparks(c, 0x7ff6ff, 8, 4, 0.08, 0.3); allyStrike(e, E.hp, 'void'); }
+      if (c.distanceTo(p.clone().setY(c.y)) <= E.reach + e.radius + 0.2) { sparks(c, 0x7ff6ff, 3, 4, 0.08, 0.25); allyStrike(e, E.hp, 'void'); }
     }
   }
 }

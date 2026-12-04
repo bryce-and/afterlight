@@ -4,6 +4,7 @@
 /** A weapon hit is depth 0. A proc it sets off may set off one more; that second link ends the chain. */
 export const PROC = { maxDepth: 2, chainCoef: 0.35, refRate: 2.5, minCoef: 0.1, perFrame: 24 };
 /** Hard limits on what boons can have alive at once. */
+export const BOLTS = { window: 0.18, max: 8 }; // lightning arcs boons may draw at once; damage is never skipped, only the picture
 export const CAPS = { delayed: 40, bombsPerEnemy: 3, motes: 12, zones: 8, fireworks: 36, seekers: 12, shades: 3, wake: 12, wells: 2, echoes: 40 };
 
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
