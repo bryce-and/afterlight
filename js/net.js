@@ -27,12 +27,16 @@ export const net = {
   onAllReady: null, // host UI hook: every member is ready, launch the selection
   status: '',
   handlers: {},
+  duplicates: [], // message types registered more than once (tools/tests.js requires none)
   onLobby: null, // UI hook
   get active() { return this.role !== 'solo'; },
   get isHost() { return this.role === 'host'; },
   get isClient() { return this.role === 'client'; },
   count() { return this.active ? Math.max(1, this.members.length) : 1; },
-  on(type, fn) { if (this.handlers[type]) console.error(`net.on('${type}') registered twice: the later handler replaces the earlier one`); this.handlers[type] = fn; }, // H49: a shared type silently broke the Crucible snapshot
+  on(type, fn) {
+    if (this.handlers[type]) { this.duplicates.push(type); console.error(`net.on('${type}') registered twice: the later handler replaces the earlier one`); } // H49: a shared type silently broke the Crucible snapshot
+    this.handlers[type] = fn;
+  },
 };
 
 // ?localtest: connect tabs of the same browser through a BroadcastChannel

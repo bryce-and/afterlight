@@ -272,7 +272,7 @@ export function announceKill(e, o) {
 }
 
 /** U32: the host's dropship, so every player sees it arrive (units still join through `sp` when they land). */
-export function announceDrop(d) { if (net.isHost) broadcast({ t: 'ds', ...d }); }
+export function announceDrop(d) { if (net.isHost) broadcast({ t: 'ship', ...d }); }
 
 export function announceSay(w, x) { if (net.isHost) broadcast({ t: 'say', w, x }); }
 export function announceBanner(ti, su, du, so) { if (net.isHost) broadcast({ t: 'bn', ti, su, du, so }); }
@@ -586,7 +586,7 @@ net.on('fx', (m, from) => {
 });
 
 // member <- host
-net.on('ds', (m) => { if (inMission()) showRemoteShip(m); }); // U32
+net.on('ship', (m) => { if (inMission()) showRemoteShip(m); }); // U32 (H51: its own type; 'ds' is the dungeon snapshot)
 net.on('sp', (m) => { if (inMission() && !netEnemies.has(m.id)) proxy(m.id, m.ty, m.x, m.z, m); });
 net.on('s', (m) => {
   if (!inMission()) return;

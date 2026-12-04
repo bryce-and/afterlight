@@ -18,6 +18,13 @@ import * as PG from '../js/progression.js';
 import { PERKS, PERK_COLUMNS, PERK_ELEMENT, PERK_SLOTS, perkColumn, perksByColumn } from '../js/data.js';
 import { ENERGY, SHIELD_ELEMENTS } from '../js/data.js';
 import { readyState } from '../js/net.js';
+import { net as NET } from '../js/net.js';
+// H51: every module that registers a message handler, so the duplicate check below sees them all
+import '../js/coop.js';
+import '../js/dungeon.js';
+import '../js/exotic-missions.js';
+import '../js/crucible-net.js';
+import '../js/cutscene.js';
 import * as AR from '../js/armor.js';
 import { makeArmor } from '../js/loot.js';
 import * as ST from '../js/style.js';
@@ -5014,6 +5021,12 @@ test('U38 bows: every swap pool holds a legendary bow and the exotic bows, and b
     if (row.bow) { bows++; seen.add(row.exotic); const it = BRUN.itemForOption(w, 200, pool); ok(it.arch === 'bow' || it.arch === 'leviathan', it.arch); }
   }
   const share = bows / 4000; ok(share > 0.22 && share < 0.36, `a bow in ${share} of swaps`); eq([...seen].sort(), [false, true], 'both rarities');
+});
+
+test('H51 net: no message type has two handlers, and dropships and dungeon snapshots each have their own', () => {
+  eq(NET.duplicates, []);
+  ok(String(NET.handlers.ship).includes('showRemoteShip'), 'dropships');
+  ok(String(NET.handlers.ds).includes('onSnapshot'), 'dungeon snapshot');
 });
 
 test('U38 earned weapons: swaps offer Crucible and dungeon legendaries and the mission and dungeon exotics', () => {
