@@ -109,7 +109,7 @@ export async function boontest() {
       sentry_frame: () => { const e = dummy(); tick(2.5); return !!M.boonState.allies.sentry && lost(e) > 0; },
       ghost_swarm: () => { const e = dummy(); tick(2.5); return M.boonState.allies.drones.length === 2 && lost(e) > 0; },
       orbit_blades: () => { const e = dummy(2.6); tick(2); return M.boonState.allies.blades.length === 2 && lost(e) > 0; },
-      frost_nova: () => { const [e, n] = pair(); sure(() => kill(e)); const ok = lost(n) > 0 && (n.status.has('slow') || n.status.has('frozen')); if (!ok) errs.push(`frost diag lost ${lost(n)} alive ${n.alive} type ${type} slow ${n.status.has('slow')} frozen ${n.status.has('frozen')} stacks ${JSON.stringify(n.slowStacks ?? n.chill)}`); return ok; },
+      frost_nova: () => { const [e, n] = pair(); sure(() => kill(e, { source: 'ability', weapon: null })); return lost(n) > 0 && (n.status.has('slow') || n.status.has('frozen')); }, // no weapon: a rolled on-kill blast would shatter what the nova froze
       contagion: () => { BR.takeOption(P, { kind: 'boon', id: 'burning_rounds' }); const [e, n] = pair(); hit(e); kill(e); return grows(n, 1.2); },
       apex_predator: () => { const e = dummy(); const was = BR.outgoing(P, e, w0()); kill(dummy(8, 0, { tier: 'major' })); return BR.outgoing(P, e, w0()) > was && BR.reloadMult() < 1; },
       heavy_ordnance: () => { const e = dummy(); const near = [-2, 2, -3.5, 3.5].map((x) => dummy(5, x)); kill(e, { weapon: heavy() }); tick(1.5); return near.some((n) => lost(n) > 0); },
@@ -146,7 +146,7 @@ export async function boontest() {
       thick_hide: () => BR.incoming(100) < 95,
       second_wind: () => { P.shield = 0; kill(dummy()); return P.shield > 0; },
       jagged_sights: () => { const e = dummy(); sure(() => hit(e, true)); return grows(e, 1.2); },
-      recycler: () => { const w = w0(); w.ammo = 1; sure(() => hit(dummy())); return w.ammo === 2; },
+      recycler: () => { const w = w0(); w.ammo = 0; sure(() => hit(dummy())); return w.ammo === 1; }, // empty first: a bow's magazine holds one
       siphon_scope: () => { P.health = 10; P.shield = 0; hit(dummy(), true); return P.health > 10; },
       predators_focus: () => { kill(dummy(), { crit: true }); return BR.fireMult() > 1 && BR.reloadMult() < 1; },
       kinetic_band: () => { const [e, n] = pair(); hit(e); return lost(n) > 0; },
