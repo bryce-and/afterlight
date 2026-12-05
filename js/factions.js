@@ -264,9 +264,9 @@ export const MISSION_FACTIONS = {
 // Missions that only brush the second faction: a lone reinforcement wave in the deepest zone before the boss.
 export const MISSION_TASTE = { io2: 'taken' };
 // Wave activities (Horde/Endless) bring the destination's second faction every third wave.
-export const ACTIVITY_SECOND = { io: 'vex', dc: 'taken' };
+export const ACTIVITY_SECOND = { io: 'vex' };
 // U17d: destinations whose own enemies are one of the new factions: every activity wave (arena adds included) is that faction.
-export const ACTIVITY_OWN = { tangled: 'scorn' };
+export const ACTIVITY_OWN = { tangled: 'scorn', dc: 'taken' }; // U40: the Dreaming City is Taken in every activity wave, as in the campaign (its Hive carried Taken names)
 
 /**
  * Faction plan for a zone: { open, reinf } (faction ids; null = the destination's own).
@@ -289,6 +289,52 @@ export function activityFaction(locId, n) {
   if (ACTIVITY_OWN[locId]) return ACTIVITY_OWN[locId];
   const f = ACTIVITY_SECOND[locId];
   return f && n % 3 === 0 ? f : null;
+}
+
+// ---- U40: one wave budget for every faction ----
+/** The base (Fallen, Hive, Cabal) activity wave n as [opening group, reinforcements] of base type ids. `more` scales every count. */
+export function baseActivityWave(n, more = 1) {
+  const T = (type, c) => Array.from({ length: Math.round(c * more) }, () => type), k = Math.min(n, 20);
+  const first = [...T('grunt', 3 + Math.floor(k / 3)), ...T('rusher', 1 + Math.floor(k / 4))];
+  const second = [...T('grunt', 2 + Math.floor(k / 4)), ...T('rusher', 1 + Math.floor(k / 5))];
+  if (n >= 3) first.push(...T('captain', 1 + Math.floor(k / 9)));
+  if (n >= 4) second.push(...T('captain', 1));
+  if (n >= 6) second.push(...T('heavy', 1 + Math.floor(k / 14)));
+  return [first, second];
+}
+const unitHp = (id) => (ENEMY_TYPES[id]?.hp || 0) + (ENEMY_TYPES[id]?.shield || 0);
+/** Captain- and heavy-class units, and anything as tough (Vex Minotaurs and Wyverns are rusher class). */
+const ELITE_HP = 300;
+const isElite = (id) => ['captain', 'heavy'].includes(UNITS[id]?.base || id) || unitHp(id) >= ELITE_HP;
+const sumHp = (list) => list.reduce((a, id) => a + unitHp(id), 0);
+/** `n` picks spread evenly across `list` (repeating it when `n` is longer), so a trimmed or topped-up wave keeps its mix. */
+const spread = (list, n) => (list.length ? Array.from({ length: n }, (_, i) => list[n <= list.length ? Math.floor((i * list.length) / n) : i % list.length]) : []);
+/**
+ * Cuts or fills a faction's roster to exactly as many units as the base wave half `base`, with no more captain- and heavy-class ones
+ * than it has. Each elite slot takes the roster elite nearest the health still to be matched (least used first on a tie), and
+ * stays a basic unit when even the lightest elite is far too tough. Basic units keep the roster's mix.
+ */
+export function fitWave(list, base, elitePool = list) {
+  const big = [...new Set(elitePool.filter(isElite))], small = list.filter((id) => !isElite(id));
+  const wanted = base.filter(isElite), picked = [], used = new Map();
+  let left = sumHp(wanted);
+  for (let i = 0; i < wanted.length; i++) {
+    const target = left / (wanted.length - i);
+    const fit = big.filter((id) => unitHp(id) <= target * 1.35);
+    if (!fit.length) continue;
+    const score = (id) => Math.abs(unitHp(id) - target) / target + 0.2 * (used.get(id) || 0);
+    const id = fit.sort((a, b) => score(a) - score(b))[0];
+    picked.push(id); used.set(id, (used.get(id) || 0) + 1); left -= unitHp(id);
+  }
+  return [...spread(small, base.length - picked.length), ...picked];
+}
+/**
+ * A new faction's activity wave n, held to the base wave's budget: the same number of units in each half, no more captains and
+ * heavies, and close to its health. Which units come still follows the roster at power band g, but how many no longer grows with Light.
+ */
+export function activityRoster(faction, n, g, more = 1) {
+  const halves = [0, 1].map((wi) => composeWave(faction, wi, 1, Math.max(2, g), 1)); // band 2 and up: every rank of the roster is available
+  return baseActivityWave(n, more).map((base, wi) => fitWave(halves[wi], base, halves.flat())); // elites may come from either half: some rosters hold their captains back
 }
 
 // ---- skill numbers ----

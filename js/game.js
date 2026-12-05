@@ -33,7 +33,7 @@ import { effectiveLight, lightGap, lightMults, scrambleName } from './light.js';
 import { DEV } from './devcommands.js';
 import { buildUnlocksAt } from './subclass.js';
 import { castFx } from './abilities.js';
-import { FACTIONS, UNITS, classOf, composeWave, zonePlan, activityFaction, baseExtras, ACTIVITY_OWN } from './factions.js';
+import { FACTIONS, UNITS, classOf, composeWave, zonePlan, activityFaction, baseExtras, ACTIVITY_OWN, activityRoster, baseActivityWave, fitWave } from './factions.js';
 import { skillIncoming, skillHit } from './enemy-skills.js';
 import { buildVoidAxe } from './models.js';
 import { updateTower } from './tower.js';
@@ -1526,23 +1526,20 @@ function activityWave(n) {
   const M = G.mission;
   const more = fireteamScale(M.fireteam).count * (1 + 0.3 * M.arenaIdx) * (M.scale?.count ?? 1); // U24: Horde's per-wave density
   const T = (type, k) => Array.from({ length: Math.round(k * more) }, () => ({ type }));
-  const k = Math.min(n, 20);
-  const alt = activityFaction(M.loc.id, n); // U14: every third wave on Io is the destination's second faction; U17d: every wave on the Tangled Shore is Scorn
-  if (alt && n % M.act.arenaEvery !== 0) return [0, 1].map((wi) => composeWave(alt, wi, 1, M.g, more).map((type) => ({ type, faction: alt })));
+  const alt = activityFaction(M.loc.id, n); // U14: every third wave on Io is the destination's second faction; Tangled Shore and Dreaming City waves are all their own
+  const of = (faction) => (type) => ({ type, faction });
+  if (alt && n % M.act.arenaEvery !== 0) return activityRoster(alt, n, M.g, more).map((w) => w.map(of(alt)));
   if (n % M.act.arenaEvery === 0) {
     const b = M.arenaDef.boss, own = ACTIVITY_OWN[M.loc.id];
     if (own) { // the champion fights for the destination's own new faction, with a handful of its units
-      const F = (wi, k) => composeWave(own, wi, 1, M.g, more).sort(() => Math.random() - 0.5).slice(0, Math.round(k * more)).map((type) => ({ type, faction: own }));
-      return [[{ type: 'boss', name: b.name, element: b.element, model: b.model, faction: own }, ...F(0, 5)], F(1, 4)];
+      const [one, two] = [['grunt', 'grunt', 'grunt', 'rusher', 'rusher'], ['grunt', 'grunt', 'grunt', 'captain']].map((half) => half.flatMap((t) => Array(Math.max(1, Math.round(more))).fill(t)));
+      const halves = [0, 1].map((wi) => composeWave(own, wi, 1, Math.max(2, M.g), 1));
+      const F = (wi, half) => fitWave(halves[wi], half, halves.flat()).map(of(own));
+      return [[{ type: 'boss', name: b.name, element: b.element, model: b.model, faction: own }, ...F(0, one)], F(1, two)];
     }
     return [[{ type: 'boss', name: b.name, element: b.element, model: b.model }, ...T('grunt', 3), ...T('rusher', 2)], [...T('grunt', 3), ...T('captain', 1)]];
   }
-  const first = [...T('grunt', 3 + Math.floor(k / 3)), ...T('rusher', 1 + Math.floor(k / 4))];
-  const second = [...T('grunt', 2 + Math.floor(k / 4)), ...T('rusher', 1 + Math.floor(k / 5))];
-  if (n >= 3) first.push(...T('captain', 1 + Math.floor(k / 9)));
-  if (n >= 4) second.push(...T('captain', 1));
-  if (n >= 6) second.push(...T('heavy', 1 + Math.floor(k / 14)));
-  return [first, second];
+  return baseActivityWave(n, more).map((w) => w.map((type) => ({ type })));
 }
 
 function startWave() {

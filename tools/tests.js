@@ -40,6 +40,7 @@ import { buildNav, findPath, lineClear, heightAt, floodReach, ledgeSpots, neares
 import * as AI from '../js/ai.js';
 import * as TR from '../js/tiers.js';
 import * as PRC from '../js/proc.js';
+import * as FX_ from '../js/factions.js';
 import * as BX from '../js/boon-text.js';
 import { fallen } from '../js/models-fallen.js';
 import { hive } from '../js/models-hive.js';
@@ -5071,6 +5072,16 @@ test('U40 weapon cards: bows come up no more often than their share of the pool'
   const rnd = seeded(7); let bows = 0;
   for (let i = 0; i < 4000; i++) if (BN.rollOffer(rnd, pool, 3, { boss: true }).at(-1).name === 'w0') bows++;
   ok(Math.abs(bows / 4000 - 1 / 9) < 0.03, `bow share ${bows / 4000}`);
+});
+
+test('U40 wave budget: every faction sends the base wave\'s numbers, whatever your Light', () => {
+  const elite = (l) => l.filter((id) => ['captain', 'heavy'].includes(FX_.UNITS[id]?.base || id) || ['vx_minotaur', 'vx_wyvern'].includes(id)).length;
+  for (const f of ['vex', 'taken', 'scorn']) for (const g of [0, 10, 21, 30]) for (let n = 1; n < 30; n++) for (const more of [1, 1.5]) {
+    const base = FX_.baseActivityWave(n, more), got = FX_.activityRoster(f, n, g, more);
+    eq(got.map((w) => w.length), base.map((w) => w.length), `${f} g${g} w${n}`);
+    got.forEach((w, i) => ok(elite(w) <= elite(base[i]), `${f} g${g} w${n} elites`));
+  }
+  eq([FX_.activityFaction('dc', 1), FX_.activityFaction('dc', 3), FX_.activityFaction('tangled', 2), FX_.activityFaction('moon', 3)], ['taken', 'taken', 'scorn', null]);
 });
 
 test('U38/U39 culling and timed pulses', () => {
