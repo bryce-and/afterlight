@@ -124,7 +124,7 @@ let lastTarget = null;
  * waves, takes the first boon at each boon screen, and the run reports per-wave clear time, boons held, the sealed room and spawn fairness.
  * Fails on page errors, a bot that leaves the room, a spawn inside the fair distances, or a wave that does not clear.
  */
-export async function hordecheck(waves = 6, { light = 250, allBoons = false, act = 'horde_rogue' } = {}) {
+export async function hordecheck(waves = 6, { light = 250, allBoons = false, act = 'horde_rogue', seed = 12345 } = {}) {
   const [{ G }, S, g, L, PG, Ph, B] = await Promise.all([mod('state'), mod('save'), mod('game'), mod('loot'), mod('progression'), mod('physics'), mod('boons')]);
   const errs = [], onErr = (e) => errs.push(e.message || String(e.reason));
   window.addEventListener('error', onErr); window.addEventListener('unhandledrejection', onErr);
@@ -135,9 +135,9 @@ export async function hordecheck(waves = 6, { light = 250, allBoons = false, act
     G.save.progression.xp = PG.xpForLevel(30);
     for (const slot of ['helmet', 'arms', 'chest', 'legs']) { const it = L.makeArmor(slot, light, 3, null, G.save.classId); S.addItem(G.save, it); G.save.equipped[it.slot] = it.id; }
     for (const slot of ['primary', 'special', 'heavy']) { const it = L.makeWeapon(slot, light, 3); S.addItem(G.save, it); G.save.equipped[slot] = it.id; }
-    g.startActivity(act, 12345);
+    g.startActivity(act, seed);
     const M = G.mission, P = G.player, inp = G.input;
-    if (!M.boonRun) throw new Error('hordecheck: no boon run started');
+    if (!M.boonRun && act.endsWith('_rogue')) throw new Error('hordecheck: no boon run started');
     if (allBoons) { // LOADOUT=allboons: every boon twice, to shake out errors in every effect
       const BR = await mod('boon-run');
       for (let n = 0; n < 2; n++) for (const b of B.BOONS) BR.takeOption(P, { kind: 'boon', id: b.id });
@@ -162,6 +162,7 @@ export async function hordecheck(waves = 6, { light = 250, allBoons = false, act
       }
     };
     const orbsSeen = new Set(); let perWave = {};
+    const arenas = new Set(), engrams = new Set(); // U40
     while (M.wave < waves + 1 && f < 60 * 60 * 25 && (G.state === 'playing' || M.boonMenuOpen)) {
       if (M.wave !== lastWave) { // a wave began
         if (lastWave) rep.push(`wave ${lastWave}: ${((f - waveStart) / 60).toFixed(0)} s`);
@@ -170,6 +171,8 @@ export async function hordecheck(waves = 6, { light = 250, allBoons = false, act
       }
       const boonEl = document.querySelector('.rw-ov.boon');
       if (boonEl) { boonEl.querySelector('.bn-card')?.click(); await new Promise((r) => setTimeout(r, 0)); continue; }
+      arenas.add(M.zones[0]?.name);
+      for (const p of G.pickups || []) if (p.type === 'engram') engrams.add(p);
       for (const o of M.orbs || []) if (!orbsSeen.has(o.id)) { orbsSeen.add(o.id); perWave[o.wave] = (perWave[o.wave] || 0) + 1; }
       if (M.orbs?.length && !M.boonMenuOpen && M.phase !== 'move') { // U30: the bot walks to the nearest orb and presses E (picks the first option)
         const o = M.orbs[0]; P.pos.set(o.pos.x, o.pos.y + 0.1, o.pos.z + 1); inp.pressed.KeyE = true; step(); f++; inp.pressed.KeyE = false; await new Promise((r) => setTimeout(r, 0)); continue;
@@ -197,10 +200,11 @@ export async function hordecheck(waves = 6, { light = 250, allBoons = false, act
       if (M.phase === 'combat' && f - waveStart > 60 * 240) { rep.push(`wave ${M.wave}: TIME CAP, left: ${G.enemies.filter((e) => e.alive).slice(0, 4).map((e) => `${e.typeId || e.type || 'enemy'} ${e.pos.distanceTo(P.pos).toFixed(0)} m ${(e.pos.y - P.pos.y).toFixed(0)} up hp ${Math.round(e.hp)}`).join(', ')}`); for (const e of [...G.enemies]) if (e.alive) g.dealDamage(e, 1e7, { raw: true }); waveStart = f; }
     }
     inp.mouse.left = false;
-    rep.push(`boon orbs dropped per wave: ${Object.entries(perWave).map(([w, n]) => `${w}:${n}`).join(' ') || 'none'}; total ${orbsSeen.size}; boons taken ${M.boonRun.picks}; left on ground ${M.orbs?.length || 0}`);
-    const boons = Object.entries(M.boonRun.boons).map(([k, n]) => `${k}${n > 1 ? ' x' + n : ''}`).join(', ') || 'none';
-    const wep = Object.entries(M.boonRun.weapons).map(([k, v]) => `${k}: ${v.name}`).join(', ') || 'none';
-    const bad = outside || unfair || rep.some((x) => x.includes('TIME CAP')) || (M.wave > 5 && !M.boonRun.picks);
+    rep.push(`boon orbs dropped per wave: ${Object.entries(perWave).map(([w, n]) => `${w}:${n}`).join(' ') || 'none'}; total ${orbsSeen.size}; boons taken ${M.boonRun?.picks ?? 0}; left on ground ${M.orbs?.length || 0}`);
+    rep.push(`arenas: ${[...arenas].join(', ')}; engrams on the ground: ${engrams.size}`);
+    const boons = Object.entries(M.boonRun?.boons || {}).map(([k, n]) => `${k}${n > 1 ? ' x' + n : ''}`).join(', ') || 'none';
+    const wep = Object.entries(M.boonRun?.weapons || {}).map(([k, v]) => `${k}: ${v.name}`).join(', ') || 'none';
+    const bad = outside || unfair || rep.some((x) => x.includes('TIME CAP')) || (M.wave > 5 && M.boonRun && !M.boonRun.picks);
     const head = `${M.act.name} (${waves} waves, armor Light ${light}, kit: ${kit}): ${bad ? 'PROBLEM' : 'ok'}, wave ${M.wave}, arena ${M.arenaIdx + 1} (${M.loc.name}), ${M.kills} kills, ${deaths} bot deaths`;
     return `${head}\n  ${rep.join('\n  ')}\n  boons: ${boons}; weapon swaps: ${wep}; sealed room: ${outside ? outside + ' LEAKS' : 'no leaks'}; unfair spawns: ${unfair}${errs.length ? `\n  ERRORS ${[...new Set(errs)].join('; ')}` : '\n  no errors'}`;
   } catch (e) {
