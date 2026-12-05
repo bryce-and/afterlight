@@ -1,7 +1,7 @@
 import { assistPick } from './thrown-assist.js';
 import * as THREE from 'three';
 import { G, unlockPointer } from './state.js';
-import { LOCATIONS, ELEMENTS, RARITIES, rarityIndex, ACTIVITIES, ENEMY_TYPES } from './data.js';
+import { arenaPool, WAVE_ARENAS, LOCATIONS, ELEMENTS, RARITIES, rarityIndex, ACTIVITIES, ENEMY_TYPES } from './data.js';
 import { buildLevel, mat } from './world.js';
 import { Enemy, updateEnemyShots, updateEnemyGrenades } from './enemies.js';
 import { Player } from './player.js';
@@ -1408,7 +1408,7 @@ function collect(k) {
 // ---------------------------------------------------------------------------
 function arenaOrder(seed) {
   const rng = mulberry32(seed);
-  const list = ALL_MISSIONS.map((m) => ({ li: m.li, mi: m.mi }));
+  const list = arenaPool();
   for (let i = list.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [list[i], list[j]] = [list[j], list[i]]; }
   return list;
 }
@@ -1479,7 +1479,7 @@ export function hordeRespawnSpot() {
 function loadArena(i, first = false) {
   const M = G.mission;
   const a = M.arenas[i % M.arenas.length];
-  const loc = LOCATIONS[a.li], def = loc.missions[a.mi];
+  const loc = LOCATIONS[a.li], def = a.extra != null ? WAVE_ARENAS[a.extra].def : loc.missions[a.mi];
   if (!first) {
     resetDropships();
     for (const e of G.enemies) e.remove();

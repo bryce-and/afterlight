@@ -735,7 +735,20 @@ export const LOCATIONS = [
 ];
 
 // ---------- Activities ----------
-// Wave modes played on the mission maps' boss arenas; every 10th wave is that arena's boss.
+// U40: arenas the wave modes use that belong to no mission (their maps are ts_arena and r_arena in the level files).
+export const WAVE_ARENAS = [
+  { loc: 'tangled', def: { id: 'ts_arena', name: "Thieves' Landing Square", mood: 'dusk', power: 145, zones: 1, boss: { name: 'Hiraks, the Mad Bomber', element: 'solar', model: 'baron' }, desc: 'The open market of Thieves\' Landing.' } },
+  { loc: 'mars', def: { id: 'r_arena', name: 'Glacier Basin', mood: 'day', power: 73, zones: 1, boss: { name: 'Primus Sha\'aull', element: 'void', model: 'bracus' }, desc: 'A Cabal dig on the Martian ice.' } },
+];
+/** U40: mission boss rooms too closed in for wave fights (The Throne Hangar, The Mindbender's Cavern). Their missions keep them. */
+export const NOT_ARENAS = ['r2', 'ts2'];
+/** The wave modes' arena pool: [{ li, mi }] for a mission's boss room, [{ li, extra }] for one of WAVE_ARENAS. */
+export const arenaPool = () => [
+  ...LOCATIONS.flatMap((l, li) => l.missions.map((m, mi) => ({ id: m.id, li, mi }))).filter((a) => !NOT_ARENAS.includes(a.id)).map(({ li, mi }) => ({ li, mi })),
+  ...WAVE_ARENAS.map((a, extra) => ({ li: LOCATIONS.findIndex((l) => l.id === a.loc), extra })),
+];
+
+// Wave modes played on boss arenas; every 10th wave is that arena's boss.
 export const ACTIVITIES = [
   { id: 'horde', name: 'Horde', waves: 30, chestEvery: 5, arenaEvery: 10, desc: 'Survive 30 waves. A cache every 5 waves, a new arena and its boss every 10, and a guaranteed exotic at the end.' },
   // U24: the roguelike run: boons, the Horde kit, a sealed arena. Classic Horde above is unchanged.

@@ -500,6 +500,40 @@ export const TANGLED_KIT = {
 // ---------------------------------------------------------------- missions
 
 export default {
+  // U40: a Horde and Roguelike arena only (no mission): the open market square of Thieves' Landing. 80 x 80 m, open sky,
+  // alleys on all four sides to fight around, cover kept low and off the middle.
+  ts_arena: {
+    spawn: [0, -4],
+    noEdge: true,
+    bounds: [-62, 62, -108, 16],
+    zones: [{ name: "Thieves' Landing Square", x: 0, z: -46, boss: true, room: { minX: -40, maxX: 40, minZ: -86, maxZ: -6 } }],
+    sky: {
+      zenith: 0x24184a, mid: 0xa04a78, horizon: 0xffa468, floor: 0x3a2030, fog: 0xb0708c,
+      stars: { n: 140, color: 0xffe8f0, size: 2, min: 0.5 },
+      bodies: [{ color: 0xf0c8a0, size: 120, pos: [-300, 100, -430], ring: true, bands: [0xf0c8a0, 0xd09a70, 0xf4d8b8, 0xc8885c] }],
+      haze: [{ color: 0xff9a68, opacity: 0.5, r: 470, h: 110, y: -10 }],
+      floaters: [{ kind: 'island', n: 14, r: [220, 520], y: [20, 150], size: [14, 50], color: 0x4a2a48, haze: 0.35 }],
+    },
+    build(K) {
+      const C = K.C;
+      sky(K, 8, { chainP: 0.3, links: 4, small: 10 });
+      // the closed edge of the square: a scrap wall on each side, with the town stacked behind it
+      for (const [x, z, w, d] of [[0, -87, 84, 2], [0, -5, 84, 2], [-41, -46, 2, 84], [41, -46, 2, 84]]) K.box(x, z, w, 4.2, d, 0x5a4a44);
+      for (let x = -36; x <= 36; x += 12) { shanty(K, x, -92, 9, 7, K.R(6, 10), 's', { poster: 0.4 }); shanty(K, x, 0.5, 9, 7, K.R(5, 7), 'n', { poster: 0.4 }); }
+      for (let z = -78; z <= -14; z += 13) { shanty(K, -46.5, z, 7, 9, K.R(6, 11), 'e', { poster: 0.4 }); shanty(K, 46.5, z, 7, 9, K.R(6, 11), 'w', { poster: 0.4 }); }
+      // market stalls hugging the sides, crate heaps as scattered low cover
+      for (const [x, z, f] of [[-30, -72, 's'], [-16, -78, 's'], [18, -77, 's'], [31, -68, 'w'], [32, -30, 'w'], [-32, -32, 'e'], [-31, -58, 'e'], [24, -14, 'n']]) stall(K, x, z, f);
+      for (const [x, z] of [[-18, -58], [17, -60], [-20, -30], [21, -34], [-3, -70], [6, -22]]) crateHeap(K, x, z);
+      crane(K, -34, -80, 20, 0.8, 14);
+      skiff(K, 32, -80, -0.6, 1, 1.2);
+      for (const [x, z] of [[-26, -20], [26, -20], [-26, -68], [26, -68]]) K.box(x, z, 0.4, 9, 0.4, C.metal);
+      lanternString(K, [-26, 8.8, -20], [26, 8.8, -68], 9, 2.4);
+      lanternString(K, [26, 8.8, -20], [-26, 8.8, -68], 9, 2.4);
+      for (const x of [-12, 12]) banner(K, x, -85, 8);
+      K.light(0, 9, -46, LANT, 10, 46); K.light(-30, 6, -70, 0x6ad0ff, 6, 22); K.light(30, 6, -24, 0xc37aff, 6, 22);
+    },
+  },
+
   // ------------------------------------------------ ts1: The Trickster (dusk)
   // Rhythm: the landing pad > Cutpurse Row climbs the shanty hillside (traversal, the market fight begins at the top) > Thieves' Landing
   // (market shelf, two shops to cut through, a rooftop stair) > the descent between the Spider's arch rocks (traversal) > Four-Holed Cove

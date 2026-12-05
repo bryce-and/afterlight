@@ -1,6 +1,7 @@
 // Afterlight unit tests: pure logic only (progression, loot, save, data, releases, status effects, combat rules).
 // Open tools/tests.html on the running dev server. Uses an in-memory store, so the real save is never touched.
-import { SLOTS, ARMOR_SLOTS, slotName, WEAPON_SLOTS as WEAPON_SLOTS_T, CLASSES, LOCATIONS, ARCHETYPES, EXOTIC_WEAPONS, RARITIES, ELEMENTS, EXOTIC_ARMOR, EXOTIC_ARMOR_PERKS, exoticArmorFor, exoticArmorLevel } from '../js/data.js';
+import { buildLevel } from '../js/world.js';
+import { arenaPool, WAVE_ARENAS, SLOTS, ARMOR_SLOTS, slotName, WEAPON_SLOTS as WEAPON_SLOTS_T, CLASSES, LOCATIONS, ARCHETYPES, EXOTIC_WEAPONS, RARITIES, ELEMENTS, EXOTIC_ARMOR, EXOTIC_ARMOR_PERKS, exoticArmorFor, exoticArmorLevel } from '../js/data.js';
 import { LEVEL_CAP, LIGHT_CAP, XP, xpToNext, xpForLevel, levelInfo, rewardAt, rarityWeights, rollRarity, subclassLevel, subclassesUnlockedAt, RARITY_CURVE } from '../js/progression.js';
 import { makeExotic as makeExoticB } from '../js/loot.js';
 import { rollItem, exoticWeights, pickExotic, EXOTIC_REPEAT_WEIGHT } from '../js/loot.js';
@@ -5082,6 +5083,16 @@ test('U40 wave budget: every faction sends the base wave\'s numbers, whatever yo
     got.forEach((w, i) => ok(elite(w) <= elite(base[i]), `${f} g${g} w${n} elites`));
   }
   eq([FX_.activityFaction('dc', 1), FX_.activityFaction('dc', 3), FX_.activityFaction('tangled', 2), FX_.activityFaction('moon', 3)], ['taken', 'taken', 'scorn', null]);
+});
+
+test('U40 arenas: the closed rooms are out of the wave pool, two open arenas are in, and both build with a big sealed room', () => {
+  const pool = arenaPool(), ids = pool.map((a) => (a.extra != null ? WAVE_ARENAS[a.extra].def.id : LOCATIONS[a.li].missions[a.mi].id));
+  ok(!ids.includes('r2') && !ids.includes('ts2'), 'closed rooms gone'); ok(ids.includes('ts_arena') && ids.includes('r_arena'), 'new arenas in');
+  for (const a of WAVE_ARENAS) {
+    const level = buildLevel(LOCATIONS.find((l) => l.id === a.loc), a.def), z = level.zones.at(-1), r = z.room;
+    ok(r.maxX - r.minX >= 70 && r.maxZ - r.minZ >= 70, `${a.def.id} is at least 70 m`);
+    ok(level.staticMeshes.length < 1000 && level.colliders.length < 500, `${a.def.id} budget ${level.staticMeshes.length}/${level.colliders.length}`);
+  }
 });
 
 test('U38/U39 culling and timed pulses', () => {

@@ -332,6 +332,39 @@ export const MARS_KIT = {
 };
 
 export default {
+  // U40: a Horde and Roguelike arena only (no mission): an open Martian ice basin ringed by ice cliffs, the Cabal dug into it.
+  // 84 x 80 m, open sky, low cover kept off the middle.
+  r_arena: {
+    spawn: [0, -4],
+    noEdge: true,
+    bounds: [-64, 64, -108, 16],
+    zones: [{ name: 'Glacier Basin', x: 0, z: -46, boss: true, room: { minX: -42, maxX: 42, minZ: -86, maxZ: -6 } }],
+    colors: { ground: 0xcfe0ea, ground2: 0xb4ccdc, rock: 0xa8c4d8, rock2: 0x86a6c0, fog: 0xc4d6e2, sky: 0xaac4d8 },
+    fog: [40, 220],
+    sky: {
+      zenith: 0x4a688a, mid: 0x93b4cc, horizon: 0xdcebf2, floor: 0x9ab4c6, fog: 0xc4d6e2,
+      bodies: [{ color: 0xfff4e0, size: 18, pos: [260, 130, -460], glow: 0xfff0d0 }],
+      clouds: { n: 10, color: 0xe8f2f8, opacity: 0.55, y: [90, 190], size: 30 },
+      skyline: [{ kind: 'tower', n: 10, r: [420, 600], h: [40, 130], w: [12, 22], color: 0x8aa4ba, haze: 0.55 }],
+    },
+    build(K) {
+      const ICE = 0xbfe3f2, ICE2 = 0x8fc4de;
+      // the closed rim: a low ice wall on each side with taller cliffs and spires behind it
+      for (const [x, z, w, d] of [[0, -87, 88, 2], [0, -5, 88, 2], [-43, -46, 2, 84], [43, -46, 2, 84]]) K.box(x, z, w, 3.6, d, ICE2);
+      for (let x = -40; x <= 40; x += 10) { cliff(K, x + K.R(-2, 2), -94, K.R(5, 7), K.R(9, 18), { color: K.RP([ICE, ICE2]) }); cliff(K, x + K.R(-2, 2), 3, K.R(4, 5), K.R(5, 9), { color: K.RP([ICE, ICE2]) }); }
+      for (let z = -84; z <= -10; z += 10) { cliff(K, -50, z, K.R(5, 7), K.R(8, 16), { color: K.RP([ICE, ICE2]) }); cliff(K, 50, z, K.R(5, 7), K.R(8, 16), { color: K.RP([ICE, ICE2]) }); }
+      // ice spires and boulders as scattered cover
+      for (const [x, z, h] of [[-24, -66, 7], [27, -62, 9], [-28, -26, 6], [29, -28, 5], [-8, -76, 4]]) K.cone(x, z, 2.2, h, ICE);
+      for (const [x, z, s] of [[-17, -40, 1.5], [18, -48, 1.7], [-4, -22, 1.2], [10, -70, 1.4], [-33, -50, 1.8], [34, -46, 1.5]]) K.rock(x, z, s, { color: ICE2 });
+      // the Cabal dig: pods that came down on the ice, crates, hazard masts
+      dropPod(K, -32, -76); dropPod(K, 33, -14);
+      for (const [x, z] of [[22, -20], [-22, -18], [14, -34], [-14, -62]]) supply(K, x, z);
+      mast(K, -38, -10, 10); mast(K, 38, -80, 10);
+      turret(K, 36, -76, 2.4);
+      K.light(0, 10, -46, 0xbfe6ff, 7, 48); K.light(-32, 5, -74, HAZ, 6, 20); K.light(33, 5, -16, HAZ, 6, 20);
+    },
+  },
+
   // -------------------------------------------------------------------------
   // The Buried City (U16e High Ground). Rhythm:
   //   Barrens (open dunes, Cabal beachhead)  ->  climb to a mesa causeway (traversal) ->  Scablands (gully floor below,
