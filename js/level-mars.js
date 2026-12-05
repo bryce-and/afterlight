@@ -339,7 +339,7 @@ export default {
     noEdge: true,
     bounds: [-64, 64, -108, 16],
     zones: [{ name: 'Glacier Basin', x: 0, z: -46, boss: true, room: { minX: -42, maxX: 42, minZ: -86, maxZ: -6 } }],
-    colors: { ground: 0xcfe0ea, ground2: 0xb4ccdc, rock: 0xa8c4d8, rock2: 0x86a6c0, fog: 0xc4d6e2, sky: 0xaac4d8 },
+    colors: { ground: 0xcfe0ea, ground2: 0xb4ccdc, rock: 0xa8c4d8, rock2: 0x86a6c0, fog: 0xc4d6e2, sky: 0xaac4d8, sun: 0xf4faff, hemiTop: 0xeaf6ff, hemiBot: 0x7898b4 },
     fog: [40, 220],
     sky: {
       zenith: 0x4a688a, mid: 0x93b4cc, horizon: 0xdcebf2, floor: 0x9ab4c6, fog: 0xc4d6e2,

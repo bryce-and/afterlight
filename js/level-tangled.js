@@ -524,6 +524,11 @@ export default {
       // market stalls hugging the sides, crate heaps as scattered low cover
       for (const [x, z, f] of [[-30, -72, 's'], [-16, -78, 's'], [18, -77, 's'], [31, -68, 'w'], [32, -30, 'w'], [-32, -32, 'e'], [-31, -58, 'e'], [24, -14, 'n']]) stall(K, x, z, f);
       for (const [x, z] of [[-18, -58], [17, -60], [-20, -30], [21, -34], [-3, -70], [6, -22]]) crateHeap(K, x, z);
+      // the middle of the square: a paved inlay, waist-high barricades ringing the open center, and the auction block at the back
+      K.box(0, -46, 30, 0.06, 30, 0x6a4e4a, { collide: false }); K.box(0, -46, 20, 0.1, 20, 0x826258, { collide: false });
+      for (const [x, z, w, d] of [[-12, -42, 1, 5], [12, -50, 1, 5], [-5, -59, 5, 1], [6, -33, 5, 1]]) { K.box(x, z, w, 1.3, d, 0x7a6458); K.box(x, z, w + 0.1, 0.16, d + 0.1, LANT, { y: 1.3, collide: false, glow: 0.8 }); }
+      K.box(0, -78, 14, 1.1, 6, 0x5e4640);
+      for (const sx of [-6.4, 6.4]) { K.box(sx, -78, 0.5, 5.5, 0.5, C.metal); K.box(sx, -78, 0.9, 0.7, 0.9, LANT, { y: 5.5, collide: false, glow: 2 }); }
       crane(K, -34, -80, 20, 0.8, 14);
       skiff(K, 32, -80, -0.6, 1, 1.2);
       for (const [x, z] of [[-26, -20], [26, -20], [-26, -68], [26, -68]]) K.box(x, z, 0.4, 9, 0.4, C.metal);
