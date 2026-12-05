@@ -165,3 +165,5 @@ Decisions through 2026-11-09 are in `archive/DECISIONS_TO_2026-11-09.md`; grep i
 | 2026-12-04 | H52 (rare orbs in half of all waves, at most two enemy grenades at once, landed-grenade icon) is folded into v6.4: no separate v6.3.2. | Bryce |
 | 2026-12-04 | `/effect` boons last until the game is closed or reloaded (never in the Crucible). | Bryce |
 | 2026-12-04 | U39: Boon allies (turret, drones, blades, shades, fireteam snapshot) sync to teammates as a 5 Hz visual snapshot (fx `bn`). Damage is decided on the owner's machine. | Claude (U39) |
+| 2026-12-05 | U40: Boon numbers come from constants (`js/proc.js`, `js/boons.js`). Card text is generated from them by `js/boon-text.js`, and boon totals use real math over boons only (base 100%). | Claude (U40) |
+| 2026-12-05 | U40: Wave factions are matched on units and HP, not damage: one unit budget for every faction (`fitWave` in `js/factions.js`, within 0.88 to 1.15 of base HP, equal units). | Claude (U40) |

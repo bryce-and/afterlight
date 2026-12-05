@@ -1,6 +1,6 @@
 # U40 (v6.5) "Ascendant": Gate B proposal
 
-Status: waiting on approval. Branch: `update/40-ascendant`. Major update: new title card, version and artwork; Update Log and Roadmap entries.
+Status: approved and shipped as v6.5 (2026-12-05). Branch: `update/40-ascendant`. Major update: new title card, version and artwork; Update Log and Roadmap entries.
 
 ## Objective
 Deeper, clearer boon runs (more boons, exact numbers) and fairer wave modes (balanced factions, better arenas), plus loot cleanup.

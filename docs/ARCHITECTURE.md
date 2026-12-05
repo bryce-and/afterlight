@@ -239,7 +239,7 @@ The module map is in the README. These notes cover systems added during the over
 - Sealed boss rooms: `sealArena` in `js/game.js` runs when the activity is roguelike. Enemies appear inside the room and keep the fair-spawn distances.
 - The wave curve comes from `waveScale` in `game.js`: `ENDLESS_SCALE` for infinite waves, `HORDE_SCALE` otherwise.
 - `js/deathcam.js` holds `DEATH_CAM` (3 s body in every mode, 1.5 s in the Crucible) and the pure phase and orbit math (`deathPhase`, `orbitStep`, `pushIn`).
-- Orb budget and rarity (v6.3, U38): `ORB_BUDGET` and `orbBudget` (2 a round for waves 1-3, then 3), `RARE_DROP` (since v6.4: half of all rounds hold one blue rare orb, whatever their size), `STACK_CAP` and the per-boon `max` (`boonMax`), and `BOW_SHARE` for bows in weapon swaps.
+- Orb budget and rarity (v6.3, U38): `ORB_BUDGET` and `orbBudget` (2 a round for waves 1-3, then 3), `RARE_DROP` (since v6.4: half of all rounds hold one blue rare orb, whatever their size), `STACK_CAP` and the per-boon `max` (`boonMax`). `BOW_SHARE` was removed in v6.5.
 - Save: no change. Boons and weapon swaps are run-only; caches pay real items through the normal loot path.
 
 ## Mobile (v5.2, U26, `js/mobile.js`, `js/touch-controls.js`)
@@ -291,3 +291,10 @@ The module map is in the README. These notes cover systems added during the over
 - `js/bows.js` holds the draw, the arrow in flight and the bow perks. Its methods are mixed into `Player`. `sweepArrow` checks an arrow's path against enemies.
 - `js/bow-rules.js` holds the pure draw and exotic rules (no Three.js), so `tools/tests.js` can check them. Frame numbers live in `data.js` ARCHETYPES and `frames.js` FRAMES.
 - Bow sights are `BOW_SIGHTS` in `js/sights.js`: one per frame and per exotic.
+
+## Ascendant (v6.5, U40, `js/boon-text.js`, `js/shade-model.js`)
+- `js/boon-text.js` generates boon card text and numbers from the constants in `js/proc.js` and `js/boons.js`. Stat lines show a running total from base 100%. The totals panel is on the pick screen and in the pause menu.
+- `js/shade-model.js` builds the Echo of Oryx shade: merged shared geometry per material and moving part, with hover and sway animation.
+- Wave factions: `activityRoster`, `baseActivityWave` and `fitWave` in `js/factions.js` give every faction one unit budget (within 0.88 to 1.15 of base HP). Activity-only arenas are `WAVE_ARENAS` in `js/data.js`. `ts2` and `r2` are out of the activity pool (the campaign keeps them).
+- Legendary auto-dismantle is `settings.autoDismantle.legendary` (exotics are never filtered).
+- `tools/playcheck.sh` takes `SEED=` and runs plain horde, reporting arenas and ground engrams.
