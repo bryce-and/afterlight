@@ -8,7 +8,6 @@ export const BOON_OFFER_SIZE = 3;   // options per member
 export const BOON_PICK_SECONDS = 10; // (pre-U30 wave pick timer; pickState still uses it)
 export const ORB_IDLE_SECONDS = 12;  // U30 co-op: an open orb menu closes (the orb stays) after this long, so a stalled opener is not stuck in stasis
 export const EXOTIC_SHARE = 0.4;         // chance a weapon option is an exotic (H37: was 0.1)
-export const BOW_SHARE = 0.2;            // U38: chance the weapon option is drawn from the bows alone (they can also come up in the normal draw)
 
 /**
  * The boon table. `fx` keys are read through boonTotals(); values are per stack.
@@ -273,8 +272,7 @@ export function rollOffer(rnd = Math.random, weaponPool = [], size = BOON_OFFER_
   if (weaponPool.length) {
     const ex = weaponPool.filter((w) => w.exotic), leg = weaponPool.filter((w) => !w.exotic);
     const from = ex.length && (boss || !leg.length || rnd() < EXOTIC_SHARE) ? ex : leg.length ? leg : ex;
-    const bows = from.filter((w) => w.bow), group = bows.length && rnd() < BOW_SHARE ? bows : from;
-    const w = group[Math.floor(rnd() * group.length)];
+    const w = from[Math.floor(rnd() * from.length)]; // U40: no extra bow draw; bows come up as often as any other weapon
     out.push({ kind: 'weapon', slot: w.slot, name: w.name, exotic: !!w.exotic });
   }
   return out;

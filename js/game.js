@@ -1084,7 +1084,7 @@ export function rollDrops(e) {
     const brick = meterKill(P.ammoMeter, killValue(e.tier, e.isBoss), (1 + (P.finderS ?? 0) * 4), 1 + (P.finderH ?? 0) * 4); // Ammo Finder mods fill it faster
     if (brick) spawnPickup(brick, pos);
   }
-  if (Math.random() < (ENGRAM_CHANCE[e.cls] ?? 0)) dropEngram(pos);
+  if (!G.mission.act?.roguelike && Math.random() < (ENGRAM_CHANCE[e.cls] ?? 0)) dropEngram(pos); // U40: Roguelike gear comes only from caches and rewards
   if (e.isBoss) { // H27: no boss engrams, the mission cache pays out
     spawnPickup('heavy', pos); spawnPickup('special', pos);
   }

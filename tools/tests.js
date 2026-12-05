@@ -5066,6 +5066,13 @@ test('U40 Orbit Blades: stacks add damage as well as blades', () => {
   eq([1, 2, 3].map((n) => +PRC.bladeBossHit(n).toFixed(3)), [0.008, 0.012, 0.016]);
 });
 
+test('U40 weapon cards: bows come up no more often than their share of the pool', () => {
+  const pool = [...Array(9)].map((_, i) => ({ slot: 'primary', name: `w${i}`, exotic: true, bow: i === 0 }));
+  const rnd = seeded(7); let bows = 0;
+  for (let i = 0; i < 4000; i++) if (BN.rollOffer(rnd, pool, 3, { boss: true }).at(-1).name === 'w0') bows++;
+  ok(Math.abs(bows / 4000 - 1 / 9) < 0.03, `bow share ${bows / 4000}`);
+});
+
 test('U38/U39 culling and timed pulses', () => {
   const of = (id, n = 1) => BN.boonTotals({ boons: { [id]: n } });
   const c = of('reapers_verdict');
@@ -5103,17 +5110,19 @@ test('U39 relics: no two boons share an id or a set of effects, and at most 8 ar
   ok(flat.length <= 8, flat.map((b) => b.id).join(', '));
 });
 
-test('U38 bows: every swap pool holds a legendary bow and the exotic bows, and bows come up often', () => {
+test('U38/U40 bows: every swap pool holds a legendary bow and the exotic bows, drawn like any other weapon', () => {
   const pool = BRUN.weaponPool(200);
-  ok(pool.some((w) => w.bow && !w.exotic && w.item.arch === 'bow'), 'a legendary bow');
-  eq(pool.filter((w) => w.bow && w.exotic).map((w) => w.name).sort(), ['Hierarchy of Needs', 'Le Monarque', "Leviathan's Breath", 'Trinity Ghoul']);
-  const r = mulberry32(21), seen = new Set(); let bows = 0;
+  const isBow = (w) => ['bow', 'leviathan'].includes(w.exotic ? EXOTIC_WEAPONS.find((e) => e.name === w.name).arch : w.item.arch);
+  ok(pool.some((w) => !w.exotic && isBow(w)), 'a legendary bow');
+  eq(pool.filter((w) => w.exotic && isBow(w)).map((w) => w.name).sort(), ['Hierarchy of Needs', 'Le Monarque', "Leviathan's Breath", 'Trinity Ghoul']);
+  const r = mulberry32(21); let bows = 0, exo = 0;
   for (let i = 0; i < 4000; i++) {
-    const w = BN.rollOffer(r, pool).find((o) => o.kind === 'weapon');
+    const w = BN.rollOffer(r, pool, 3, { boss: true }).find((o) => o.kind === 'weapon');
     const row = pool.find((x) => x.name === w.name && x.slot === w.slot);
-    if (row.bow) { bows++; seen.add(row.exotic); const it = BRUN.itemForOption(w, 200, pool); ok(it.arch === 'bow' || it.arch === 'leviathan', it.arch); }
+    exo++; if (isBow(row)) { bows++; const it = BRUN.itemForOption(w, 200, pool); ok(['bow', 'leviathan'].includes(it.arch), it.arch); }
   }
-  const share = bows / 4000; ok(share > 0.22 && share < 0.36, `a bow in ${share} of swaps`); eq([...seen].sort(), [false, true], 'both rarities');
+  const natural = 4 / pool.filter((w) => w.exotic).length;
+  ok(Math.abs(bows / exo - natural) < 0.025, `exotic bow share ${bows / exo}, pool share ${natural}`);
 });
 
 test('H51 net: no message type has two handlers, and dropships and dungeon snapshots each have their own', () => {

@@ -48,13 +48,11 @@ const newBoonState = () => ({ momentum: [], savesUsed: 0 });
 /** Run over (death or clear): the inventory is gone. */
 export function endBoonRun(M) { if (M.boonRun) { clearAllies(); resetBoonRun(M.boonRun); M.boonRun.devIn = false; } }
 
-/** Combat Bows, and Leviathan's Breath (its own heavy bow family). */
-const isBow = (arch) => arch === 'bow' || arch === 'leviathan';
 /** The weapon pool a swap offer draws from: random legendaries (always including a bow, a Crucible one and a dungeon one), plus every exotic,
  * mission and dungeon rewards included: a swap lasts only for the run and grants nothing. */
 export function weaponPool(power) {
   const pool = [];
-  const legendary = (slot, it) => pool.push({ slot, name: it.name, exotic: false, bow: isBow(it.arch), item: it });
+  const legendary = (slot, it) => pool.push({ slot, name: it.name, exotic: false, item: it });
   for (const slot of ['primary', 'special', 'heavy']) {
     for (let i = 0; i < 2; i++) { // two random legendaries per slot, rolled now so the offer names real items
       try { legendary(slot, makeItemWeapon(slot, power, 3)); } catch { /* a slot with no named weapon is skipped */ }
@@ -66,7 +64,7 @@ export function weaponPool(power) {
     const it = make(power, Math.random, list[Math.floor(Math.random() * list.length)]);
     legendary(it.slot, it);
   }
-  for (const e of EXOTIC_WEAPONS) pool.push({ slot: e.slot || ARCHETYPES[e.arch].slot, name: e.name, exotic: true, bow: isBow(e.arch) });
+  for (const e of EXOTIC_WEAPONS) pool.push({ slot: e.slot || ARCHETYPES[e.arch].slot, name: e.name, exotic: true });
   return pool;
 }
 /** Builds the actual item for a weapon option (legendary from the offer's own roll, or the named exotic). */

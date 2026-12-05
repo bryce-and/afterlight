@@ -883,7 +883,7 @@ function renderCharScreen(main) {
         <button class="btn cs-vault-btn" id="cs-vault-btn">Vault <small>${s.vault.length} / ${VAULT_CAP}</small></button>
         <button class="btn cs-vault-btn" id="cs-coll-btn" title="Every exotic you have found">Collection</button>
         <span class="cs-auto" title="Weapon and armor drops of these rarities are dismantled into glimmer automatically">Auto-dismantle
-          ${['common', 'uncommon', 'rare'].map((r) => `<button class="cs-auto-t ${s.settings.autoDismantle?.[r] ? 'on' : ''}" data-r="${r}" style="--rc:${RARITIES[rarityIndex(r)].color}">${{ common: 'White', uncommon: 'Green', rare: 'Blue' }[r]}</button>`).join('')}</span>
+          ${['common', 'uncommon', 'rare', 'legendary'].map((r) => `<button class="cs-auto-t ${s.settings.autoDismantle?.[r] ? 'on' : ''}" data-r="${r}" style="--rc:${RARITIES[rarityIndex(r)].color}">${{ common: 'White', uncommon: 'Green', rare: 'Blue', legendary: 'Legendary' }[r]}</button>`).join('')}</span>
         ${overloadUnlocked(s) ? `<button class="cs-overload ${overloadOn(s) ? 'on' : ''}" id="cs-overload" role="switch" aria-checked="${overloadOn(s)}" title="${OVERLOAD_NAME}: equip any number of exotic weapons and armor"><i></i><span>${OVERLOAD_NAME}</span><b>${overloadOn(s) ? 'ON' : 'OFF'}</b></button>` : ''}
         ${G.invOpen ? '' : '<button class="btn danger cs-reset" id="cs-reset">Reset Character</button>'}
         <span class="hint">Click a slot to swap  ·  Hover for details  ·  Right-click a weapon to inspect  ·  Hold <kbd>F</kbd> to dismantle  ·  <kbd>Shift</kbd>+<kbd>F</kbd> to mark items, then hold <kbd>F</kbd> to dismantle every marked one  ·  <kbd>Shift</kbd>+Click to infuse</span>
