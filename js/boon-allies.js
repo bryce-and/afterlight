@@ -6,6 +6,7 @@ import { G } from './state.js';
 import { ringFx, sparks, tracer, lightning } from './effects.js';
 import { dealDamage, enemiesNear } from './game.js';
 import { groundAt } from './colliders.js';
+import { buildShade, animateShade } from './shade-model.js';
 import { hasLOS } from './physics.js';
 import { net } from './net.js';
 import { sendFx, fxTracer, remotes } from './coop.js';
@@ -38,8 +39,8 @@ const basic = (color, opacity = 1) => new THREE.MeshBasicMaterial({ color, trans
 let kit = null;
 function parts() {
   return (kit ||= {
-    box: new THREE.BoxGeometry(1, 1, 1), orb: new THREE.OctahedronGeometry(1, 0), body: new THREE.CapsuleGeometry(0.34, 0.9, 3, 8),
-    metal: basic(0x6b6f7a), gold: basic(0xffc94d), drone: basic(0x9fe8ff), blade: basic(0xe8f4ff, 0.85), shade: basic(0x1b2430, 0.6), eye: basic(0x7ff6ff),
+    box: new THREE.BoxGeometry(1, 1, 1), orb: new THREE.OctahedronGeometry(1, 0),
+    metal: basic(0x6b6f7a), gold: basic(0xffc94d), drone: basic(0x9fe8ff), blade: basic(0xe8f4ff, 0.85),
   });
 }
 function piece(g, geo, mat, sx, sy, sz, x = 0, y = 0, z = 0) {
@@ -48,6 +49,7 @@ function piece(g, geo, mat, sx, sy, sz, x = 0, y = 0, z = 0) {
   return m;
 }
 export function buildUnit(kind) {
+  if (kind === 'shade') { const g = buildShade(); g.userData.ally = kind; return g; }
   const K = parts(), g = new THREE.Group();
   g.userData.ally = kind;
   if (kind === 'turret') {
@@ -61,11 +63,6 @@ export function buildUnit(kind) {
   } else if (kind === 'blade') {
     piece(g, K.box, K.blade, 0.12, 0.05, 0.7);
     piece(g, K.box, K.gold, 0.2, 0.08, 0.14, 0, 0, -0.34);
-  } else if (kind === 'shade') {
-    const body = new THREE.Mesh(K.body, K.shade); body.position.y = 0.95; g.add(body);
-    piece(g, K.orb, K.shade, 0.24, 0.24, 0.24, 0, 1.85, 0);
-    piece(g, K.box, K.eye, 0.22, 0.05, 0.05, 0, 1.86, 0.2);
-    piece(g, K.box, K.shade, 0.9, 0.13, 0.13, 0, 1.3, 0);
   }
   return g;
 }
@@ -94,7 +91,7 @@ export function buildZone(kind, r) {
 export function removeMesh(m) {
   m.removeFromParent();
   const K = parts(), shared = new Set(Object.values(K));
-  m.traverse((x) => { if (x.geometry && !shared.has(x.geometry)) x.geometry.dispose(); if (x.material && !shared.has(x.material)) x.material.dispose(); });
+  m.traverse((x) => { if (x.geometry && !shared.has(x.geometry) && !x.geometry.userData.shared) x.geometry.dispose(); if (x.material && !shared.has(x.material) && !x.material.userData.shared) x.material.dispose(); });
 }
 
 // ---------- the owner's side ----------
@@ -206,6 +203,7 @@ export function allyTick(P, t, dt) {
     const e = enemiesNear(p, E.range, 8).find((x) => !x.isGuardian);
     const goal = e ? e.pos : P.pos, dx = goal.x - p.x, dz = goal.z - p.z, d = Math.hypot(dx, dz);
     if (p.distanceTo(P.pos) > E.range) { p.copy(P.pos); continue; }
+    animateShade(s.mesh, G.time);
     if (d > 0.01) s.mesh.rotation.y = Math.atan2(dx, dz);
     const near = e ? d <= E.reach + e.radius : d <= 3;
     if (!near && d > 0.01) {
@@ -287,7 +285,7 @@ export function showRemoteAllies(msg) {
 export function remoteTick(dt) {
   for (const [id, c] of copies) {
     if (c.scene !== G.scene || G.time - c.at > REMOTE_TTL || G.time < c.at - 1) { dropCopy(id); continue; }
-    for (const m of c.units) if (m.userData.to) m.position.lerp(m.userData.to, Math.min(1, dt * 10));
+    for (const m of c.units) { if (m.userData.to) m.position.lerp(m.userData.to, Math.min(1, dt * 10)); animateShade(m, G.time); }
     const r = remotes.get(id);
     const circle = (list, radius, speed, y) => list.forEach((m, i) => {
       m.visible = !!r && !r.dead;
