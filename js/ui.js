@@ -57,6 +57,8 @@ import { settingsHtml as touchSettingsHtml, bindSettings as bindTouchSettings } 
 import { openTerms, termsAccepted } from './terms.js';
 import { exoticList, exoticDef, exoticUnlocked, exoticLockText, exoticRecord, clock } from './exotic-rules.js';
 import { blitzUnlocked, blitzRecord, BLITZ_LOCKED_HINT, BLITZ_LENGTH, runLabel, runMission, blitzLegendaries } from './blitz.js';
+import { hordeRun } from './boon-run.js';
+import { totalsHtml } from './rewards-ui.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -1977,6 +1979,7 @@ export function showPause() {
         <button class="tab on" data-ptab="game">Game</button>
         <button class="tab" data-ptab="sound">Sound</button>
       </nav>
+      ${hordeRun() ? totalsHtml(hordeRun()) : ''}
       <div class="settings" id="ptab-game">
         <label>Mouse sensitivity <span id="v-sens">${s.sens.toFixed(2)}</span><input type="range" id="s-sens" min="0.2" max="3" step="0.05" value="${s.sens}"></label>
         <label>Field of view <span id="v-fov">${s.fov}</span><input type="range" id="s-fov" min="65" max="105" step="1" value="${s.fov}"></label>

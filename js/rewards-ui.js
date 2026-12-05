@@ -10,6 +10,7 @@ import { sfx } from './audio.js';
 import { esc } from './util.js';
 import { itemCard, orbitNotice, showOrbit, tipHTML } from './ui.js';
 import { BOON_BY_ID, boonMax } from './boons.js';
+import { boonSentence, statLines, totalsSummary } from './boon-text.js';
 import { lockPointer, unlockPointer } from './state.js';
 
 const UNLOCKS = {
@@ -180,6 +181,19 @@ export function openSkipConfirm(s, classId, onCancel) {
   el.querySelector('#rw-cancel').addEventListener('click', () => { stop(); el.remove(); onCancel?.(); });
 }
 
+/** U40: a card's numbers: your stat totals after taking it, and what its trigger does at that stack. */
+function boonBody(id, held) {
+  const stats = statLines(id, { boons: held }), text = boonSentence(id, held[id] || 0);
+  return `${stats.map((l) => `<p class="bn-stat">${esc(l)}</p>`).join('')}${text ? `<p class="bn-desc">${esc(text)}</p>` : ''}`;
+}
+/** U40: what the run's boons add up to now. Shown under the pick screen and on the pause menu. '' with no boons. */
+export function totalsHtml(run) {
+  const { always, conditional } = totalsSummary(run);
+  if (!always.length && !conditional.length) return '';
+  const row = (title, list) => (list.length ? `<div class="bn-total-row"><b>${title}</b>${list.map((l) => `<span>${esc(l)}</span>`).join('')}</div>` : '');
+  return `<div class="bn-totals">${row('Boon totals', always)}${row('Conditional', conditional)}</div>`;
+}
+
 /**
  * U24 Roguelike Horde: the boon choice. Reuses the reward overlay's look (.rw-ov, .rw-pick) but not its claim step: a boon is not a save item,
  * so one click takes it. `offer`: [{ kind: 'boon', id } | { kind: 'weapon', slot, name, exotic }]; `held`: { id: stacks }; `items`: weapon items by
@@ -196,7 +210,7 @@ export function openBoonMenu({ wave, tier = 'common', offer, held = {}, items = 
     const card = (o, i) => {
       if (o.kind === 'boon') {
         const b = BOON_BY_ID[o.id], n = held[o.id] || 0, max = boonMax(o.id);
-        return `<div class="rw-pick bn-card${b.pact ? ' pact' : ''}" data-i="${i}" role="button" tabindex="0"><div class="bn-key">${i + 1}</div>${b.pact ? '<div class="bn-tag">Pact  ·  a trade-off</div>' : ''}<div class="bn-name">${esc(b.name)}</div><p class="bn-desc">${esc(b.desc)}</p><div class="bn-held">${n ? `Held x${n}  ·  taking it makes x${n + 1} of ${max}` : max === 1 ? 'New' : `New  ·  up to x${max}`}</div></div>`;
+        return `<div class="rw-pick bn-card${b.pact ? ' pact' : ''}" data-i="${i}" role="button" tabindex="0"><div class="bn-key">${i + 1}</div>${b.pact ? '<div class="bn-tag">Pact  ·  a trade-off</div>' : ''}<div class="bn-name">${esc(b.name)}</div>${boonBody(o.id, held)}<div class="bn-held">${n ? `Held x${n}  ·  taking it makes x${n + 1} of ${max}` : max === 1 ? 'New' : `New  ·  up to x${max}`}</div></div>`;
       }
       const it = items[i];
       return `<div class="rw-pick bn-card weapon${o.exotic ? ' exo' : ''}" data-i="${i}" role="button" tabindex="0"><div class="bn-key">${i + 1}</div><div class="bn-tag">${o.exotic ? 'Exotic weapon' : 'Legendary weapon'}  ·  replaces your ${esc(o.slot)} weapon</div>${it ? itemCard(it) : `<div class="bn-name">${esc(o.name)}</div>`}<div class="bn-ask">Replace ${esc(current[o.slot] || `your ${o.slot} weapon`)} for the rest of this run? Click again to confirm.</div></div>`;
@@ -208,6 +222,7 @@ export function openBoonMenu({ wave, tier = 'common', offer, held = {}, items = 
         <p class="rw-sub">Boons last until this run ends. Esc closes it and the orb stays. <span id="bn-left"></span></p>
         <div class="bn-bar"${seconds > 0 ? '' : ' style="display:none"'}><i id="bn-fill"></i></div>
         <div class="rw-grid bn-grid">${offer.map(card).join('')}</div>
+        ${totalsHtml({ boons: held })}
       </div>`;
     document.body.appendChild(el);
     // H37: hovering a weapon card shows its roll (stats, archetype, perks) before you pick it; press and hold does on phones

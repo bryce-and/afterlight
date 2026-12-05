@@ -56,6 +56,17 @@ export const BOONS = [
   { id: 'combat_reload', name: 'Combat Reload', desc: 'Using your class ability loads half a magazine into every weapon', fx: { castReload: 1 }, max: 2 },
   { id: 'rally_flare', name: 'Rally Flare', desc: 'Casting your super restores full health and shield and part of your grenade and melee', fx: { rally: 1 }, max: 3 },
   { id: 'scrounger', name: 'Scrounger', desc: 'Picking up ammo restores 10% health', fx: { scrounge: 1 } },
+  // U40 commons
+  { id: 'close_quarters', name: 'Close Quarters', desc: '+12% weapon damage within 10 m', fx: { closeDmg: 0.12 } },
+  { id: 'long_watch', name: 'Long Watch', desc: '+12% weapon damage beyond 25 m', fx: { farDmg: 0.12 } },
+  { id: 'trigger_discipline', name: 'Trigger Discipline', desc: '+8% rate of fire', fx: { fireRate: 0.08 } },
+  { id: 'fleetfoot', name: 'Fleetfoot', desc: '+8% move speed', fx: { moveSpeed: 0.08 } },
+  { id: 'executioner', name: 'Executioner', desc: '+15% weapon damage to enemies below 30% health', fx: { execDmg: 0.15 } },
+  { id: 'regrowth', name: 'Regrowth', desc: 'Regenerate 0.8% max health per second', fx: { regen: 1 } },
+  { id: 'thick_hide', name: 'Thick Hide', desc: 'Take 6% less damage (diminishing)', fx: { hide: 1 } },
+  { id: 'second_wind', name: 'Second Wind', desc: 'Kills restore 5% shield', fx: { secondWind: 1 } },
+  { id: 'jagged_sights', name: 'Jagged Sights', desc: 'Precision hits may bleed the target', fx: { jagged: 1 }, max: 3 },
+  { id: 'recycler', name: 'Recycler', desc: 'Hits may return the bullet to the magazine', fx: { recycle: 1 } },
   // Rare boons: build-makers. Never in a normal orb; only a rare orb offers them. Triggered numbers are in proc.js (RELIC).
   // bullets
   { id: 'crown_detonation', name: 'Crown Detonation', desc: 'Precision kills make the corpse explode', fx: { crownBlast: 1 }, rare: true, max: 3 },
@@ -74,7 +85,7 @@ export const BOONS = [
   // allies and things that circle you
   { id: 'sentry_frame', name: 'Sentry Frame', desc: 'A turret deploys beside you each wave and shoots for you. Its kills set off your on-kill boons', fx: { sentry: 1 }, rare: true, max: 3 },
   { id: 'ghost_swarm', name: 'Ghost Swarm', desc: 'Two drones circle you and shoot nearby enemies (one more per stack)', fx: { swarm: 1 }, rare: true, max: 3 },
-  { id: 'orbit_blades', name: 'Orbit Blades', desc: 'Two blades whirl around you and cut whatever they touch (one more per stack)', fx: { blades: 1 }, rare: true, max: 3 },
+  { id: 'orbit_blades', name: 'Orbit Blades', desc: 'Blades whirl around you and cut everything close (each stack adds a blade and damage)', fx: { blades: 1 }, rare: true, max: 3 },
   // kills
   { id: 'frost_nova', name: 'Frost Nova', desc: 'Kills may burst into frost, freezing enemies nearby', fx: { frostNova: 1 }, rare: true, max: 3 },
   { id: 'contagion', name: 'Contagion', desc: 'When an enemy your boons set burning, poisoned or bleeding dies, it passes that on to others nearby', fx: { contagion: 1 }, rare: true, max: 3 },
@@ -91,6 +102,15 @@ export const BOONS = [
   { id: 'aegis_burst', name: 'Aegis Burst', desc: 'When your shield breaks, a shockwave tears into enemies around you (6 s recharge)', fx: { shieldBurst: 1 }, rare: true, max: 3 },
   { id: 'overflow', name: 'Overflow', desc: 'Healing past full health becomes an overshield', fx: { overheal: 1 }, rare: true, max: 2 },
   { id: 'beacon', name: 'Beacon', desc: '+1 boon orb every round', fx: { dropExtra: 1 }, rare: true, max: 1 },
+  // U40 rares
+  { id: 'siphon_scope', name: 'Siphon Scope', desc: 'Precision hits heal you', fx: { siphon: 1 }, rare: true, max: 3 },
+  { id: 'predators_focus', name: "Predator's Focus", desc: 'Precision kills speed up your fire and reloads', fx: { predator: 1 }, rare: true, max: 3 },
+  { id: 'kinetic_band', name: 'Kinetic Band', desc: 'Now and then a weapon hit explodes hard', fx: { band: 1 }, rare: true, max: 3 },
+  { id: 'death_sentence', name: 'Death Sentence', desc: 'Enemies with two of your statuses take more damage', fx: { sentence: 1 }, rare: true, max: 3 },
+  { id: 'killing_spree', name: 'Killing Spree', desc: 'Quick kills start a spree of damage and speed', fx: { spree: 1 }, rare: true, max: 3 },
+  { id: 'vanishing_act', name: 'Vanishing Act', desc: 'Low health turns you invisible', fx: { vanish: 1 }, rare: true, max: 3 },
+  { id: 'spite_turret', name: 'Spite Turret', desc: 'Being hit drops a small turret', fx: { spite: 1 }, rare: true, max: 3 },
+  { id: 'arc_mines', name: 'Arc Mines', desc: 'Kills may leave an arc mine', fx: { mines: 1 }, rare: true, max: 3 },
   // H30b: exotic boons. Never in a normal orb; a boss kill always leaves a boss orb that offers three of them. Each stacks up to `max`.
   { id: 'phoenix_rite', name: 'Phoenix Rite', desc: 'Once per wave, survive a killing blow at 1 health', fx: { phoenix: 1 }, exotic: true, max: 3 },
   { id: 'heart_of_the_storm', name: 'Heart of the Storm', desc: 'Kills arc lightning to 2 nearby enemies for half the dead enemy\'s health', fx: { stormKill: 2 }, exotic: true, max: 3 },
@@ -106,7 +126,14 @@ export const BOONS = [
   { id: 'eternity_engine', name: 'Eternity Engine', desc: 'Kills during your super add time to it', fx: { superExtend: 1 }, exotic: true, max: 3 },
   { id: 'aegis_of_ages', name: 'Aegis of Ages', desc: 'Every 15 s a ward forms: it blocks the next hit completely and bursts outward', fx: { ward: 1 }, exotic: true, max: 3 },
   { id: 'fortune_of_the_nine', name: 'Fortune of the Nine', desc: 'Every boon that rolls a chance gets a second try', fx: { fortune: 1 }, exotic: true, max: 2 },
+  // U40 exotics
+  { id: 'cataclysm_rounds', name: 'Cataclysm Rounds', desc: 'Every weapon hit explodes', fx: { cataclysm: 1 }, exotic: true, max: 2 },
+  { id: 'knife_storm', name: 'Knife Storm', desc: 'Kills throw homing blades', fx: { knives: 1 }, exotic: true, max: 3 },
+  { id: 'warminds_arsenal', name: "Warmind's Arsenal", desc: 'Your allies hit much harder', fx: { arsenal: 1 }, exotic: true, max: 2 },
+  { id: 'frozen_moment', name: 'Frozen Moment', desc: 'Time and again everything around you freezes', fx: { moment: 1 }, exotic: true, max: 2 },
   // pacts: a large gain with a real price
+  { id: 'worm_pact', name: 'Worm Pact', desc: 'Pact: +60% weapon damage and kills heal you, but go without a kill and the worm feeds', fx: { worm: 1, dmg: 0.6 }, exotic: true, max: 1, pact: true },
+  { id: 'ritual_pact', name: 'Ritual Pact', desc: 'Pact: grenade, melee and super damage doubled, weapon damage -35%', fx: { ritual: 1 }, exotic: true, max: 1, pact: true },
   { id: 'glass_pact', name: 'Glass Pact', desc: 'Pact: you deal double damage, but your maximum health and shield are halved', fx: { glassPact: 1 }, exotic: true, max: 1, pact: true },
   { id: 'gamblers_pact', name: "Gambler's Pact", desc: 'Pact: grenade, melee and class cooldowns are halved, but each wave one of them is locked', fx: { gambler: 1 }, exotic: true, max: 1, pact: true },
 ];
@@ -141,6 +168,7 @@ export const BOON_CONST = {
   meleeBlastRadius: 5, meleeBlastDmg: 0.5, // Seismic Knuckles
   cullMax: 0.30,                          // Reaper's Verdict never reaches higher than this health fraction
   reloadFloor: 0.25,                      // reload time never below 25%
+  closeRange: 10, farRange: 25, execBelow: 0.3, // U40: Close Quarters, Long Watch, Executioner
 };
 
 // ---------- the run inventory ----------
@@ -185,6 +213,9 @@ export const chargeMult = (t, kind) => (1 + g(t, `${kind}Rate`)) * (kind !== 'su
 export const reserveMult = (t) => 1 + g(t, 'reserve');
 /** Glass Pact: damage dealt and the health and shield it leaves you. */
 export const pactDamage = (t) => (g(t, 'glassPact') ? 2 : 1);
+/** U40 Ritual Pact: abilities double, weapons lose a share. */
+export const weaponPact = (t) => pactDamage(t) * (g(t, 'ritual') ? 0.65 : 1);
+export const abilityPact = (t) => pactDamage(t) * (g(t, 'ritual') ? 2 : 1);
 export const pactHealth = (t) => (g(t, 'glassPact') ? 0.5 : 1);
 /** U38 timed exotics: Dying Star and Stormcaller's Crown. `hp` and `boss` are shares of the target's maximum health. */
 export const PULSES = {
@@ -215,10 +246,13 @@ export const extraDrops = (t) => Math.min(1, Math.round(g(t, 'dropExtra')));
  */
 export function damageMult(t, ctx = {}) {
   let bonus = g(t, 'dmg');
+  if (ctx.dist != null && ctx.dist <= BOON_CONST.closeRange) bonus += g(t, 'closeDmg');
+  if (ctx.dist != null && ctx.dist >= BOON_CONST.farRange) bonus += g(t, 'farDmg');
+  if (ctx.targetFrac != null && ctx.targetFrac < BOON_CONST.execBelow) bonus += g(t, 'execDmg');
   if (ctx.crit) bonus += g(t, 'precDmg');
   if (ctx.targetFrac != null && ctx.targetFrac >= 0.99) bonus += g(t, 'opener');
   bonus += g(t, 'momentum') * Math.min(BOON_CONST.momentumMax, ctx.momentumStacks || 0);
-  return (1 + bonus) * pactDamage(t);
+  return (1 + bonus) * weaponPact(t);
 }
 
 // ---------- the offer ----------

@@ -5,7 +5,7 @@
 export const PROC = { maxDepth: 2, chainCoef: 0.35, refRate: 2.5, minCoef: 0.1, perFrame: 24 };
 /** Hard limits on what boons can have alive at once. */
 export const BOLTS = { window: 0.18, max: 8 }; // lightning arcs boons may draw at once; damage is never skipped, only the picture
-export const CAPS = { delayed: 40, bombsPerEnemy: 3, motes: 12, zones: 8, fireworks: 36, seekers: 12, shades: 3, wake: 12, wells: 2, echoes: 40 };
+export const CAPS = { delayed: 40, bombsPerEnemy: 3, motes: 12, zones: 8, fireworks: 36, seekers: 12, shades: 3, wake: 12, mines: 6, wells: 2, echoes: 40 };
 
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 /** Proc coefficient of one bullet: guns that hit often proc less per hit, so every gun procs about equally often per second. */
@@ -62,6 +62,12 @@ export const FX = {
   castReload: { share: 0.5 },
   rally: { refund: 0.35 },
   scrounge: { heal: 0.10 },
+  // U40
+  regen: { per: 0.008 },
+  hide: { per: 0.06 },
+  secondWind: { shield: 0.05 },
+  jagged: { chance: 0.15, of: 0.8, secs: 3 },
+  recycle: { per: 0.08 },
   bossShare: 0.1, // a share-of-health effect does this much of its number to a boss
 };
 /** Damage from a share-of-health effect. */
@@ -79,7 +85,7 @@ export const RELIC = {
   giant: { above: 0.5, hp: 0.02, gap: 3 },
   sentry: { gap: 0.7, range: 25, hp: 0.04, step: 0.5, leash: 35, redeploy: 45 },
   swarm: { base: 1, gap: 1.6, range: 18, hp: 0.025, orbit: 1.5 },
-  blades: { base: 1, orbit: 2.6, reach: 0.7, gap: 0.6, hp: 0.07, spin: 3.4 },
+  blades: { base: 1, orbit: 3.0, reach: 0.7, gap: 0.5, hp: 0.14, boss: 0.008, step: 0.5, spin: 3.4 }, // U40: buffed; each stack adds damage as well as a blade
   frostNova: { chance: 0.2, radius: 6, hp: 0.06 },
   contagion: { range: 8, base: 1 },
   frenzy: { secs: 10, dmg: 0.30, reload: 0.7 },
@@ -97,9 +103,26 @@ export const RELIC = {
   superExtend: { secs: 0.8 },
   ward: { secs: 15, radius: 6, hp: 0.15 },
   fireSpark: { delay: 0.25 },
+  // U40
+  siphon: { heal: 0.015, gap: 0.5 },
+  predator: { per: 0.08, secs: 5, max: 3 },
+  band: { secs: 8, of: 3, step: 0.5, radius: 4 },
+  sentence: { need: 2, dmg: 0.25 },
+  spree: { kills: 3, window: 2, secs: 6, dmg: 0.25, speed: 0.25 },
+  vanish: { below: 0.3, secs: 4, cd: 30 },
+  spite: { secs: 8, cd: 20, gap: 0.7, range: 20, hp: 0.04, step: 0.5 },
+  mines: { chance: 0.15, secs: 8, trigger: 2.5, radius: 4, hp: 0.2 },
+  cataclysm: { of: 0.3, radius: 3 },
+  knives: { base: 3, step: 2, hp: 0.08, range: 22 },
+  arsenal: { mult: 1 },
+  moment: { secs: 20, radius: 12 },
+  worm: { heal: 0.06, after: 4, drain: 0.03 },
 };
 export const swarmCount = (n) => (n > 0 ? RELIC.swarm.base + n : 0);
 export const bladeCount = (n) => (n > 0 ? RELIC.blades.base + n : 0);
+/** U40 Orbit Blades: one hit's share of max health at n stacks, for an ordinary enemy and for a boss (the boss number is what it really takes). */
+export const bladeHit = (n) => stacked(RELIC.blades.hp, RELIC.blades.step, n);
+export const bladeBossHit = (n) => stacked(RELIC.blades.boss, RELIC.blades.step, n);
 export const shadeCap = (n) => (n > 0 ? Math.min(CAPS.shades, RELIC.echo.base + n + 1) : 0);
 export const aftershockCount = (n) => (n > 0 ? RELIC.aftershock.base + RELIC.aftershock.step * (n - 1) : 0);
 export const meteorEvery = (n) => (n > 0 ? RELIC.meteor.secs / n : Infinity);

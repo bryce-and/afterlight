@@ -8,14 +8,15 @@ import { dealDamage, enemiesNear } from './game.js';
 import { groundAt } from './colliders.js';
 import { sendFx, fxTracer } from './coop.js';
 import * as ui from './ui.js';
-import { arc, buildZone, removeMesh, raiseShade, ZONE_COLORS } from './boon-allies.js';
-import { RELIC, CAPS, lucky, hpDamage, stacked, aftershockCount, meteorEvery, wardEvery } from './proc.js';
+import { arc, buildZone, removeMesh, raiseShade, deploySpite, ZONE_COLORS } from './boon-allies.js';
+import { RELIC, CAPS, lucky, hpDamage, stacked, aftershockCount, meteorEvery, wardEvery, linearChance } from './proc.js';
 
 const METEOR = 0xff7a2a;
 
 export const newRelicState = () => ({
   scene: null, delayed: [], seekers: [], wake: [], wells: [], echoes: new Map(), ramAt: new Map(), burnAt: new Map(),
   last: 0, deadeye: 0, skyAt: 0, giantAt: 0, frenzyUntil: 0, wakeFrom: null, burstAt: 0, shield: 0,
+  siphonAt: 0, predator: [], bandAt: 0, kills: [], spreeUntil: 0, vanishAt: 0, spiteAt: 0, mines: [], momentAt: 0, wormAt: 0,
   meteorAt: 0, wardAt: 0, ward: false, wardRing: 0, locked: null, lockWave: -1,
 });
 const state = () => (G.mission.boonState.relic ||= { ...newRelicState(), scene: G.scene, last: G.time });
@@ -53,6 +54,13 @@ export function launchSeeker(P, t, e, dmg) {
 /** After one of the Guardian's weapon hits. `dmg` is the hit's damage. */
 export function relicHit(P, t, e, dmg, crit, point) {
   const S = state(), at = point?.clone ? point.clone() : centre(e);
+  if (t.siphon && crit && G.time >= S.siphonAt) { S.siphonAt = G.time + RELIC.siphon.gap; P.heal(P.maxHealth * RELIC.siphon.heal * t.siphon); }
+  if (t.band && G.time >= S.bandAt) {
+    const B = RELIC.band;
+    S.bandAt = G.time + B.secs;
+    burst(at.clone(), B.radius, 'solar', (x) => dealDamage(x, dmg * stacked(B.of, B.step, t.band), { element: 'solar', source: 'perk', pos: centre(x) }));
+  }
+  if (t.cataclysm) burst(at.clone(), RELIC.cataclysm.radius, 'solar', (x) => dealDamage(x, dmg * RELIC.cataclysm.of * t.cataclysm, { element: 'solar', source: 'perk', pos: centre(x) }), true);
   if (t.deadeye) {
     S.deadeye = crit ? S.deadeye + 1 : 0;
     if (S.deadeye >= RELIC.deadeye.hits && e.alive) {
@@ -78,8 +86,24 @@ export function relicHit(P, t, e, dmg, crit, point) {
 
 /** Weapon damage multiplier and reload multiplier from Apex Predator's frenzy. */
 export const frenzied = (t) => !!t.frenzy && G.time < state().frenzyUntil;
-export const relicOutgoing = (t) => (frenzied(t) ? 1 + RELIC.frenzy.dmg * t.frenzy : 1);
-export const relicReload = (t) => (frenzied(t) ? RELIC.frenzy.reload : 1);
+const spreeing = (t) => !!t.spree && G.time < state().spreeUntil;
+function predatorStacks(t) { if (!t.predator) return 0; const S = state(); S.predator = S.predator.filter((x) => x > G.time); return S.predator.length; }
+const STATUSES = ['burn', 'poison', 'slow', 'jolt', 'unravel', 'weaken', 'frozen', 'sever', 'suspend'];
+/** Death Sentence: how many of your statuses an enemy carries (boon marks and bleeds included). */
+function statusCount(e) {
+  const fx = G.mission?.boonState?.fx;
+  return STATUSES.filter((k) => e.status?.has(k)).length + (fx?.dots.has(e) ? 1 : 0) + ((fx?.marks.get(e) || 0) > G.time ? 1 : 0);
+}
+export function relicOutgoing(t, e = null) {
+  let m = frenzied(t) ? 1 + RELIC.frenzy.dmg * t.frenzy : 1;
+  if (spreeing(t)) m *= 1 + RELIC.spree.dmg * t.spree;
+  if (t.sentence && e && statusCount(e) >= RELIC.sentence.need) m *= 1 + RELIC.sentence.dmg * t.sentence;
+  return m;
+}
+/** Reload time multiplier (lower is faster). */
+export const relicReload = (t) => (frenzied(t) ? RELIC.frenzy.reload : 1) / (1 + RELIC.predator.per * (t.predator || 0) * predatorStacks(t));
+export const relicFire = (t) => 1 + RELIC.predator.per * (t.predator || 0) * predatorStacks(t);
+export const relicMove = (t) => (spreeing(t) ? 1 + RELIC.spree.speed * t.spree : 1);
 
 /**
  * Before the kill's own bookkeeping. `dots`: the damage-over-time effects the dead enemy carried, [{map, value}].
@@ -96,8 +120,29 @@ export function relicKill(P, t, e, o, dots = []) {
       arc(centre(e), centre(x), 0x8cff5a, 0.03);
     }
   }
+  S.wormAt = G.time;
+  if (t.worm) P.healPct(RELIC.worm.heal);
+  if (t.predator && o.crit) { S.predator.push(G.time + RELIC.predator.secs); if (S.predator.length > RELIC.predator.max) S.predator.shift(); }
+  if (t.spree) {
+    S.kills = S.kills.filter((x) => x > G.time - RELIC.spree.window); S.kills.push(G.time);
+    if (S.kills.length >= RELIC.spree.kills) { S.spreeUntil = G.time + RELIC.spree.secs; S.kills = []; sparks(P.pos.clone().setY(P.pos.y + 1), 0xffc94d, 20, 5, 0.08, 0.5); }
+  }
   if (!direct) return;
   const maxHp = e.maxHp || 100, at = centre(e);
+  if (t.mines && S.mines.length < CAPS.mines && Math.random() < lucky(linearChance(RELIC.mines.chance, t.mines), t.fortune)) {
+    const pos = e.pos.clone(), mesh = buildZone('mine', RELIC.mines.trigger);
+    mesh.position.copy(pos); G.scene.add(mesh);
+    S.mines.push({ kind: 'mine', pos, r: RELIC.mines.trigger, mesh, arm: G.time + 0.6, until: G.time + RELIC.mines.secs });
+  }
+  if (t.knives) {
+    const K = RELIC.knives, targets = foes(at, K.range, 8).filter((x) => x !== e);
+    for (let i = 0, n = K.base + K.step * (t.knives - 1); i < n && targets.length && S.seekers.length < CAPS.seekers; i++) {
+      const x = targets[i % targets.length];
+      const mesh = new THREE.Mesh(new THREE.OctahedronGeometry(0.12, 0), new THREE.MeshBasicMaterial({ color: 0xbfeaff }));
+      mesh.position.copy(at); mesh.position.x += (Math.random() - 0.5) * 1.5; mesh.position.y += 0.8 + Math.random(); G.scene.add(mesh);
+      S.seekers.push({ mesh, e: x, share: K.hp, goal: centre(x), until: G.time + 4 });
+    }
+  }
   if (t.echo && eliteOf(e) && !e.isBoss) raiseShade(t, e.pos);
   if (t.frostNova && Math.random() < lucky(RELIC.frostNova.chance * t.frostNova, t.fortune)) {
     const F = RELIC.frostNova;
@@ -135,6 +180,8 @@ export function relicEvade(P, t) {
 export function relicHurt(P, t) {
   const S = state(), broke = S.shield > 0 && P.shield <= 0;
   S.shield = P.shield;
+  if (t.vanish && P.health < P.maxHealth * RELIC.vanish.below && G.time >= S.vanishAt) { S.vanishAt = G.time + RELIC.vanish.cd / t.vanish; P.goInvisible(RELIC.vanish.secs); }
+  if (t.spite && G.time >= S.spiteAt) { S.spiteAt = G.time + RELIC.spite.cd; deploySpite(P); }
   if (!t.shieldBurst || !broke || G.time < S.burstAt) return;
   const B = RELIC.shieldBurst;
   S.burstAt = G.time + B.gap;
@@ -184,10 +231,10 @@ function gamble(P, t, S) {
 }
 
 /** Zones the fireteam should see (wake patches and void wells). */
-export const relicZones = () => { const S = G.mission?.boonState?.relic; return S ? [...S.wake, ...S.wells] : []; };
+export const relicZones = () => { const S = G.mission?.boonState?.relic; return S ? [...S.wake, ...S.wells, ...S.mines] : []; };
 function clear(S) {
-  for (const x of [...S.seekers, ...S.wake, ...S.wells]) removeMesh(x.mesh);
-  S.delayed = []; S.seekers = []; S.wake = []; S.wells = []; S.echoes.clear(); S.ramAt.clear(); S.burnAt.clear(); S.wakeFrom = null;
+  for (const x of [...S.seekers, ...S.wake, ...S.wells, ...S.mines]) removeMesh(x.mesh);
+  S.delayed = []; S.seekers = []; S.wake = []; S.wells = []; S.mines = []; S.echoes.clear(); S.ramAt.clear(); S.burnAt.clear(); S.wakeFrom = null;
 }
 
 /** Per frame. */
@@ -217,7 +264,8 @@ export function relicTick(P, t) {
     const to = m.goal.clone().sub(m.mesh.position), d = to.length(), step = RELIC.seeker.speed * dt;
     if (d <= Math.max(0.6, step) || G.time >= m.until) {
       removeMesh(m.mesh); S.seekers.splice(i, 1);
-      burst(m.goal, RELIC.seeker.radius, 'solar', (x) => dealDamage(x, m.dmg, { element: 'solar', source: 'perk', pos: centre(x) }), true);
+      if (m.share) { sparks(m.goal, 0xbfeaff, 6, 4, 0.08, 0.25); strike(m.e, m.share, 'kinetic'); }
+      else burst(m.goal, RELIC.seeker.radius, 'solar', (x) => dealDamage(x, m.dmg, { element: 'solar', source: 'perk', pos: centre(x) }), true);
       continue;
     }
     const from = m.mesh.position.clone();
@@ -294,6 +342,27 @@ export function relicTick(P, t) {
         }
       }
     }
+  }
+  for (let i = S.mines.length - 1; i >= 0; i--) {
+    const m = S.mines[i], R = RELIC.mines, mid = m.pos.clone().setY(m.pos.y + 0.8);
+    if (G.time < m.arm) continue;
+    if (G.time < m.until && !foes(mid, R.trigger, 1).length) continue;
+    removeMesh(m.mesh); S.mines.splice(i, 1);
+    burst(mid, R.radius, 'arc', (x) => strike(x, R.hp, 'arc'));
+  }
+  if (t.moment) {
+    const M = RELIC.moment;
+    S.momentAt ||= G.time + M.secs / t.moment;
+    const near = G.time >= S.momentAt ? foes(P.pos, M.radius, 24) : [];
+    if (near.length) {
+      S.momentAt = G.time + M.secs / t.moment;
+      ringFx(P.pos.clone().setY(P.pos.y + 0.15), M.radius, 0x8fd8ff, 0.8);
+      for (const x of near) strike(x, 0.001, 'stasis', { slowAdd: 4, freezeMult: 1 });
+    }
+  }
+  if (t.worm) {
+    S.wormAt ||= G.time;
+    if (G.time - S.wormAt > RELIC.worm.after && P.health > 1) P.health = Math.max(1, P.health - P.maxHealth * RELIC.worm.drain * dt);
   }
   if (t.ward) {
     S.wardAt ||= G.time + wardEvery(t.ward);

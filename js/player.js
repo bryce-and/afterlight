@@ -40,7 +40,7 @@ import { brickScale } from './tiers.js';
 import { DEV } from './devcommands.js';
 import { HEART, NEZAREC, CONTRAVERSE } from './combat.js';
 import { CLASS_FX_LIFE, SUPER_TUNE, SUPER_TIME, SUPER_PASSIVE, SUPER_HANDSON, superKillGain, SUPER_POWER, SONG, PRIMARY_BOOST, spreadFor, chainTargets, STORMTRANCE_CHAIN, GOLDEN_GUN_SPLASH, SUPER_DYNAMO, IONIC, NIGHTHAWK, LIARS, RAIDEN, STARFIRE, restHeight, ARC_SOUL, KILL_CD_REFUND, GOLDEN_GUN, NOVA_FIELD, QUIET, URSA, HALLOWFIRE, GRAVITON, AHAMKARA, RASPBERRY, ORPHEUS, SENTINEL_GUARD, DIRE, SUNBRACERS, STORMDANCER, SUPER_ARMOR, BURST_SUPERS, SLAM_SUPERS, SUPER_HOVER, SENTINEL_BARRIER, barrierStops, falloffMult } from './combat.js';
-import { applyBoonStats, reloadMult, moveMult, outgoing, afterHit, onKillBoons, incoming, phoenixSave, shots, evade, onHurt, onJump, onCast, airJump, onOverheal } from './boon-run.js';
+import { applyBoonStats, reloadMult, moveMult, fireMult, outgoing, afterHit, onKillBoons, incoming, phoenixSave, shots, evade, onHurt, onJump, onCast, airJump, onOverheal } from './boon-run.js';
 const TARGET_MOD = ['targetp', 'targets', 'targeth'], LOADER_MOD = ['loaderp', 'loaders', 'loaderh'];
 
 const _v = new THREE.Vector3(), _v2 = new THREE.Vector3(), _fwd = new THREE.Vector3(), _UP = new THREE.Vector3(0, 1, 0);
@@ -869,6 +869,7 @@ export class Player {
       if (w.cburst > 0) w.fireCd = CHARGE_BURST_GAP;
     }
     if (this.status.has('wolves', w.idx)) w.fireCd /= 2;
+    w.fireCd /= fireMult(); // U40: boons
     const eye = this.eye;
     const fwd = this.getForward(_fwd);
     const spread = this.getSpread(w) * (w.openShot ? 0.4 : 1) * (w.tapShot ? 0.5 : 1);

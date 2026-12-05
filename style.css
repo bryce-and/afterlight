@@ -1246,6 +1246,12 @@ kbd { font-family: var(--head); font-weight: 700; font-size: 11px; padding: 1px 
 .bn-key { position: absolute; top: 8px; right: 10px; font-family: var(--head); font-size: 13px; color: #8b93a1; }
 .bn-name { font-family: var(--head); font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; font-size: 20px; color: #fff; padding-right: 20px; }
 .bn-desc { margin: 8px 0 12px; color: #d7dde6; line-height: 1.45; }
+.bn-stat { margin: 8px 0 0; color: #8dffb0; font-weight: 700; line-height: 1.35; }
+.bn-stat + .bn-held, .bn-stat + .bn-desc { margin-top: 10px; }
+.bn-totals { margin: 16px auto 0; max-width: 980px; text-align: left; font-size: 13px; color: #d7dde6; }
+.bn-total-row { display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: baseline; margin-top: 8px; }
+.bn-total-row b { font-family: var(--head); text-transform: uppercase; letter-spacing: 0.1em; color: #c79bff; margin-right: 4px; }
+.bn-total-row span { background: rgba(255,255,255,0.07); padding: 2px 8px; }
 .bn-held { font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: #c79bff; }
 .bn-tag { font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: #f4c542; margin: 0 0 8px; padding-right: 20px; }
 .bn-card.exo .bn-tag { color: #ffd84d; }

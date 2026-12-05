@@ -40,6 +40,7 @@ import { buildNav, findPath, lineClear, heightAt, floodReach, ledgeSpots, neares
 import * as AI from '../js/ai.js';
 import * as TR from '../js/tiers.js';
 import * as PRC from '../js/proc.js';
+import * as BX from '../js/boon-text.js';
 import { fallen } from '../js/models-fallen.js';
 import { hive } from '../js/models-hive.js';
 import { cabal } from '../js/models-cabal.js';
@@ -4412,14 +4413,14 @@ const near = (a, b, tol = 1e-9, msg = '') => { if (Math.abs(a - b) > tol) throw 
 const seeded = (seed) => { let a = seed; return () => { a = (a * 1664525 + 1013904223) >>> 0; return a / 4294967296; }; };
 const WPOOL = [{ slot: 'kinetic', name: 'Legend A', exotic: false }, { slot: 'energy', name: 'Legend B', exotic: false }, { slot: 'heavy', name: 'Exo C', exotic: true }];
 
-test('U39 boons: 80 data rows (34 common, 30 rare, 16 exotic), unique ids, each with an effect', () => {
-  eq(BN.BOONS.length, 80);
-  eq(['common', 'rare', 'exotic'].map((t) => BN.BOONS.filter((b) => BN.boonTier(b) === t).length), [34, 30, 16]);
-  eq(new Set(BN.BOONS.map((b) => b.id)).size, 80, 'unique ids');
-  eq(new Set(BN.BOONS.map((b) => b.name)).size, 80, 'unique names');
+test('U39/U40 boons: 104 data rows (44 common, 38 rare, 22 exotic), unique ids, each with an effect', () => {
+  eq(BN.BOONS.length, 104);
+  eq(['common', 'rare', 'exotic'].map((t) => BN.BOONS.filter((b) => BN.boonTier(b) === t).length), [44, 38, 22]);
+  eq(new Set(BN.BOONS.map((b) => b.id)).size, 104, 'unique ids');
+  eq(new Set(BN.BOONS.map((b) => b.name)).size, 104, 'unique names');
   for (const b of BN.BOONS) { ok(b.name && b.desc, b.id); ok(Object.keys(b.fx).length > 0, `${b.id} has fx`); }
   const commons = BN.BOONS.filter((b) => BN.boonTier(b) === 'common');
-  eq(new Set(commons.map((b) => Object.keys(b.fx).sort().join())).size, 34, 'no two commons do the same thing');
+  eq(new Set(commons.map((b) => Object.keys(b.fx).sort().join())).size, 44, 'no two commons do the same thing');
   const plain = ['dmg', 'precDmg', 'reload', 'hpMax', 'shieldMax', 'grenadeRate', 'reserve'];
   ok(commons.filter((b) => Object.keys(b.fx).every((k) => plain.includes(k) || k.endsWith('Rate'))).length <= 8, 'at most 8 plain stat commons');
 });
@@ -5036,9 +5037,33 @@ test('U39 procs: a chain ends two links deep, and every on-hit boon can fire', (
 });
 
 test('U39 commons: every triggered common has numbers or a rule behind it', () => {
-  const known = new Set(['dmg', 'precDmg', 'reload', 'hpMax', 'shieldMax', 'grenadeRate', 'meleeRate', 'classRate', 'superRate', 'reserve', 'momentum', 'opener',
+  const known = new Set(['closeDmg', 'farDmg', 'fireRate', 'moveSpeed', 'execDmg', 'regen', 'hide', 'secondWind', 'jagged', 'recycle', 'dmg', 'precDmg', 'reload', 'hpMax', 'shieldMax', 'grenadeRate', 'meleeRate', 'classRate', 'superRate', 'reserve', 'momentum', 'opener',
     'sticky', 'serrate', 'tremor', 'mark', 'leap', 'leech', 'gas', 'wisp', 'mote', 'banner', 'harvest', 'evade', 'retort', 'plate', 'lastBreath', 'airJump', 'sling', 'comet', 'grove', 'tailwind', 'freshMag', 'firework', 'castReload', 'rally', 'scrounge']);
   for (const b of BN.BOONS.filter((x) => BN.boonTier(x) === 'common')) for (const k of Object.keys(b.fx)) ok(known.has(k), `${b.id}: ${k}`);
+});
+
+test('U40 card text: every boon reads with numbers at every stack', () => {
+  for (const b of BN.BOONS) for (let held = 0; held < BN.boonMax(b.id); held++) {
+    const run = { boons: held ? { [b.id]: held } : {} };
+    const all = [...BX.statLines(b.id, run), BX.boonSentence(b.id, held)].filter(Boolean).join(' | ');
+    ok(/\d/.test(all) || b.id === 'gamblers_pact', `${b.id} has a number: ${all}`);
+    ok(!/undefined|NaN|Infinity|\[object/.test(all), `${b.id}: ${all}`);
+  }
+});
+
+test('U40 card totals: the bracket is your total after taking the card', () => {
+  eq(BX.statLines('quickening', { boons: {} })[0], '+20% Grenade Recharge (120%)');
+  eq(BX.statLines('quickening', { boons: { quickening: 1 } })[0], '+20% Grenade Recharge (140%)');
+  eq(BX.statLines('quickening', { boons: { gamblers_pact: 1 } })[0], '+20% Grenade Recharge (240%)', 'pacts multiply');
+  eq(BX.statLines('marksman', { boons: { glass_pact: 1 } }), ['+5% Weapon Damage (210%)']);
+  ok(BX.boonSentence('leech_seed', 1).startsWith('Each hit heals 1.2% (from 0.6%)'), BX.boonSentence('leech_seed', 1));
+  const sum = BX.totalsSummary({ boons: { marksman: 2, first_strike: 1 } });
+  eq(sum.always, ['Weapon Damage 110%']); eq(sum.conditional, ['Full-health targets +30% damage']);
+});
+
+test('U40 Orbit Blades: stacks add damage as well as blades', () => {
+  eq([1, 2, 3].map((n) => +PRC.bladeHit(n).toFixed(3)), [0.14, 0.21, 0.28]);
+  eq([1, 2, 3].map((n) => +PRC.bladeBossHit(n).toFixed(3)), [0.008, 0.012, 0.016]);
 });
 
 test('U38/U39 culling and timed pulses', () => {
@@ -5058,7 +5083,8 @@ test('U39 pacts: a large gain with a price, and never taken by a timeout', () =>
   eq(['grenade', 'melee', 'class', 'super'].map((k) => BN.chargeMult(g, k)), [2, 2, 2, 1]);
   eq(BN.autoPick([{ kind: 'boon', id: 'glass_pact' }, { kind: 'boon', id: 'phoenix_rite' }]), 1);
   eq(BN.autoPick([{ kind: 'boon', id: 'glass_pact' }]), 0, 'a lone pact is still picked');
-  eq(BN.BOONS.filter((b) => b.pact).map((b) => b.id), ['glass_pact', 'gamblers_pact']);
+  eq(BN.BOONS.filter((b) => b.pact).map((b) => b.id), ['worm_pact', 'ritual_pact', 'glass_pact', 'gamblers_pact']);
+  eq([BN.weaponPact(of('ritual_pact')), BN.abilityPact(of('ritual_pact')), BN.abilityPact(of('ritual_pact', 'glass_pact'))], [0.65, 2, 4]);
 });
 
 test('U39 relics: Fortune retries, counts and timers', () => {

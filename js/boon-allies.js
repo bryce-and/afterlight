@@ -9,7 +9,7 @@ import { groundAt } from './colliders.js';
 import { hasLOS } from './physics.js';
 import { net } from './net.js';
 import { sendFx, fxTracer, remotes } from './coop.js';
-import { RELIC, BOLTS, hpDamage, stacked, swarmCount, bladeCount, shadeCap } from './proc.js';
+import { RELIC, BOLTS, hpDamage, stacked, swarmCount, bladeCount, shadeCap, bladeHit, bladeBossHit, FX } from './proc.js';
 
 const v = () => new THREE.Vector3();
 const centre = (e) => e.center(v());
@@ -17,7 +17,8 @@ const centre = (e) => e.center(v());
 /** A hit made by something that fights for you: a share of the target's health. Its kills set off your on-kill boons (`ally`). */
 export function allyStrike(e, share, element) {
   if (!e.alive || e.isGuardian) return;
-  dealDamage(e, hpDamage(share, e.maxHp || 100, !!e.isBoss), { raw: true, element, source: 'perk', companion: true, ally: true, pos: centre(e) });
+  const mult = 1 + RELIC.arsenal.mult * (G.mission.boonState.allies?.arsenal || 0); // U40: Warmind's Arsenal
+  dealDamage(e, hpDamage(share, e.maxHp || 100, !!e.isBoss) * mult, { raw: true, element, source: 'perk', companion: true, ally: true, pos: centre(e) });
 }
 let boltFrom = 0, bolts = 0;
 /** A boon's lightning arc. A full inventory can ask for dozens in a frame, so only so many are drawn at once. */
@@ -73,7 +74,7 @@ function ringMesh(r, color) {
   m.rotation.x = -Math.PI / 2; m.position.y = 0.08;
   return m;
 }
-export const ZONE_COLORS = { banner: 0xffc94d, gas: 0xff8b2b, wake: 0xff6a2a, well: 0xb06cff };
+export const ZONE_COLORS = { mine: 0x5fd3ff, banner: 0xffc94d, gas: 0xff8b2b, wake: 0xff6a2a, well: 0xb06cff };
 /** A ground zone's look: a ring, plus a banner pole or a flame or a void core by kind. */
 export function buildZone(kind, r) {
   const K = parts(), g = new THREE.Group(), color = ZONE_COLORS[kind] ?? 0xffffff;
@@ -97,11 +98,11 @@ export function removeMesh(m) {
 }
 
 // ---------- the owner's side ----------
-export const newAllyState = () => ({ scene: null, sentry: null, drones: [], blades: [], shades: [], spin: 0, hitAt: new Map() });
+export const newAllyState = () => ({ scene: null, sentry: null, spite: null, arsenal: 0, drones: [], blades: [], shades: [], spin: 0, hitAt: new Map() });
 function state() { return (G.mission.boonState.allies ||= { ...newAllyState(), scene: G.scene }); }
 function clear(A) {
-  for (const x of [A.sentry, ...A.drones, ...A.blades, ...A.shades]) if (x) removeMesh(x.mesh);
-  A.sentry = null; A.drones = []; A.blades = []; A.shades = []; A.hitAt.clear();
+  for (const x of [A.sentry, A.spite, ...A.drones, ...A.blades, ...A.shades]) if (x) removeMesh(x.mesh);
+  A.sentry = null; A.spite = null; A.drones = []; A.blades = []; A.shades = []; A.hitAt.clear();
 }
 const spawn = (kind, pos, extra = {}) => { const mesh = buildUnit(kind); mesh.position.copy(pos); G.scene.add(mesh); return { mesh, ...extra }; };
 /** Keeps a list of orbiting units at the wanted size. */
@@ -131,6 +132,15 @@ export function raiseShade(t, at) {
   ringFx(p.clone().setY(p.y + 0.1), 2, 0x7ff6ff, 0.7);
   return s;
 }
+/** U40 Spite Turret: a small turret that stays a few seconds where you were hit. */
+export function deploySpite(P) {
+  const A = state();
+  if (A.spite) removeMesh(A.spite.mesh);
+  const at = P.pos.clone(); at.x += (Math.random() - 0.5) * 2; at.z += (Math.random() - 0.5) * 2;
+  at.y = groundAt(at.x, at.z); if (Math.abs(at.y - P.pos.y) > 2) at.y = P.pos.y;
+  A.spite = spawn('turret', at, { next: G.time + 0.4, until: G.time + RELIC.spite.secs });
+  A.spite.mesh.scale.setScalar(0.65);
+}
 /** Per frame, for the local Guardian. */
 export function allyTick(P, t, dt) {
   const A = state();
@@ -149,6 +159,14 @@ export function allyTick(P, t, dt) {
       if (e) { const to = centre(e); u.mesh.lookAt(to.x, u.mesh.position.y, to.z); shot(from, to, 0xffc94d); allyStrike(e, stacked(S.hp, S.step, t.sentry), 'kinetic'); }
     }
   } else if (A.sentry) { removeMesh(A.sentry.mesh); A.sentry = null; }
+  A.arsenal = t.arsenal || 0;
+  const V = RELIC.spite, st = A.spite;
+  if (st && (G.time >= st.until || !t.spite)) { removeMesh(st.mesh); A.spite = null; }
+  else if (st && G.time >= st.next) {
+    const from = st.mesh.position.clone().setY(st.mesh.position.y + 0.7), e = target(from, V.range);
+    st.next = G.time + (e ? V.gap : 0.25);
+    if (e) { const to = centre(e); st.mesh.lookAt(to.x, st.mesh.position.y, to.z); shot(from, to, 0xff8a6a); allyStrike(e, stacked(V.hp, V.step, t.spite), 'kinetic'); }
+  }
   // Ghost Swarm
   const W = RELIC.swarm;
   resize(A.drones, swarmCount(t.swarm || 0), 'drone', P.pos);
@@ -171,13 +189,12 @@ export function allyTick(P, t, dt) {
   });
   if (A.blades.length) {
     const mid = P.pos.clone().setY(P.pos.y + 1);
-    for (const e of enemiesNear(mid, B.orbit + B.reach, 8)) {
+    for (const e of enemiesNear(mid, B.orbit + B.reach, 12)) {
       if (e.isGuardian || (A.hitAt.get(e) || 0) > G.time) continue;
-      const c = centre(e), d = Math.hypot(c.x - mid.x, c.z - mid.z);
-      if (d + e.radius < B.orbit - B.reach) continue; // inside the ring of blades
+      const c = centre(e);
       A.hitAt.set(e, G.time + B.gap);
       sparks(c, 0xe8f4ff, 2, 4, 0.06, 0.2);
-      allyStrike(e, B.hp, 'kinetic');
+      allyStrike(e, e.isBoss ? bladeBossHit(t.blades) / FX.bossShare : bladeHit(t.blades), 'kinetic'); // allyStrike takes the boss cut; undo it so a boss takes bladeBossHit
     }
     if (A.hitAt.size > 60) for (const [e, at] of A.hitAt) if (at <= G.time) A.hitAt.delete(e);
   }
@@ -214,7 +231,7 @@ export function snapshot(zones = []) {
   const unit = (kind, m) => [kind, r1(m.position.x), r1(m.position.y), r1(m.position.z), r1(m.rotation.y)];
   return {
     z: zones.map((z) => [z.kind, r1(z.pos.x), r1(z.pos.y), r1(z.pos.z), r1(z.r)]),
-    u: A ? [...(A.sentry ? [unit('turret', A.sentry.mesh)] : []), ...A.shades.map((s) => unit('shade', s.mesh))] : [],
+    u: A ? [...(A.sentry ? [unit('turret', A.sentry.mesh)] : []), ...(A.spite ? [unit('turret', A.spite.mesh)] : []), ...A.shades.map((s) => unit('shade', s.mesh))] : [],
     o: A ? [A.drones.length, A.blades.length] : [0, 0],
   };
 }

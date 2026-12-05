@@ -9,13 +9,13 @@ import { CRUCIBLE_WEAPONS, makeCrucibleWeapon } from './crucible-loot.js';
 import { DUNGEON_WEAPONS, makeDungeonWeapon } from './dungeon-loot.js';
 import {
   newBoonRun, resetBoonRun, boonTotals, damageMult, reloadTimeMult, shieldMult, pactDamage, pactHealth, extraDrops, shotCount, MULTISHOT_EXTRA_DMG, reserveMult,
-  chargeMult, PULSES, pulseEvery, pulseDamage, cullable, BOON_CONST, BOONS, BOON_BY_ID, applyOption, rollOffer, addBoon,
+  abilityPact, chargeMult, PULSES, pulseEvery, pulseDamage, cullable, BOON_CONST, BOONS, BOON_BY_ID, applyOption, rollOffer, addBoon,
 } from './boons.js';
 import { dealDamage, enemiesNear, explode } from './game.js';
 import { fxZones, fxHit, fxOutgoing, fxMove, fxKill, fxEvade, fxHurt, fxJump, fxCast, fxPickup, fxOrbOpened, fxTick } from './boon-fx.js';
-import { relicHit, relicOutgoing, relicReload, relicKill, relicEvade, relicHurt, relicCast, relicPickup, relicOverheal, relicEcho, relicTick } from './boon-relics.js';
+import { relicHit, relicOutgoing, relicReload, relicKill, relicEvade, relicHurt, relicCast, relicPickup, relicOverheal, relicEcho, relicTick, relicFire, relicMove } from './boon-relics.js';
 import { arc, allyTick, clearAllies, shareAllies, remoteTick } from './boon-allies.js';
-import { plated, lucky } from './proc.js';
+import { plated, lucky, hyperbolic, FX } from './proc.js';
 
 /** H35: the slots every Roguelike run starts with. The weapon in each slot is a random legendary (any archetype of that slot), whatever the player owns. */
 export const HORDE_KIT = [{ slot: 'primary' }, { slot: 'special' }, { slot: 'heavy' }];
@@ -116,7 +116,9 @@ export function applyBoonStats(P) {
 }
 /** Reload time and move-speed multipliers read each use. */
 export const reloadMult = () => (on() ? reloadTimeMult(bt()) * relicReload(bt()) : 1);
-export const moveMult = () => (on() ? fxMove(G.player, bt()) : 1);
+export const moveMult = () => (on() ? fxMove(G.player, bt()) * relicMove(bt()) : 1);
+/** U40: rate-of-fire multiplier (Trigger Discipline, Predator's Focus). */
+export const fireMult = () => (on() ? (1 + (bt().fireRate || 0)) * relicFire(bt()) : 1);
 
 // ---- damage dealt ----
 const _c = new THREE.Vector3();
@@ -129,10 +131,10 @@ function momentumStacks() {
 export function outgoing(P, e, w = null, crit = false) {
   if (!on() || !e) return 1;
   const t = bt();
-  return fxOutgoing(P, t, e) * relicOutgoing(t) * damageMult(t, { crit, targetFrac: e.maxHp ? e.hp / e.maxHp : null, momentumStacks: momentumStacks() });
+  return fxOutgoing(P, t, e) * relicOutgoing(t, e) * damageMult(t, { crit, dist: e.pos ? e.pos.distanceTo(P.pos) : null, targetFrac: e.maxHp ? e.hp / e.maxHp : null, momentumStacks: momentumStacks() });
 }
 /** The boon multiplier for a grenade, melee or super hit (Glass Pact). */
-export const abilityBoon = (source) => (on() && (source === 'ability' || source === 'melee' || source === 'super') ? pactDamage(bt()) : 1);
+export const abilityBoon = (source) => (on() && (source === 'ability' || source === 'melee' || source === 'super') ? abilityPact(bt()) : 1);
 /** Any hit of yours before it lands: Mirror Guardian repeats ability hits. */
 export function abilityEcho(e, dmg, source) {
   if (on() && (source === 'ability' || source === 'melee' || source === 'super')) relicEcho(bt(), e, dmg);
@@ -297,7 +299,7 @@ export function devGiveBoon(P, id, n = 1) {
 }
 // ---- damage taken ----
 /** Plating: returns the reduced amount. */
-export const incoming = (amount) => (on() ? plated(amount, bt().plate || 0) : amount);
+export const incoming = (amount) => (on() ? plated(amount, bt().plate || 0) * (1 - hyperbolic(FX.hide.per, bt().hide || 0)) : amount);
 // ---- U39 hooks (called from player.js and game.js) ----
 /** A hit that is about to land: true when a ward or Evasive Weave stops it. */
 export const evade = (P) => on() && (relicEvade(P, bt()) || fxEvade(P, bt()));

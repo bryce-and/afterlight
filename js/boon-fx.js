@@ -8,7 +8,7 @@ import { dealDamage, enemiesNear, explode } from './game.js';
 import { groundAt } from './colliders.js';
 import { arc } from './boon-allies.js';
 import { launchSeeker, relicZones } from './boon-relics.js';
-import { PROC, CAPS, FX, lucky, rollOnHit, childCoef, canProc, weaponCoef, stacked, hyperbolic, hpDamage, lastBreathCooldown, fireworkCount } from './proc.js';
+import { PROC, CAPS, FX, lucky, rollOnHit, linearChance, childCoef, canProc, weaponCoef, stacked, hyperbolic, hpDamage, lastBreathCooldown, fireworkCount } from './proc.js';
 
 /** The ground zones of this run's commons and relics, for the fireteam snapshot. */
 export const fxZones = () => [...(G.mission?.boonState?.fx?.zones || []), ...relicZones()];
@@ -88,6 +88,11 @@ export function fxHit(P, t, e, dmg, crit, point, w = P.weapon) {
     const left = S.fresh.get(w) || 0;
     if (left > 0) { S.fresh.set(w, left - 1); blast(P, at.clone(), FX.freshMag.radius, dmg * FX.freshMag.of * t.freshMag, 'solar'); }
   }
+  if (t.jagged && crit && e.alive && Math.random() < lucky(linearChance(FX.jagged.chance, t.jagged), t.fortune)) {
+    bleed(S, e, (dmg * FX.jagged.of) / FX.jagged.secs, FX.jagged.secs, 'kinetic');
+    sparks(at, 0xff4455, 3, 3, 0.07, 0.25);
+  }
+  if (t.recycle && w && w.ammo < w.mag && Math.random() < lucky(hyperbolic(FX.recycle.per, t.recycle), t.fortune)) w.ammo++;
   onHit(P, t, e, dmg, at, { coef: weaponCoef(w?.s?.rpm, w?.A?.pellets), depth: 0 });
 }
 
@@ -102,9 +107,9 @@ export function fxOutgoing(P, t, e) {
   return m;
 }
 export function fxMove(P, t) {
-  if (!t.tailwind && !t.banner) return 1;
+  let m = 1 + (t.moveSpeed || 0);
+  if (!t.tailwind && !t.banner) return m;
   const S = state();
-  let m = 1;
   if (t.tailwind && G.time - S.combatAt >= FX.tailwind.after) m *= 1 + FX.tailwind.speed * t.tailwind;
   if (t.banner && inBanner(S, P.pos)) m *= 1 + FX.banner.speed;
   return m;
@@ -144,6 +149,7 @@ export function fxKill(P, t, e, o) {
   const S = state(), direct = o.source !== 'perk' || !!o.ally, boss = !!e.isBoss;
   S.combatAt = G.time;
   S.marks.delete(e); S.dots.delete(e);
+  if (t.secondWind) P.shield = Math.min(P.maxShield, P.shield + P.maxShield * FX.secondWind.shield * t.secondWind);
   if (t.mote && Math.random() < lucky(FX.mote.chance, t.fortune)) addMote(S, e.pos);
   if (t.banner && ++S.kills % FX.banner.every === 0) addZone(S, 'banner', P.pos, FX.banner.radius + FX.banner.radiusStep * (t.banner - 1), FX.banner.secs, 0xffc94d);
   if (t.harvest && Math.random() < lucky(hyperbolic(FX.harvest.per, t.harvest), t.fortune)) P.cd.grenade = 0;
@@ -221,6 +227,8 @@ export function fxTick(P, t) {
   const dt = Math.max(0, Math.min(0.1, G.time - S.last));
   S.last = G.time; S.procs = 0; G.mission.fxTotals = t;
   if (P.dead) return;
+
+  if (t.regen && P.health < P.maxHealth) P.health = Math.min(P.maxHealth, P.health + P.maxHealth * FX.regen.per * t.regen * dt);
 
   if (S.delayed.length) {
     const due = S.delayed.filter((d) => d.at <= G.time);
