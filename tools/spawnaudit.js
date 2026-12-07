@@ -53,6 +53,12 @@ export async function audit(loc, { missions = null, tierName = 'base' } = {}) {
             if (!fly && Ph.pointInColliders(new THREE.Vector3(p.x, p.y + 0.6, p.z), 0.2)) fails.push(tag + 'INSIDE');
           };
           test(sp, ''); if (e.spawnAt) { const before = fails.length; if (!fails.length) test(e.pos, 'MOVED-'); void before; }
+          { // H53: judge where the unit ARRIVED (drops relocate units after spawnUnit): its whole body, against colliders and visible meshes
+            const q = e.pos, r = e.radius * 0.85, h = fly ? 0 : 1;
+            if (h && [0.7, 1.3].some((dy) => Array.from({ length: 8 }, (_, k) => k * Math.PI / 4).some((a) => Ph.pointInColliders(new THREE.Vector3(q.x + Math.sin(a) * r, q.y + dy, q.z + Math.cos(a) * r), 0.05)))) fails.push('BODY');
+            if (h) { const m = meshHit(THREE, G, e, r); if (m) fails.push('MESH[' + m + ']'); }
+            const z0 = e.spawnAt; if (z0 && Math.hypot(q.x - z0[0], q.z - z0[2]) > 1) { const path = N.findPath(open, z0[0], z0[2], q.x, q.z); if (!path || path.partial) fails.push('CUTOFF'); }
+          }
           if (fails.length) {
             const hard = fails.filter((f) => !f.endsWith('ISLAND') && !f.startsWith('MOVED-'));
             if (hard.length) bad++; else if (fails.every((f) => f.startsWith('MOVED-'))) moved++; else island++;
@@ -103,4 +109,40 @@ function reachable(N, nav, from) {
     }
   }
   return out;
+}
+
+/** H53: the first visible level mesh a unit's body overlaps (rays out from its axis), or that it stands inside (a back face straight ahead). */
+const _rc = { ray: null };
+function meshHit(THREE, G, self, r) {
+  const rc = _rc.ray ||= new THREE.Raycaster();
+  if (!_rc.list || _rc.level !== G.level) {
+    _rc.level = G.level; _rc.list = [];
+    const bodies = new Set(G.enemies.map((e) => e.model?.group));
+    const walk = (o) => { if (!o.visible || bodies.has(o) || o.userData?.enemy) return; if (o.isMesh && !o.isSkinnedMesh && o.material && !o.material.transparent && o.material.visible !== false && !o.userData?.noAudit) _rc.list.push(o); o.children.forEach(walk); };
+    walk(G.scene);
+  }
+  const own = new Set(); for (const e of G.enemies) e.model?.group.traverse((o) => own.add(o));
+  const sides = new Map();
+  for (const m of _rc.list) for (const mt of [].concat(m.material)) { if (!sides.has(mt)) sides.set(mt, mt.side); mt.side = THREE.DoubleSide; }
+  let found = null;
+  try {
+    for (const dy of [0.7, 1.3]) for (let k = 0; k < 8 && !found; k++) {
+      const a = k * Math.PI / 4, o = new THREE.Vector3(self.pos.x, self.pos.y + dy, self.pos.z), d = new THREE.Vector3(Math.sin(a), 0, Math.cos(a));
+      rc.set(o, d); rc.near = 0; rc.far = 30;
+      const hit = rc.intersectObjects(_rc.list.filter((m) => !own.has(m)), false)[0];
+      if (!hit) continue;
+      const back = hit.face && hit.face.normal.clone().transformDirection(hit.object.matrixWorld).dot(d) > 0;
+      if (Math.max(...new THREE.Box3().setFromObject(hit.object).getSize(new THREE.Vector3()).toArray()) < 0.3) continue;
+      if (hit.distance < r || (back && hit.distance < 4)) found = `${hit.object.name || hit.object.geometry.type} ${back ? 'inside' : 'clip'} ${hit.distance.toFixed(1)} ${meshInfo(THREE, hit)}`;
+    }
+  } finally { for (const [mt, s] of sides) mt.side = s; }
+  return found;
+}
+
+function meshInfo(THREE, hit) {
+  const bx = new THREE.Box3();
+  if (hit.object.isInstancedMesh) { const m = new THREE.Matrix4(); hit.object.getMatrixAt(hit.instanceId, m); hit.object.geometry.computeBoundingBox(); bx.copy(hit.object.geometry.boundingBox).applyMatrix4(m).applyMatrix4(hit.object.matrixWorld); }
+  else bx.setFromObject(hit.object);
+  const s = bx.getSize(new THREE.Vector3()), c = bx.getCenter(new THREE.Vector3());
+  return `size ${s.x.toFixed(1)}x${s.y.toFixed(1)}x${s.z.toFixed(1)} at ${c.x.toFixed(1)},${c.y.toFixed(1)},${c.z.toFixed(1)} #${hit.object.material.color?.getHexString?.()}`;
 }

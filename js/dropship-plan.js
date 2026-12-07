@@ -151,6 +151,17 @@ export function bodyClear(blocked, x, y, z, r = INDOOR_T.bodyR) {
 }
 
 /**
+ * H53: may a drop move a unit from `from` to `to`? Only when `path` (nav findPath between them) arrives and is not a long way round:
+ * a straight offset can end up behind a wall or on a rooftop. `path`: { pts: [{x, z}], partial } or null.
+ */
+export function walkJoined(path, from, to) {
+  if (!path || path.partial) return false;
+  let len = 0, a = from;
+  for (const p of path.pts) { len += Math.hypot(p.x - a.x, p.z - a.z); a = p; }
+  return len <= Math.hypot(to.x - from.x, to.z - from.z) * 1.4 + 6;
+}
+
+/**
  * The nearest authored arrival point (`level.arrivalPoints`, [{ x, z }]) within `range` of `pos` that `valid` accepts and that no earlier unit has taken.
  * Returns the point or null (the caller then uses the unit's own spawn spot).
  */

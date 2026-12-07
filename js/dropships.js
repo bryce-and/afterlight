@@ -7,13 +7,13 @@ import { buildShip, buildGate, disposeGate, buildIndoorProp, HALF } from './drop
 import { G } from './state.js';
 import { sfx } from './audio.js';
 import { groundAt, pointInColliders } from './physics.js';
-import { heightAt } from './nav.js';
+import { heightAt, findPath } from './nav.js';
 
 /** H48: the height a unit stands at (x, z): the nav grid's standable height (a ledge, a bridge deck) when it has one, else the terrain. groundAt alone drops a unit spawned on a platform to the floor under it, inside the platform. */
 const standAt = (x, z) => { const h = G.nav ? heightAt(G.nav, x, z) : -1; return h >= 0 ? h : groundAt(x, z); };
 import { ringFx, sparks } from './effects.js';
 import { registerEnemy, announceDrop } from './coop.js';
-import { DROP, INDOOR_T, ARRIVAL_ZONE, arrivalOf, groupDrops, skyClear, pickRoute, segDist, shipTimeline, shipPos, fallTime, dropshipsEnabled, DROPSHIP_KEY, indoorKindOf, indoorTimeline, headroom, bodyClear, pickArrivalPoint } from './dropship-plan.js';
+import { DROP, INDOOR_T, ARRIVAL_ZONE, arrivalOf, groupDrops, skyClear, pickRoute, segDist, shipTimeline, shipPos, fallTime, dropshipsEnabled, DROPSHIP_KEY, indoorKindOf, indoorTimeline, headroom, bodyClear, pickArrivalPoint, walkJoined } from './dropship-plan.js';
 
 const drops = [];
 const _v = new THREE.Vector3();
@@ -48,6 +48,7 @@ export function resetDropships() {
 }
 
 // ---------------------------------------------------------------- launching
+const joined = (from, to) => !G.nav || walkJoined(findPath(G.nav, from.x, from.z, to.x, to.z), from, to); // H53
 const blocked = (x, y, z) => !!pointInColliders(_v.set(x, y, z), 0.4);
 
 // U34 H44: ceilings are often plain visual boxes with no collider, so a ship (or a pod) would fly through them. Raycast up through the visible scene as well.
@@ -124,7 +125,7 @@ export function launchDrops(enemies, rawPlace) {
       let found = null;
       for (const r of [DROP.hoverSep, DROP.hoverSep * 1.5, DROP.hoverSep * 2]) for (let k = 0; k < 6 && !found; k++) {
         const a = Math.random() * Math.PI * 2, p = place?.(new THREE.Vector3(anchor.x + Math.sin(a) * r, 0, anchor.z + Math.cos(a) * r));
-        if (p && spotOk(p)) found = p;
+        if (p && spotOk(p) && joined(anchor, p)) found = p; // H53: never across a wall from the wave's own spot
       }
       if (!found) { plain.push(...es); continue; } // no room for another hull: the old spawn
       anchor.copy(found);
@@ -134,7 +135,7 @@ export function launchDrops(enemies, rawPlace) {
     if (!skyClear(blocked, anchor.x, anchor.y, anchor.z) || zoneSet === 'indoor' || (zoneSet !== 'sky' && !roofOpen(anchor.x, anchor.y, anchor.z).open)) { indoor.push(...es); continue; } // no open sky here: U34 indoor arrival (falls back to the old spawn per unit)
     for (let i = 1; i < es.length; i++) { // ride together: the rest of the load lands around the first
       const p = place?.(anchor);
-      if (p) { es[i].pos.copy(p); es[i].pos.y = standAt(p.x, p.z); }
+      if (p && joined(anchor, p)) { es[i].pos.copy(p); es[i].pos.y = standAt(p.x, p.z); }
     }
     const hover = { x: anchor.x, y: anchor.y + DROP.hoverHeight, z: anchor.z };
     const pl = G.player.pos;
@@ -173,7 +174,7 @@ function launchIndoor(es) {
   for (const e of es) {
     const kind = indoorKindOf(e.faction);
     if (!kind || !e.alive) { left.push(e); continue; }
-    const pt = pickArrivalPoint(G.level?.arrivalPoints, e.pos, free, used);
+    const pt = pickArrivalPoint(G.level?.arrivalPoints, e.pos, (p) => free(p) && joined(e.pos, p), used);
     const x = pt ? pt.x : e.pos.x, z = pt ? pt.z : e.pos.z, floor = standAt(x, z);
     if (!pt && !bodyClear(solidAt, x, floor, z)) { left.push(e); continue; } // spawn spot inside geometry: never place a unit in a wall
     const h = Math.min(headroom(solidAt, x, floor, z, 18), roofRay(x, floor, z)); // the ceiling, solid or just visible

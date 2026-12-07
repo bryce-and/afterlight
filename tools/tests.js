@@ -5277,6 +5277,13 @@ test('U34 headroom and bodyClear: the ceiling height over a spot, and room for a
   ok(!DS.bodyClear((x, y) => x > 0.5 && y > 0.3 && y < 2, 0, 0, 0), 'a wall beside the spot');
   ok(!DS.bodyClear((x, y, z) => x === 0 && z === 0 && y > 1.5, 0, 0, 0), 'solid at head height');
 });
+test('H53 walkJoined: a drop may move a unit only along a short walk', () => {
+  const a = { x: 0, z: 0 }, b = { x: 10, z: 0 };
+  eq(DS.walkJoined({ pts: [b], partial: false }, a, b), true);
+  eq(DS.walkJoined({ pts: [b], partial: true }, a, b), false, 'cut off');
+  eq(DS.walkJoined(null, a, b), false);
+  eq(DS.walkJoined({ pts: [{ x: 0, z: 20 }, { x: 10, z: 20 }, b], partial: false }, a, b), false, 'long way round a wall');
+});
 test('U34 pickArrivalPoint: nearest valid unused point in range, else null', () => {
   const pts = [{ x: 3, z: 0 }, { x: 8, z: 0 }, { x: 40, z: 0 }];
   const always = () => true, pos = { x: 0, z: 0 };

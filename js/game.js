@@ -8,7 +8,7 @@ import { Player } from './player.js';
 import { initEffects, updateEffects, sparks, clearEffects, basicMat, flashLight, ember, swirl } from './effects.js';
 import { explosionFx } from './effects.js';
 import { pointInColliders, groundAt, footprintHit } from './physics.js';
-import { buildNav, NAV, floodReach, cellIndex, nearestWalkable } from './nav.js';
+import { buildNav, NAV, floodReach, cellIndex, nearestWalkable, findPath } from './nav.js';
 import { updateNavDebug } from './navdebug.js';
 import { rollItem, dismantleValue } from './loot.js';
 import { rollShader, SHADERS } from './style.js';
@@ -55,6 +55,7 @@ import { updateCrucible, cleanupCrucible, pvpDealDamage, pvpDamagePlayer, pvpExp
 import { abilityBoon, abilityEcho, onPickup } from './boon-run.js';
 import { startBoonRun, endBoonRun, takeOption, weaponPool, itemForOption, newWave, beaconDrops } from './boon-run.js';
 import { BOON_BY_ID, HORDE_SCALE, ENDLESS_SCALE, waveScale, newDropPlan, shouldDropBoon, shouldDropRare, orbTier, RARE_ORB_SLOT, DROP_ELITE_WEIGHT, offerSeed, rollOrbOffer, BOSS_ORB_SLOT, ORB_IDLE_SECONDS, enemySpotOk, playerSpotOk, pickFairSpot, nearestDist, ringCandidates, SPAWN_RULES } from './boons.js';
+import { visibleClear } from './spawn-clear.js';
 import { openBoonMenu, closeBoonMenu } from './rewards-ui.js';
 
 const _c = new THREE.Vector3();
@@ -320,6 +321,7 @@ export function sealedPocket(p, nav = G.nav) {
 
 export function findSpawn(center, angle, spread, rMin, rMax) {
   const b = G.level.bounds, room = hordeRoom();
+  let behindProp = null, walledOff = null; // H53: pass every collider check but overlap a visible prop, or have no walk to the centre (a closed side room): used only when nothing better turns up
   for (let i = 0; i < (room ? 120 : 32); i++) {
     const a = angle + rand(-spread, spread), r = rand(rMin, rMax);
     const p = new THREE.Vector3(center.x + Math.sin(a) * r, 0, center.z + Math.cos(a) * r);
@@ -329,8 +331,13 @@ export function findSpawn(center, angle, spread, rMin, rMax) {
     if (G.level.voidAt?.(p.x, p.z)) continue; // U17f: never over the abyss
     if (!inRoundRoom(center, p.x, p.z)) continue; // H37: stay inside a round room's wall
     p.y = groundAt(p.x, p.z);
-    if (spawnClear(p) && p.distanceTo(G.player.pos) > 8 && hordeFair(p) && !sealedPocket(p)) return p;
+    if (spawnClear(p) && p.distanceTo(G.player.pos) > 8 && hordeFair(p) && !sealedPocket(p)) {
+      if (!visibleClear(p)) behindProp ||= p;
+      else if (G.nav && findPath(G.nav, center.x, center.z, p.x, p.z)?.partial) walledOff ||= p;
+      else return p;
+    }
   }
+  if (behindProp || walledOff) return behindProp || walledOff;
   // H17: no clear spot in the arc: the nearest walkable cell to the centre, not the centre itself (it can be inside a wall)
   const w = G.nav && (nearestWalkable(G.nav, center.x, center.z, 6) || nearestWalkable(G.nav, center.x, center.z, 14)); // H48: widen before giving up
   if (w) { const p = new THREE.Vector3(w.x, 0, w.z); p.y = groundAt(p.x, p.z); if (spawnClear(p)) return p; p.y = Math.max(0, G.nav.hgt[w.idx]); return p; } // H48: a walkable cell on a ledge beats the raw centre, which can be inside a wall or off the map
