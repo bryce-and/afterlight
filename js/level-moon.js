@@ -149,17 +149,21 @@ function rover(K, x, z, alongX = true) {
   K.collider(x - w / 2, 0.5, z - d / 2, x + w / 2, 2.4, z + d / 2, null); // H17: from the underside of the body, not from the ground (the wheels carry it)
 }
 
+// H55: an antenna dish with its back (the crown of the cap) at the origin, so it sits where it is placed. A plain sphere cap is placed by
+// the sphere's centre and hangs a radius away from its mast.
+const dishGeo = (r) => new THREE.SphereGeometry(r, 10, 4, 0, TAU, 0, Math.PI * 0.32).translate(0, -r, 0);
+
 function antenna(K, x, z, h) {
   K.cyl(x, z, 0.45, h, GA2, { r2: 0.25, sides: 6 });
   for (const f of [0.35, 0.65]) K.box(x, z, 2.4, 0.18, 0.18, GA2, { y: h * f, collide: false });
-  K.mesh(new THREE.SphereGeometry(2.4, 10, 4, 0, TAU, 0, Math.PI * 0.32), GA, x, h + 0.3, z + 0.6, { rx: 1.1 });
+  K.mesh(dishGeo(2.4), GA, x, h + 0.3, z + 0.6, { rx: 1.1 });
   K.box(x, z + 1.4, 0.25, 0.25, 0.25, ORANGE, { y: h + 0.6, collide: false, glow: 1.5 });
 }
 
 function fallenAntenna(K, x, z, L) { // lying along x
   K.box(x, z, L, 0.8, 0.8, GA2);
   for (let i = -L / 2 + 1.5; i < L / 2; i += 3) K.box(x + i, z, 0.15, 0.15, 2.2, GA2, { y: 0.8, collide: false });
-  K.mesh(new THREE.SphereGeometry(2.4, 10, 4, 0, TAU, 0, Math.PI * 0.32), GA, x + L / 2 + 1.2, 1.4, z, { rz: -1.3 });
+  K.mesh(dishGeo(2.4), GA, x + L / 2 + 1.0, 1.4, z, { rz: -1.3 });
 }
 
 function hiveEdge(K, n, spireChance = 0.35, far = 70) {
@@ -263,7 +267,7 @@ function lander(K, x, z, ry) {
   for (const [lx, lz, tilt] of [[-3.4, 2.4, 0.2], [3.4, 2.4, -0.2], [-3.4, -2.4, 0.25]]) {
     K.mesh(new THREE.CylinderGeometry(0.14, 0.28, 3.4, 5), GA2, x + lx * c + lz * s, 1.3, z - lx * s + lz * c, { rz: tilt, rx: 0.1 });
   }
-  K.mesh(new THREE.SphereGeometry(1.8, 8, 4, 0, TAU, 0, Math.PI * 0.4), PALE, x + 1 * c, 4.8, z - 1 * s, { rx: 0.5, glow: 0.5 });
+  K.mesh(new THREE.SphereGeometry(1.8, 8, 4, 0, TAU, 0, Math.PI * 0.4), PALE, x + 1 * c, 4.55, z - 1 * s, { rx: 0.5, glow: 0.5 });
 }
 
 /** U17b: the helpers and tones the Moon patrol zone (js/patrol-moon.js) builds with. */
@@ -604,12 +608,7 @@ export default {
       K.light(-30, 8, -275, GREEN, 8, 24);
       for (const [x, z] of [[-41, -256], [-19.5, -258], [-40, -275], [-21, -273.5]]) K.light(x, 4, z, GREEN, 4, 14);
       tunnelPath(K, [[-22, -286], [-22, -298], [-10, -298], [-10, -312]]);
-      // the caverns have levels: a bone-ribbed bridge crosses the hall 3.6 m up on a stair at each end, and a gallery runs along each wall
-      K.platform(-30, -265, 5, 22, 3.6, { stairs: ['s', 'n'], stairW: 3.5, color: HR2, stairColor: HR });
-      for (const s of [-1, 1]) {
-        K.box(-30 + s * 2.4, -265, 0.3, 1.0, 22, HR, { y: 3.6, collide: false });
-        for (let z = -274; z <= -256; z += 6) boneSpike(K, -30 + s * 2.4, z, 1.8, { y: 4.6, rx: 0 });
-      }
+      // the caverns have levels: a gallery runs along each wall (H55: the bridge across the middle of the hall is gone)
       K.platform(-49.4, -265, 4, 28, 3.6, { stairs: ['s'], stairW: 3, color: HR2, stairColor: HR });
       K.platform(-10.6, -265, 4, 28, 3.6, { stairs: ['s'], stairW: 3, color: HR2, stairColor: HR });
       K.box(-47.3, -265, 0.3, 1.0, 28, HR, { y: 3.6, collide: false });

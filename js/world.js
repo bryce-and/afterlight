@@ -17,6 +17,7 @@ import MARS from './level-mars.js';
 import TITAN from './level-titan.js';
 import TANGLED from './level-tangled.js';
 import IO from './level-io.js';
+import { LOCATIONS } from './data.js';
 import DC from './level-dc.js';
 import LEVIATHAN from './level-leviathan.js';
 import { TOWER } from './level-tower.js';
@@ -106,6 +107,7 @@ export function buildLevel(loc, def) {
 
   // ---- zones ----
   const set = LEVEL_SETS[def.id];
+  const campaignMap = LOCATIONS.some((l) => l.missions.some((m) => m.id === def.id)); // H55
   if (!set) throw new Error(`No level map for mission ${def.id}; add one to js/level-${loc.id}.js`);
   // U16e: a map may list terrain features (js/terrain.js); without them the ground is flat and every number below is unchanged
   const terrain = buildTerrain(set.terrain), gAt = terrain ? terrain.at : null;
@@ -522,7 +524,7 @@ export function buildLevel(loc, def) {
       // U15: any number of lights per map. Each gets a small glow bulb, and updateLights() lends the 6 nearest the player a real PointLight (point lights are expensive)
       light(x, y, z, color = C.accent, intensity = 8, dist = 22) {
         lamps.push({ x, y: y + gy(x, z), z, color, intensity, dist, d2: 0 });
-        if (set.hideBulbs) return null; // a map whose lights sit in visible fixtures (the patrol zones) shows no glow dot of its own
+        if (set.hideBulbs || campaignMap) return null; // lights sit in visible fixtures (patrol zones); H55: campaign missions show no bare glow ball hanging in the air
         const bulb = new THREE.Mesh(BULB, new THREE.MeshBasicMaterial({ color, fog: false }));
         bulb.position.set(x, y + gy(x, z), z);
         scene.add(bulb);

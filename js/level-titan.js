@@ -427,7 +427,6 @@ export default {
           rail(K, 4 + nx * 4.8 * s, -60 + nz * 4.8 * s, -14 + nx * 4.8 * s, -82 + nz * 4.8 * s); // H18: the causeway is terrain now, so the rail follows it (was 2.4 m over it)
           for (const t of [0.3, 0.7]) lamp(K, 4 + ux * t + nx * 4.8 * s, -60 + uz * t + nz * 4.8 * s, 5, AMBER);
         }
-        K.box(-4, -72, 5, 2.6, 0.8, PALE2, { y: 3.2, collide: true }); // a deliberate chokepoint: a barrier with gaps either side
         hive(K, -22, -64, 1.4); hive(K, -2, -84, 1.2); creep(K, -14, -70, 10, 6);
         crane(K, -48, -62, 16, 1, true);
         stack(K, 14, -80, true, 2); stack(K, 6, -92, false, 1);
