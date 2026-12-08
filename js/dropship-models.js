@@ -108,8 +108,10 @@ export function buildShip(kind) {
   return root;
 }
 
-// ---------------------------------------------------------------- teleport gates (Vex, Taken)
+// ---------------------------------------------------------------- teleport gates (Vex, Taken, Scorn; H54: stationary Hive and Cabal units)
 const GATE = {
+  hollow: { col: 0x3fbf4a, ring: 0x7dff5a, flash: 0xb8ffa8, add: true },
+  legion: { col: 0xff6a3a, ring: 0xffb04a, flash: 0xffd2a8, add: true },
   vex: { col: 0x7fe8ff, ring: 0xffcf6a, flash: 0xbff4ff, add: true },
   taken: { col: 0x0b0a12, ring: 0xdfe8ff, flash: 0xdfe8ff, add: false },
   scorn: { col: 0x8a6bff, ring: 0x5a9cff, flash: 0xc9b3ff, add: true, mist: true }, // a purple and blue mist they step out of

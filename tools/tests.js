@@ -5277,6 +5277,14 @@ test('U34 headroom and bodyClear: the ceiling height over a spot, and room for a
   ok(!DS.bodyClear((x, y) => x > 0.5 && y > 0.3 && y < 2, 0, 0, 0), 'a wall beside the spot');
   ok(!DS.bodyClear((x, y, z) => x === 0 && z === 0 && y > 1.5, 0, 0, 0), 'solid at head height');
 });
+test('H54 stationary units teleport in instead of riding a ship', () => {
+  eq(DS.stationaryUnit({ stationary: true }), true);
+  eq(DS.stationaryUnit({ static: true, speed: 0 }), true);
+  eq(DS.stationaryUnit({ static: true, speed: 3 }), false, 'a scripted mover');
+  eq(DS.stationaryUnit({}), false);
+  const out = DS.groupDrops([{ faction: 'hollow', still: true }, { faction: 'hollow' }]);
+  eq(out.map((g) => g.kind).join(), 'hive,teleport');
+});
 test('H53 walkJoined: a drop may move a unit only along a short walk', () => {
   const a = { x: 0, z: 0 }, b = { x: 10, z: 0 };
   eq(DS.walkJoined({ pts: [b], partial: false }, a, b), true);

@@ -5,6 +5,8 @@
 export const ARRIVAL = Object.freeze({ legion: 'cabal', scrappers: 'fallen', hollow: 'hive', scorn: 'teleport', vex: 'teleport', taken: 'teleport' });
 export const arrivalOf = (faction) => ARRIVAL[faction] || null;
 export const isShip = (kind) => !!kind && kind !== 'teleport';
+/** H54: a unit that never moves (Shrieker, Cyclops, totem) is not dropped from anything: it teleports into place. */
+export const stationaryUnit = (def) => !!def && (!!def.stationary || (!!def.static && !def.speed));
 
 export const DROP = Object.freeze({
   perShip: 4,        // units one ship carries (raised when a wave would need more than maxShips)
@@ -28,13 +30,13 @@ export const DROP = Object.freeze({
 /**
  * Splits units into drops. Units of one faction ride together; each drop is at most `per` units, and `per` grows (up to 12)
  * until the whole wave needs no more than `maxShips` ships. Teleporters are never grouped (each steps out where it stands).
- * `items`: [{ faction, ... }]. Returns [{ kind, items }] in first-seen order.
+ * `items`: [{ faction, still?, ... }]. Returns [{ kind, items }] in first-seen order.
  */
 export function groupDrops(items, per = DROP.perShip, maxShips = DROP.maxShips) {
   const byKind = new Map();
   const tele = [];
   for (const it of items) {
-    const kind = arrivalOf(it.faction);
+    const kind = it.still ? 'teleport' : arrivalOf(it.faction); // H54
     if (!kind) continue;
     if (kind === 'teleport') { tele.push(it); continue; }
     if (!byKind.has(kind)) byKind.set(kind, []);

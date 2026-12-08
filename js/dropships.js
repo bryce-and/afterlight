@@ -13,7 +13,7 @@ import { heightAt, findPath } from './nav.js';
 const standAt = (x, z) => { const h = G.nav ? heightAt(G.nav, x, z) : -1; return h >= 0 ? h : groundAt(x, z); };
 import { ringFx, sparks } from './effects.js';
 import { registerEnemy, announceDrop } from './coop.js';
-import { DROP, INDOOR_T, ARRIVAL_ZONE, arrivalOf, groupDrops, skyClear, pickRoute, segDist, shipTimeline, shipPos, fallTime, dropshipsEnabled, DROPSHIP_KEY, indoorKindOf, indoorTimeline, headroom, bodyClear, pickArrivalPoint, walkJoined } from './dropship-plan.js';
+import { DROP, INDOOR_T, ARRIVAL_ZONE, arrivalOf, groupDrops, skyClear, pickRoute, segDist, shipTimeline, shipPos, fallTime, dropshipsEnabled, DROPSHIP_KEY, indoorKindOf, indoorTimeline, headroom, bodyClear, pickArrivalPoint, walkJoined, stationaryUnit } from './dropship-plan.js';
 
 const drops = [];
 const _v = new THREE.Vector3();
@@ -99,7 +99,7 @@ export function launchDrops(enemies, rawPlace) {
   G.scene?.updateMatrixWorld(); // the roof raycasts need current world matrices (a wave can launch before the first frame of a level is drawn)
   roofSkip = new Set([...G.enemies.map((e) => e.model?.group), ...enemies.map((e) => e.model?.group), ...drops.map((d) => d.mesh), ...drops.flatMap((d) => d.units.map((u) => u.prop || u.gate))].filter(Boolean));
   for (const e of enemies) (dropshipsOn() && !e.isBoss && arrivalOf(e.faction) && e.alive ? eligible : plain).push(e);
-  for (const grp of groupDrops(eligible.map((e) => ({ faction: e.faction, e })))) {
+  for (const grp of groupDrops(eligible.map((e) => ({ faction: e.faction, still: stationaryUnit(e.def), e })))) {
     const es = grp.items.map((i) => i.e);
     if (grp.kind === 'teleport') {
       const t = { kind: 'teleport', t: 0, units: [] };
