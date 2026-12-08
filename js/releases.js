@@ -5,6 +5,14 @@
 
 export const RELEASES = [
   {
+    version: '6.5.2', name: 'Hotfix', date: '2026-12-08', accent: '#f2e6a8', glyph: '✚',
+    summary: 'Stationary enemies such as Hive Shriekers teleport into place instead of arriving by dropship.',
+    notes: [
+      'Enemies that never move, such as Hive Shriekers, now teleport into place instead of arriving by dropship.',
+      'Hive (green) and Cabal (orange) stationary enemies use their own teleport gate colours.',
+    ],
+  },
+  {
     version: '6.5.1', name: 'Hotfix', date: '2026-12-07', accent: '#f2e6a8', glyph: '✚',
     summary: 'Campaign enemies no longer land behind walls, on unreachable rooftops or far from their wave, and avoid spawning inside props.',
     notes: [
