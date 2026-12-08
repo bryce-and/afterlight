@@ -18,6 +18,7 @@ import TITAN from './level-titan.js';
 import TANGLED from './level-tangled.js';
 import IO from './level-io.js';
 import { LOCATIONS } from './data.js';
+import { addFixtures, liftDarkPaint } from './fixtures.js';
 import DC from './level-dc.js';
 import LEVIATHAN from './level-leviathan.js';
 import { TOWER } from './level-tower.js';
@@ -598,16 +599,27 @@ export function buildLevel(loc, def) {
 
   // ---- light pool: the 6 nearest lamps get a real light, so a map can hold dozens (U15) ----
   const pool = [];
-  const POOL = set.lightPool ?? 6; // real lights lent to the nearest lamps (point lights are costly; a fixture-lit map asks for a few more)
+  const POOL = set.lightPool ?? (campaignMap ? 9 : 6); // real lights lent to the nearest lamps (point lights are costly; a fixture-lit map asks for a few more)
   for (let i = 0; i < Math.min(POOL, lamps.length); i++) { const l = new THREE.PointLight(0xffffff, 0, 1, 1.6); scene.add(l); pool.push(l); }
+  // H56: campaign lights get fittings, reach further, and a soft fill comes up under a roof
+  if (campaignMap) { liftDarkPaint(scene); addFixtures(scene, lamps); }
+  const fill = campaignMap ? new THREE.HemisphereLight(0xd8e0ee, 0xa89c8c, 0) : null;
+  if (fill) scene.add(fill);
+  const roofRay = new THREE.Raycaster(new THREE.Vector3(), new THREE.Vector3(0, 1, 0), 1, 40), eye = new THREE.Vector3();
+  let roofed = false;
+  const checked = new THREE.Vector3(Infinity, 0, 0);
   const updateLights = (p) => {
+    if (fill) {
+      if (checked.distanceToSquared(p) > 4) { checked.copy(p); roofRay.ray.origin.copy(eye.set(p.x, p.y + 1.7, p.z)); roofed = roofRay.intersectObjects(scene.children.filter((o) => o.isMesh), false).length > 0; }
+      fill.intensity += ((roofed ? 1.8 : 0) - fill.intensity) * 0.08; // eases in and out at a doorway
+    }
     if (!pool.length) return;
     for (const l of lamps) l.d2 = (l.x - p.x) ** 2 + (l.z - p.z) ** 2;
     const near = lamps.length > pool.length ? lamps.slice().sort((a, b) => a.d2 - b.d2) : lamps;
     pool.forEach((pl, i) => {
       const l = near[i];
       if (!l) { pl.intensity = 0; return; }
-      pl.color.setHex(l.color); pl.intensity = l.intensity; pl.distance = l.dist; pl.position.set(l.x, l.y, l.z);
+      pl.color.setHex(l.color); pl.intensity = l.intensity * (campaignMap ? 2.2 : 1); pl.distance = l.dist * (campaignMap ? 1.35 : 1); pl.position.set(l.x, l.y, l.z);
     });
   };
   updateLights(spawn);

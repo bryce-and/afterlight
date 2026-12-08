@@ -157,7 +157,7 @@ export async function shots(li, mi, views, { size = [640, 360], bright = 0.9, fo
   wrap.id = 'tour';
   wrap.style.cssText = `position:fixed;inset:0;z-index:99999;background:#111;display:grid;grid-template-columns:repeat(${cols},1fr);gap:3px;padding:4px;color:#fff;font:11px sans-serif;overflow:auto`;
   for (const [name, e, t] of views) {
-    cam.position.set(e[0], gy(e[0], e[2]) + e[1], e[2]); cam.lookAt(t[0], gy(t[0], t[2]) + t[1], t[2]);
+    cam.position.set(e[0], gy(e[0], e[2]) + e[1], e[2]); cam.lookAt(t[0], gy(t[0], t[2]) + t[1], t[2]); for (let k = 0; k < 30; k++) G.level.updateLights(cam.position); // lights follow the viewpoint, as in play
     r.render(G.scene, cam);
     const c = document.createElement('canvas');
     c.width = size[0]; c.height = size[1];
