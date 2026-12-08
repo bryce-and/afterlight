@@ -30,6 +30,12 @@ import BANNERFALL from './level-bannerfall.js';
 // Hand-built mission maps, keyed by mission id (see the kit in buildLevel).
 const LEVEL_SETS = { ...EARTH, ...EARTH_PATROL, ...MOON_PATROL, ...MARS_PATROL, ...TITAN_PATROL, ...IO_PATROL, ...TANGLED_PATROL, ...DREAMING_PATROL, ...MOON, ...MARS, ...TITAN, ...TANGLED, ...IO, ...DC, ...LEVIATHAN, ...TOWER, ...WHISPER, ...ANARCHY_LEVEL, ...SHADOW, ...BANNERFALL };
 
+// H56: how much a destination's interiors need. Dark paint (Hive, Cabal, Scorn) takes the most; bright halls (Titan, Leviathan) take little or none.
+const ROOM_LIGHT = {
+  moon: { fill: 1.8, boost: 2, reach: 1.35 }, mars: { fill: 1.8, boost: 2, reach: 1.35 }, tangled: { fill: 1.8, boost: 2, reach: 1.35 },
+  earth: { fill: 0.9, boost: 1.5, reach: 1.2 }, io: { fill: 0.9, boost: 1.5, reach: 1.2 }, dc: { fill: 0.8, boost: 1.4, reach: 1.2 },
+  titan: { fill: 0.25, boost: 1, reach: 1 }, leviathan: { fill: 0, boost: 1, reach: 1 },
+};
 const matCache = new Map();
 export function mat(color, o = {}) {
   const key = `${color}|${o.emissive ?? ''}|${o.emissiveIntensity ?? ''}|${o.opacity ?? ''}`;
@@ -602,16 +608,22 @@ export function buildLevel(loc, def) {
   const POOL = set.lightPool ?? (campaignMap ? 9 : 6); // real lights lent to the nearest lamps (point lights are costly; a fixture-lit map asks for a few more)
   for (let i = 0; i < Math.min(POOL, lamps.length); i++) { const l = new THREE.PointLight(0xffffff, 0, 1, 1.6); scene.add(l); pool.push(l); }
   // H56: campaign lights get fittings, reach further, and a soft fill comes up under a roof
-  if (campaignMap) { liftDarkPaint(scene); addFixtures(scene, lamps); }
+  const room = campaignMap ? ROOM_LIGHT[loc.id] : null;
+  if (campaignMap) { liftDarkPaint(scene); addFixtures(scene, lamps, loc.id); }
   const fill = campaignMap ? new THREE.HemisphereLight(0xd8e0ee, 0xa89c8c, 0) : null;
   if (fill) scene.add(fill);
   const roofRay = new THREE.Raycaster(new THREE.Vector3(), new THREE.Vector3(0, 1, 0), 1, 40), eye = new THREE.Vector3();
   let roofed = false;
-  const checked = new THREE.Vector3(Infinity, 0, 0);
+  const checked = new THREE.Vector3(Infinity, 0, 0), roofCache = new Map(); // one roof raycast per 2 m cell: it costs a few ms
+  const underRoof = (p) => {
+    const key = `${Math.round(p.x / 2)},${Math.round(p.y / 2)},${Math.round(p.z / 2)}`;
+    if (!roofCache.has(key)) { roofRay.ray.origin.copy(eye.set(p.x, p.y + 0.5, p.z)); roofCache.set(key, roofRay.intersectObjects(scene.children.filter((o) => o.isMesh), false).length > 0); }
+    return roofCache.get(key);
+  };
   const updateLights = (p) => {
     if (fill) {
-      if (checked.distanceToSquared(p) > 4) { checked.copy(p); roofRay.ray.origin.copy(eye.set(p.x, p.y + 1.7, p.z)); roofed = roofRay.intersectObjects(scene.children.filter((o) => o.isMesh), false).length > 0; }
-      fill.intensity += ((roofed ? 1.8 : 0) - fill.intensity) * 0.08; // eases in and out at a doorway
+      if (checked.distanceToSquared(p) > 4) { checked.copy(p); roofed = underRoof(p); }
+      fill.intensity += ((roofed ? room.fill : 0) - fill.intensity) * 0.08; // eases in and out at a doorway
     }
     if (!pool.length) return;
     for (const l of lamps) l.d2 = (l.x - p.x) ** 2 + (l.z - p.z) ** 2;
@@ -619,7 +631,7 @@ export function buildLevel(loc, def) {
     pool.forEach((pl, i) => {
       const l = near[i];
       if (!l) { pl.intensity = 0; return; }
-      pl.color.setHex(l.color); pl.intensity = l.intensity * (campaignMap ? 2.2 : 1); pl.distance = l.dist * (campaignMap ? 1.35 : 1); pl.position.set(l.x, l.y, l.z);
+      pl.color.setHex(l.color); pl.intensity = l.intensity * (room?.boost ?? 1); pl.distance = l.dist * (room?.reach ?? 1); pl.position.set(l.x, l.y, l.z);
     });
   };
   updateLights(spawn);
