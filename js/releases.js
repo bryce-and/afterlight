@@ -5,6 +5,16 @@
 
 export const RELEASES = [
   {
+    version: '6.5.3', name: 'Hotfix', date: '2026-12-08', accent: '#f2e6a8', glyph: '✚',
+    summary: 'Mission interiors are brighter but still moody, with soft indoor fill light, lifted wall paint and light fittings that suit each destination.',
+    notes: [
+      'Mission interiors are brighter but still moody: soft fill light when you are indoors, and the darkest wall paint is lifted, tuned per destination.',
+      'Lights now come from fittings that suit each destination: strip lamps, Hive crystals, Cabal lamps, Vex rings, fire bowls, Awoken lanterns and gold braziers, instead of bare glowing bulbs.',
+      'Removed the stray bridge in the Moon\'s Hive Tunnels and the floating wall over a causeway in Titan\'s first mission.',
+      'Moon antenna dishes now sit on their mounts.',
+    ],
+  },
+  {
     version: '6.5.2', name: 'Hotfix', date: '2026-12-08', accent: '#f2e6a8', glyph: '✚',
     summary: 'Stationary enemies such as Hive Shriekers teleport into place instead of arriving by dropship.',
     notes: [
