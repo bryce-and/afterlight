@@ -169,3 +169,6 @@ Decisions through 2026-11-09 are in `archive/DECISIONS_TO_2026-11-09.md`; grep i
 | 2026-12-05 | U40: Wave factions are matched on units and HP, not damage: one unit budget for every faction (`fitWave` in `js/factions.js`, within 0.88 to 1.15 of base HP, equal units). | Claude (U40) |
 | 2026-12-07 | H53: Campaign arrivals (dropship, drop pod, vent, riders, authored indoor points) must pass `walkJoined` (`js/dropship-plan.js`), a short walking path, not just walkability. `findSpawn` (`js/game.js`) prefers spots that are visibly clear (`js/spawn-clear.js`) and walk-connected to the centre, falling back to the old behaviour. | Claude (H53) |
 | 2026-12-08 | H54: Units that never move (`stationaryUnit` in `js/dropship-plan.js`) always arrive by a teleport gate, whatever their faction. New Hive (green) and Cabal (orange) gate colours in `js/dropship-models.js`; they still use the Vex gate sound. | Claude (H54) |
+| 2026-12-08 | H56: Interior lighting is medium and moodier, not bright: soft fill light indoors and the darkest wall paint lifted, tuned per destination. | Bryce (H56) |
+| 2026-12-08 | H56: Light fittings mount only on real walls or ceilings, never as floor posts. | Claude (H56) |
+| 2026-12-08 | H56: The interior lighting change applies to campaign maps only. | Claude (H56) |
