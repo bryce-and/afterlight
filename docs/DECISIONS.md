@@ -172,3 +172,6 @@ Decisions through 2026-11-09 are in `archive/DECISIONS_TO_2026-11-09.md`; grep i
 | 2026-12-08 | H56: Interior lighting is medium and moodier, not bright: soft fill light indoors and the darkest wall paint lifted, tuned per destination. | Bryce (H56) |
 | 2026-12-08 | H56: Light fittings mount only on real walls or ceilings, never as floor posts. | Claude (H56) |
 | 2026-12-08 | H56: The interior lighting change applies to campaign maps only. | Claude (H56) |
+| 2026-12-28 | U41: Controller support is Xbox standard mapping first, in every browser that supports a controller, not only Mac and iPad. | Bryce (U41) |
+| 2026-12-28 | U41: Controller exclusions: no rebinding, no rumble, no PlayStation button names, no gyro, no controller text entry. | Bryce (U41) |
+| 2026-12-28 | H57: The Christmas event is shelved and not built. | Bryce (U41) |

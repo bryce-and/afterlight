@@ -16,6 +16,7 @@ Push this folder to a repo, then in the repo go to **Settings > Pages**, set the
 
 ## What's in it
 
+- **v6.6 "Hands On" (U41)**: Controller support in any browser that supports one, built around an Xbox controller: move, look, fight and use every ability, menus on the D-pad or left stick, and button prompts that switch back when you use keyboard or mouse. New Controller settings in the pause menu: look sensitivity, stick dead zone, invert look and aim assist (off in Crucible). Super is LB and RB together.
 - **v6.5.3 "Hotfix" (H55, H56)**: Mission interiors are brighter but still moody, with soft indoor fill light and lifted wall paint, tuned per destination. Lights come from fittings that suit each destination (strip lamps, Hive crystals, Cabal lamps, Vex rings, fire bowls, Awoken lanterns, gold braziers) instead of bare bulbs. Removed a stray bridge in the Moon's Hive Tunnels and a floating wall in Titan's first mission; Moon antenna dishes sit on their mounts.
 - **v6.5 "Ascendant" (U40)**: 104 boons (44 common, 38 rare, 22 exotic), 24 of them new, including the Worm Pact and Ritual Pact. Boon cards show their real numbers, and the pick screen and pause menu show a running boon total. Orbit Blades hit harder: 14% max HP every 0.5 s, with a blade and 50% more damage per stack. Echo of Oryx shades have a new model. Legendary weapons can be auto-dismantled from settings. Bows are rarer among exotic weapon swaps, Roguelike no longer drops kill engrams, and wave modes give every faction the same number of units. Thieves' Landing Square and Glacier Basin are new wave arenas.
 - **v6.4 "Relics" (U39)**: Every boon has been rebuilt: 80 boons (34 common, 30 rare, 16 exotic) with triggers you can see and play around, chain reactions up to two links deep, allies that fight beside you (Sentry Frame turret, Ghost Swarm drones, Orbit Blades, Echo of Oryx), and two risky pacts, Glass Pact and Gambler's Pact. Rare boon orbs are more common, and enemy grenades are capped at two in the air or on the ground at once.
@@ -111,11 +112,15 @@ On the Director screen, **Create Fireteam** to get a 6-character code, or type a
 
 WASD move, Shift sprint (Icarus Dash in the air), Space jump (press or hold in air for class jump), mouse aim, LMB fire, RMB aim down sights, R reload, 1/2/3 or wheel switch weapon, Q grenade, B melee, V charged melee ability, C class ability, F super, E interact, Esc pause.
 
+Controller (Xbox standard mapping): LS move, RS look, LS click sprint, A jump, X reload (hold to interact), Y swap, LT aim, RT fire, LB grenade, RB melee, RS charged melee, LB+RB super, D-pad down class ability, D-pad right Transcendence, D-pad up Ghost, D-pad left Orbit (held), View character, Menu pause. Menus: A select, B back, X inspect, Y lock, hold RT dismantle, LT+A infuse, LB/RB tabs.
+
 ## Code map
 
 | File | What it does |
 |---|---|
 | `js/main.js` | Renderer, input, main loop |
+| `js/gamepad.js` | Pure controller rules: dead zone, look curve, LB/RB super chord, button labels, menu focus choice |
+| `js/gamepad-controls.js` | Controller polling, writes `G.input`, menu highlight navigation, button guide and Controller settings |
 | `js/game.js` | Missions, waves, combat, projectiles, pickups, loot cache |
 | `js/player.js` | Movement, weapons, abilities, supers |
 | `js/enemies.js` | Enemy models, AI, boss mechanics, enemy projectiles |
