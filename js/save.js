@@ -1,4 +1,5 @@
 import { SLOTS, SLOT_NAMES, WEAPON_SLOTS, ARMOR_SLOTS, LOCATIONS, RARITIES, CLASSES, EXOTIC_ARMOR, ARCHETYPES, HEAVY_VERSION, EXOTIC_WEAPONS, rarityIndex } from './data.js';
+import { sanitizePad } from './gamepad.js';
 import { resolveKit, sanitizeLoadout } from './subclass.js';
 import { starterGear, dismantleValue, armoryGear, rollItem, makeArmor, classItemExotics } from './loot.js';
 import { levelInfo, rewardAt, subclassLevel, convertXp, canUseRarity, LEVEL_TOO_LOW } from './progression.js';
@@ -285,6 +286,7 @@ export function loadSave() {
     s.artifacts = sanitizeArtifacts(s.artifacts); s.loadouts = Array.isArray(s.loadouts) ? s.loadouts : []; // U35
     s.settings = { ...DEFAULT_SETTINGS, ...(s.settings || {}) };
     bindReport.length = 0; s.settings.keybinds = sanitizeKeybinds(s.settings.keybinds, bindReport); // U35: duplicates cleared on load are reported. H27: additive, a save without binds gets the Keyboard scheme
+    s.settings.pad = sanitizePad(s.settings.pad); // U41: additive
     s.settings.mobile = sanitizeMobile(s.settings.mobile); // U26: additive, an old save gets the defaults (no reset)
     const refreshed = refreshWeapons(s);
     if (enforceGates(s) || refreshed) writeSave(s);
@@ -335,6 +337,7 @@ export function createSave(classId) {
   };
   s.settings.keybinds = sanitizeKeybinds(s.settings.keybinds);
   s.settings.mobile = sanitizeMobile(s.settings.mobile);
+  s.settings.pad = sanitizePad(s.settings.pad);
   writeSave(s);
   return s;
 }

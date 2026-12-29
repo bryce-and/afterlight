@@ -69,7 +69,7 @@ function bindHudTaps() {
 // ---------------- aim assist: is the crosshair on an enemy? ----------------
 const ray = new THREE.Raycaster(), _c = new THREE.Vector2(0, 0);
 let aimT = 0, aimOn = false;
-function crosshairOnEnemy() {
+export function crosshairOnEnemy() {
   const now = performance.now();
   if (now - aimT < 80) return aimOn;
   aimT = now; aimOn = false;
@@ -210,7 +210,7 @@ function syncMode() {
 
 // ---------------- visibility and lifecycle ----------------
 function visible() {
-  const playing = G.state === 'playing' && !G.invOpen && !G.mpMenu && !G.boonMenu && !G.bindCapture;
+  const playing = G.state === 'playing' && !G.invOpen && !G.mpMenu && !G.boonMenu && !G.bindCapture && !document.documentElement.classList.contains('pad'); // U41: hidden while a controller is in use
   return editing || playing;
 }
 function poll() {

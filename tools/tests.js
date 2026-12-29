@@ -7,6 +7,7 @@ import { makeExotic as makeExoticB } from '../js/loot.js';
 import { rollItem, exoticWeights, pickExotic, EXOTIC_REPEAT_WEIGHT } from '../js/loot.js';
 import * as S from '../js/save.js';
 import * as MOB from '../js/mobile.js';
+import * as PAD from '../js/gamepad.js';
 import { mulberry32, laterOnce, flushOnce } from '../js/util.js';
 import { RELEASES, ROADMAP, ROADMAP_STATUSES, titleRelease } from '../js/releases.js';
 import { StatusSet, STATUS } from '../js/status.js';
@@ -5805,6 +5806,41 @@ test('U37 perks: the bow perks roll only on bows, and magazine-only perks never 
     ok(!['mag', 'damage', 'effect'].some((c) => eligiblePerks(c, 'scout', 'kinetic', 'precision').includes(p)), `${p} not on scouts`);
   }
   for (const c of ['mag', 'damage', 'effect']) for (const p of eligiblePerks(c, 'bow', 'kinetic', 'precision')) ok(!ARCHETYPES.bow.noPerks.includes(p), p);
+});
+
+// U41 controller
+test('U41 pad: dead zone gives no movement, full deflection gives 1', () => {
+  ok(PAD.stick(0.1, 0.05, 0.14).m === 0, 'inside the dead zone');
+  ok(Math.abs(PAD.stick(1, 0, 0.14).x - 1) < 1e-9, 'full right');
+  ok(PAD.stick(1, 1, 0.14).m <= 1, 'diagonal is capped');
+});
+test('U41 pad: look curve is finer near the centre and invert flips pitch only', () => {
+  const c = PAD.defaultPadSettings();
+  const half = PAD.lookRate({ x: 0.5, y: 0, m: 0.5 }, c, 1), full = PAD.lookRate({ x: 1, y: 0, m: 1 }, c, 1);
+  ok(half.yaw < full.yaw / 2, 'curved');
+  const a = PAD.lookRate({ x: 0, y: 1, m: 1 }, c, 1), b = PAD.lookRate({ x: 0, y: 1, m: 1 }, { ...c, invertY: true }, 1);
+  ok(a.pitch === -b.pitch, 'inverted');
+});
+test('U41 pad: LB is grenade, RB is melee, both together are the Super only', () => {
+  let st = {};
+  ok(PAD.chord(st, true, false, 0) === null, 'waits');
+  ok(PAD.chord(st, true, false, 100) === 'grenade', 'grenade after the window');
+  ok(PAD.chord(st, true, false, 200) === null, 'once');
+  st = {};
+  ok(PAD.chord(st, false, true, 0) === null && PAD.chord(st, false, false, 20) === 'melee', 'a quick tap still fires');
+  st = {};
+  PAD.chord(st, true, false, 0);
+  ok(PAD.chord(st, true, true, 40) === 'super' && PAD.chord(st, true, true, 200) === null, 'super, nothing else');
+  st = {};
+  ok(PAD.chord(st, true, true, 0) === 'super', 'same frame');
+});
+test('U41 pad: saved settings are cleaned', () => {
+  const s = PAD.sanitizePad({ sensX: 99, sensY: 'x', invertY: 1, aimAssist: false, deadzone: 0, junk: 1 });
+  ok(s.sensX === 3 && s.sensY === 1 && s.invertY === false && s.aimAssist === false && s.deadzone === 0.05 && !('junk' in s), JSON.stringify(s));
+});
+test('U41 pad: menu focus moves to the nearest item in the pressed direction', () => {
+  const r = [{ x: 100, y: 0 }, { x: 10, y: 100 }, { x: -50, y: 0 }];
+  ok(PAD.nextFocus({ x: 0, y: 0 }, r, 1, 0) === 0 && PAD.nextFocus({ x: 0, y: 0 }, r, 0, 1) === 1 && PAD.nextFocus({ x: 0, y: 0 }, r, -1, 0) === 2 && PAD.nextFocus({ x: 0, y: 0 }, r, 0, -1) === -1, 'directions');
 });
 
 for (const t of tests) {

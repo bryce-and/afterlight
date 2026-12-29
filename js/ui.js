@@ -50,6 +50,8 @@ import { startDungeon } from './dungeon.js';
 import { dungeonList, dungeonDef, dungeonUnlocked, dungeonLockText, dungeonRecord } from './dungeon-rules.js';
 import { renderRollTracker } from './rolltracker.js';
 import { controlsList, keyName, syncLive, liveKeybinds } from './keybinds.js';
+import { padActive, padSettingsHtml, bindPadSettings } from './gamepad-controls.js';
+import { PAD_CONTROLS } from './gamepad.js';
 import { openControls } from './keybinds-ui.js';
 import { isMobile } from './mobile.js';
 import { dropshipsOn, setDropshipsOn } from './dropships.js';
@@ -1995,13 +1997,14 @@ export function showPause() {
         <label>Effects <span id="v-fx">${Math.round((s.effectsVolume ?? 1) * 100)}%</span><input type="range" id="s-fx" min="0" max="1" step="0.05" value="${s.effectsVolume ?? 1}"></label>
         <label>NPC Voice <span id="v-voice">${Math.round((s.voiceVolume ?? 1) * 100)}%</span><input type="range" id="s-voice" min="0" max="1" step="0.05" value="${s.voiceVolume ?? 1}"></label>
       </div>
+      ${padSettingsHtml()}
       ${touchSettingsHtml()}
       <div class="row-btns">
         <button class="btn primary" id="p-resume">Resume</button>
         <button class="btn" id="p-controls">Controls</button>
         <button class="btn danger" id="p-abandon">${G.mission.tower ? (coop && net.isHost ? 'Return Fireteam to Orbit' : 'Return to Orbit') : coop ? (net.isHost ? 'End Mission for Fireteam' : 'Leave Mission') : 'Abandon Mission'}</button>
       </div>
-      <div class="ctl-grid">${controlsList(liveBinds()).map(([k, v]) => `<div class="ctl"><kbd>${esc(k)}</kbd><span>${v}</span></div>`).join('')}</div>
+      <div class="ctl-grid">${(padActive() ? PAD_CONTROLS : controlsList(liveBinds())).map(([k, v]) => `<div class="ctl"><kbd>${esc(k)}</kbd><span>${v}</span></div>`).join('')}</div>
       <p class="terms-link"><a href="#" id="p-terms">Terms &amp; Privacy</a></p>
     </div>`;
   const P = G.player;
@@ -2018,6 +2021,7 @@ export function showPause() {
   $$('.pause-tabs .tab').forEach((b) => b.addEventListener('click', () => { sfx.ui(); $$('.pause-tabs .tab').forEach((x) => x.classList.toggle('on', x === b)); $('#ptab-game').classList.toggle('hidden', b.dataset.ptab !== 'game'); $('#ptab-sound').classList.toggle('hidden', b.dataset.ptab !== 'sound'); }));
   $('#s-vol').addEventListener('input', (e) => { s.volume = +e.target.value; $('#v-vol').textContent = `${Math.round(s.volume * 100)}%`; setVolume(s.volume); writeSave(G.save); });
   bindTouchSettings(el, backToPause);
+  bindPadSettings(el);
   $('#p-resume').addEventListener('click', resumeGame);
   $('#p-controls').addEventListener('click', () => { sfx.ui(); openControls(el, backToPause); }); // H27
   $('#p-terms').addEventListener('click', (e) => { e.preventDefault(); openTerms(); });

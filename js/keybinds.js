@@ -199,4 +199,7 @@ export const liveKeybinds = () => live.kb;
 /** Targets a physical input drives right now ([] when unbound). */
 export const liveTargets = (phys) => live.lookup.get(phys) || [];
 /** Label of an action under the active binds, for prompts like '[E]  Open Cache'. */
-export const keyName = (id) => actionLabel(live.kb.binds, id);
+export const keyName = (id) => padLabels?.[id] || actionLabel(live.kb.binds, id);
+let padLabels = null;
+/** U41: button names to show in prompts while a controller is in use (null: the keyboard binds). */
+export function setPromptLabels(labels) { padLabels = labels; }

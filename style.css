@@ -1444,3 +1444,9 @@ body.cutscene-on #hud, body.cutscene-on .screen, body.cutscene-on #lock-hint { v
 #bowret .pips b { width: 9px; height: 9px; transform: rotate(45deg); border: 1.5px solid var(--c); box-shadow: 0 0 2px #000; }
 #bowret .pips b.on { background: #ffa040; box-shadow: 0 0 6px #ffa040; }
 #bowret.ringup .pips b { border-color: #ffa040; background: rgba(255,160,64,0.35); }
+
+/* U41: the controller's menu highlight */
+html.pad .pad-focus { outline: 3px solid #fff !important; outline-offset: 2px; box-shadow: 0 0 14px rgba(255, 255, 255, .65) !important; }
+.pad-settings summary { cursor: pointer; margin: 8px 0; }
+#pad-legend { position: fixed; left: 50%; bottom: 8px; transform: translateX(-50%); z-index: 9999; padding: 4px 12px; background: rgba(0, 0, 0, .75); color: #e9eef5; font-size: 13px; white-space: nowrap; border-radius: 4px; pointer-events: none; }
+#pad-legend.hidden { display: none; }

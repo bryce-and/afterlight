@@ -10,6 +10,7 @@ import * as ui from './ui.js';
 import { openTerms, termsAccepted } from './terms.js';
 import { isMobile, MOBILE_TUNING } from './mobile.js';
 import { initTouch } from './touch-controls.js';
+import { initPad, pollPad, padActive } from './gamepad-controls.js';
 import { syncLive, liveKeybinds, liveTargets, mousePhys, wheelState, wheelStep } from './keybinds.js';
 
 const canvas = document.getElementById('game');
@@ -31,6 +32,7 @@ if (G.save) setVolume(G.save.settings.volume);
 
 ui.initUI();
 initTouch({ pause: () => ui.showPause(), character: () => ui.toggleCharacter(), resume: () => ui.resumeGame() }); // U26: no-op off a touch device
+initPad({ pause: () => ui.showPause(), character: () => ui.toggleCharacter(), resume: () => ui.resumeGame() }); // U41
 ui.showTitle();
 if (!termsAccepted()) openTerms({ required: true }); // H27: the first-launch agreement
 
@@ -155,12 +157,13 @@ function frame(now) {
   const dt = Math.min(0.05, (now - last) / 1000);
   last = now;
   try {
+    pollPad(dt); // U41: before the update, so this frame reads the controller
     if (frameCutscene(dt, renderer)) { /* U33: a cutscene is on screen */ } else {
     if (G.state === 'playing') {
       // co-op menu open: the world keeps running but this player's input is ignored
       if (G.mpMenu) { inp.keys = {}; inp.pressed = {}; inp.mouse.left = inp.mouse.right = false; inp.mouse.dx = inp.mouse.dy = 0; }
       updateGame(dt);
-      ui.setLockHint(G.state === 'playing' && !G.mpMenu && !document.pointerLockElement);
+      ui.setLockHint(G.state === 'playing' && !G.mpMenu && !document.pointerLockElement && !padActive());
     }
     if (G.scene && !G.invOpen && ['playing', 'paused', 'complete', 'failed'].includes(G.state)) renderer.render(G.scene, G.camera);
     else { G.menu.update(dt); renderer.render(G.menu.scene, G.menu.camera); }
