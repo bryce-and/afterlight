@@ -5,6 +5,19 @@
 
 export const RELEASES = [
   {
+    version: '6.6', name: 'Hands On', date: '2026-12-28', accent: '#9dff6b', glyph: '✣',
+    summary: 'Play Afterlight with a controller: combat, menus and button prompts, built around an Xbox controller on Mac, iPad and other browsers that support one.',
+    art: '<svg viewBox="0 0 320 180" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs><linearGradient id="hoBg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0a0f1e"/><stop offset="1" stop-color="#1b1430"/></linearGradient><radialGradient id="hoGlow" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#9dff6b" stop-opacity="0.55"/><stop offset="1" stop-color="#9dff6b" stop-opacity="0"/></radialGradient></defs><rect width="320" height="180" fill="url(#hoBg)"/><ellipse cx="160" cy="92" rx="150" ry="86" fill="url(#hoGlow)"/><g fill="#ffffff" opacity="0.7"><circle cx="28" cy="24" r="1"/><circle cx="72" cy="48" r="0.8"/><circle cx="250" cy="20" r="1.1"/><circle cx="296" cy="62" r="0.8"/><circle cx="40" cy="138" r="0.9"/><circle cx="282" cy="146" r="1"/></g><polygon points="92,56 130,50 190,50 228,56 252,86 264,138 244,152 224,140 204,116 116,116 96,140 76,152 56,138 68,86" fill="#2a3350"/><polygon points="92,56 130,50 190,50 228,56 204,78 116,78" fill="#3b4770"/><polygon points="68,86 92,56 116,78 116,116 96,140 76,152 56,138" fill="#222a43"/><polygon points="252,86 228,56 204,78 204,116 224,140 244,152 264,138" fill="#1c2338"/><polyline points="92,56 130,50 190,50 228,56" fill="none" stroke="#9dff6b" stroke-width="2"/><g fill="#0d1120" stroke="#9dff6b" stroke-width="2"><circle cx="107" cy="79" r="13"/><circle cx="185" cy="102" r="13"/></g><path d="M131 93h8v7h7v8h-7v7h-8v-7h-7v-8h7z" fill="#d7e2ff"/><circle cx="214" cy="68" r="5" fill="#ffd34d"/><circle cx="203" cy="79" r="5" fill="#57a8ff"/><circle cx="225" cy="79" r="5" fill="#ff6b5e"/><circle cx="214" cy="90" r="5" fill="#9dff6b"/><polygon points="160,58 168,70 160,82 152,70" fill="#ffffff"/></svg>',
+    notes: [
+      'Controller support: move, look, fight and use every ability with an Xbox controller. Press any button to start using it',
+      'Menus work with the D-pad or left stick. A selects, B goes back, LB and RB switch tabs, X inspects, Y locks and holding RT dismantles',
+      'Prompts and ability tiles show controller buttons while you use one, and switch back when you touch the keyboard, mouse or screen',
+      'New Controller settings in the pause menu: look sensitivity, stick dead zone, invert look and aim assist (off in Crucible)',
+      'On iPad the touch buttons hide while a controller is in use',
+      'Super is LB and RB together. Hold X to interact or summon your vehicle from the Ghost',
+    ],
+  },
+  {
     version: '6.5.3', name: 'Hotfix', date: '2026-12-08', accent: '#f2e6a8', glyph: '✚',
     summary: 'Mission interiors are brighter but still moody, with soft indoor fill light, lifted wall paint and light fittings that suit each destination.',
     notes: [
